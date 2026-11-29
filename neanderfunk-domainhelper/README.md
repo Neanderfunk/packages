@@ -373,7 +373,9 @@ gescannt wird höchstens alle 5 min.
 - **Zusammen mit linkcheck:** Fällt der Uplink zur Laufzeit weg, startet
   linkcheck den Knoten nach etwa 20 bis 30 min einmal neu. Danach hat er
   seit dem Boot weder Nachbarn verloren noch ein Gateway gesehen, linkcheck
-  hält still, und die Wartezeit von `island` zählt ab dem Boot.
+  hält still, und die Wartezeit von `island` zählt praktisch ab dem Boot.
+  Genau genommen beginnt sie beim ersten Lauf ohne Gateway und von vorn,
+  sobald in einem Lauf wieder ein Gateway zu sehen ist.
 
 Abschalten: `uci set neanderfunk-domainhelper.island.enabled=0 ; uci commit
 neanderfunk-domainhelper`. `neanderfunk-domainhelper island -n` übergeht

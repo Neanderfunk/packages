@@ -16,9 +16,12 @@
 #      sein eigener Nexthop), und ein Gateway der eigenen Domain kommt
 #      hoechstens ueber WLAN. Dann nach D, auch wenn ueber WLAN ein eigenes
 #      Gateway da ist: LAN-Mesh schlaegt WLAN-Mesh (adorfer 22.11.). Der
-#      Nachbar mit VPN trennt das Kabel per bridge sofort; abgefragt wird
-#      trotzdem, respondd laeuft ueber IPv6 und die Trennung verwirft nur
-#      batman. Nach unserem Wechsel hebt er die Trennung wieder auf.
+#      Nachbar mit VPN trennt das Kabel per bridge nach 80 s (fuer ihn
+#      haben wir ueber WLAN einen Uplink); abgefragt wird trotzdem, respondd
+#      laeuft ueber IPv6 und die Trennung verwirft nur batman. Nach unserem
+#      Wechsel hebt er die Trennung wieder auf. Ausnahme: Trennt er ohne
+#      Bridge (swconfig, ifdown), hoert sein respondd dort nicht mehr, dann
+#      greift R1 nicht (docs/matrix-domainwechsel.md, Zum Ueberdenken).
 #   R2 nur fremde Gateways: In batctl gwl stehen nur Gateways einer fremden
 #      Domain D (Originator 02:ca:ff:ee:<NN>:..). Fuer Knoten, die nur per
 #      WLAN hinter einem R1-Knoten haengen.
