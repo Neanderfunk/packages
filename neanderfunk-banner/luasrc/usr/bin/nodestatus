@@ -1134,6 +1134,14 @@ end
 local vpn_known = uci:get('gluon', 'mesh_vpn', 'enabled') ~= nil
 local vpn_enabled = uci:get('gluon', 'mesh_vpn', 'enabled') == '1'
 local vpn_up = batif['mesh-vpn'] == 'active'
+-- Hat ueberhaupt ein Interface die Rolle uplink? Ohne kann das Mesh-VPN
+-- nicht verbinden (etwa WAN nur noch auf mesh gestellt).
+local any_uplink = false
+uci:foreach('gluon', 'interface', function(s)
+	for _, r in ipairs(aslist(s.role)) do
+		if r == 'uplink' then any_uplink = true end
+	end
+end)
 local provider = nodeinfo.network and nodeinfo.network.mesh_vpn and nodeinfo.network.mesh_vpn.provider or ''
 local limit = uci:get('gluon', 'mesh_vpn', 'limit_enabled') == '1'
 local limittxt = limit and string.format('%g/%gMbit',
@@ -1240,7 +1248,10 @@ elseif uptime and uptime < 300 then
 else
 	vpnstate = c('red', 'NICHT verbunden')
 	local why = ''
-	if board.network and board.network.wan and wan_link_known and not wan_link then
+	if not any_uplink then
+		why = ' - kein Interface hat die Rolle uplink'
+		if not wan_mesh then why = why .. ' (abschalten: vpn off)' end
+	elseif board.network and board.network.wan and wan_link_known and not wan_link then
 		why = ' - WAN ohne Link'
 	elseif not wan_v4 and not wan_v6 then
 		why = ' - WAN hat keine Adresse'
@@ -1254,7 +1265,11 @@ row('VPN', vpnstate, trim((provider or '') .. ' ' .. (vpn_enabled and limittxt o
 if vlen(peer) > 80 - COLS[4] then row('', 'Gegenstelle ' .. peer, '', '') end
 
 if vpn_enabled and wan_mesh then
-	warn('yellow', 'Mesh-on-WAN und VPN gleichzeitig aktiv')
+	if any_uplink then
+		warn('yellow', 'Mesh-on-WAN und VPN gleichzeitig aktiv')
+	else
+		warn('yellow', 'Mesh-on-WAN ohne Uplink, Mesh-VPN ist aber an - abschalten: vpn off')
+	end
 end
 
 -- Gateway aus batctl gwl: "* MAC (TQ) NEXTHOP [ IF]: bandwidth"

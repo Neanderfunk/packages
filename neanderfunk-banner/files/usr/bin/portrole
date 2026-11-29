@@ -4,6 +4,8 @@
 #   portrole                   Rollen aller Interfaces zeigen, dazu Ports ohne Sektion
 #   portrole lan mesh          LAN auf Mesh
 #   portrole wan uplink mesh   WAN auf Uplink und Mesh (Mesh-on-WAN)
+#   portrole wan mesh          WAN nur Mesh, Uplink abgewaehlt (immer alle
+#                              Rollen nennen, die bleiben sollen)
 #   portrole lan none          LAN ohne Rolle
 #   portrole eth2 client       weiterer Port (x86 eth2, VLAN eth0.8 ...) als Client
 #   portrole eth2 none         dessen Sektion wieder entfernen
@@ -39,6 +41,7 @@ NAME=${0##*/}
 usage() {
 	echo "Aufruf: portrole [lan|wan|single|<port>|<sektion> [uplink|mesh|client|none ...] [-y]]" >&2
 	echo "        portrole <lan|wan|<port>|2g|5g> hp [wert|none]   Hop-Penalty je Interface" >&2
+	echo "        Rolle abwaehlen: alle nennen, die bleiben sollen (uplink weg: portrole wan mesh)" >&2
 	echo "        ohne Argument: Rollen aller Interfaces zeigen" >&2
 	exit 1
 }
@@ -146,6 +149,16 @@ NEWSEC=0
 # mesh_other (alle uebrigen, eine Bridge) zusammen und nimmt je Gruppe das
 # Maximum.
 has_role() { case " $(uci -q get gluon.$1.role) " in *" $2 "*) return 0 ;; esac; return 1; }
+# Kein Interface mehr mit uplink, Mesh-VPN aber an: es kann nie verbinden
+vpn_hint() {
+	local s
+	for s in $(gluon_sections); do
+		has_role $s uplink && return 0
+	done
+	[ "$(uci -q get gluon.mesh_vpn.enabled)" = 1 ] || return 0
+	echo "Hinweis: kein Interface hat die Rolle uplink, das Mesh-VPN ist aber an."
+	echo "Ohne Uplink kann es nicht verbinden - abschalten: vpn off"
+}
 hp_group_hint() {
 	local sec=$1 grp s v max=0 others=''
 	has_role $sec mesh || { echo "Hinweis: ${sec#iface_} hat keine Rolle mesh, der Wert wirkt erst mit ihr."; return; }
@@ -231,6 +244,7 @@ for r in $ROLES; do
 		uplink|mesh|client) ;;
 		none) NONE=1; continue ;;
 		lan|wan) BACK=iface_$r; continue ;;
+		-*) echo "Rollen werden nicht einzeln abgewaehlt: alle nennen, die bleiben sollen (z. B. portrole $IF mesh)." >&2; exit 1 ;;
 		*) echo "Unbekannte Rolle: $r (erlaubt: uplink, mesh, client, none; lan/wan = zurueck in die Gruppe)" >&2; exit 1 ;;
 	esac
 done
@@ -248,6 +262,7 @@ esac
 CUR=$(uci -q get gluon.$SEC.role)
 if [ "$NEW" = "$CUR" ] && [ -z "$BACK" ] && ! { [ $NONE = 1 ] && [ $NEWSEC = 1 ]; }; then
 	echo "$IF: unveraendert (${CUR:-keine})"
+	vpn_hint
 	exit 0
 fi
 
@@ -322,7 +337,7 @@ if [ -n "$SPLIT" ]; then
 	fi
 	if [ $YES = 0 ]; then
 		if [ -t 0 ]; then
-			printf 'So umbauen? [j/N] '
+			printf 'So umbauen? [j/N] ' >&2
 			read -r ANTWORT
 			case "$ANTWORT" in j|J|ja|Ja) ;; *) echo "Nichts geaendert."; exit 1 ;; esac
 		else
@@ -369,7 +384,7 @@ if [ -n "$RISK" ] && [ $YES = 0 ]; then
 	echo "Achtung: $RISK." >&2
 	echo "Wer ueber diesen Weg verbunden ist, ist nach reconf draussen." >&2
 	if [ -t 0 ]; then
-		printf 'Trotzdem setzen? [j/N] '
+		printf 'Trotzdem setzen? [j/N] ' >&2
 		read -r ANTWORT
 		case "$ANTWORT" in j|J|ja|Ja) ;; *) echo "Nichts geaendert."; exit 1 ;; esac
 	else
@@ -411,3 +426,4 @@ case "$SEC" in
 esac
 uci commit gluon
 echo "Gesetzt. Wirksam nach gluon-reconfigure und Neustart: reconf"
+vpn_hint
