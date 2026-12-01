@@ -106,6 +106,17 @@ nichts: Aufheben und Wiedersetzen liegen beide nur im uci-Delta, committet wird
 erst von Gluons `998-commit`. Bricht ein Lauf vorher ab, gibt es keinen Commit,
 und das Delta in `/tmp` ist mit dem Reboot weg.
 
+**Ausnahme: Umstieg von Single- auf Multi-Domain in dieselbe Domain.** Beim
+ersten Update von einer Single-Domain-Firmware wechselt der site_code (z. B.
+`dus-23_dusuks` mit leerer Domain auf `ffnef/23_dusuks`), die Domain bleibt
+aber dieselbe. Endet der alte site_code auf `-<neue Domain>` und war die alte
+Domain leer oder dieselbe, gilt das nicht als Wechsel: die Kanaele bleiben, wo
+`preserve_channels` steht. Bis Version 3 setzte dieser Umstieg die Kanaele auf
+die der Domain zurueck (gesehen im Feld mit 26112715sta, 01.12.2026,
+Kanaele aus dem Kanalplaner weg). Landet ein Knoten in einer anderen Domain,
+etwa weil neanderfunk-domain-from-legacy sie nicht erkannt hat, bleibt es ein
+Wechsel.
+
 **Ausnahme: Wechsel ueber das LAN-Mesh.** Wechselt neanderfunk-domainhelper
 (`follow`) die Domain, weil das Netz ueber ein Kabel aus der anderen Domain
 kommt, bleiben die WLAN-Kanaele: Die WLAN-Nachbarn wechseln mit und finden sich

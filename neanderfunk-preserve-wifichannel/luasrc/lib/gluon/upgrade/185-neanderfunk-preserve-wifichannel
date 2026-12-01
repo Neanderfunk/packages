@@ -135,6 +135,27 @@ end
 -- haengt), die Breite von Teil 225 (nach txpowerfix, der sie im aufgehobenen
 -- Lauf neu setzt). Bei einem Site- oder Domainwechsel gelten die Kanaele der
 -- neuen Site fuer alle Radios, dann wird nichts festgehalten.
+
+--- Erstes Update von einer Single-Domain- auf die Multi-Domain-Firmware in
+--- dieselbe Domain: alter Kontext "<praefix>-<domain>/" (site_code der
+--- Single-Site, z. B. "dus-23_dusuks", gluon.core.domain leer), neuer
+--- "<multi-site>/<domain>" mit derselben Domain. Das ist kein Wechsel, die
+--- Kanaele bleiben, soweit preserve_channels steht. Ohne diese Ausnahme setzte
+--- der Umstieg auf Multi auf allen Knoten mit preserve_channels=1 die Kanaele
+--- auf die der Domain zurueck (im Feld gesehen 01.12.2026). Landet ein Knoten
+--- in einer anderen Domain (neanderfunk-domain-from-legacy hat sie nicht
+--- erkannt, Vorgabe-Domain), bleibt es ein Wechsel.
+local function legacy_same_domain(last_ctx, now_ctx)
+	local last_site, last_domain = last_ctx:match('^(.*)/(.*)$')
+	local now_domain = now_ctx:match('/(.*)$')
+	if not last_site or not now_domain or now_domain == ''
+		or (last_domain ~= '' and last_domain ~= now_domain) then
+		return false
+	end
+	local suffix = '-' .. now_domain
+	return #last_site > #suffix and last_site:sub(-#suffix) == suffix
+end
+
 local global_on = uci:get_bool('gluon', 'wireless', 'preserve_channels')
 local reasons = {}
 local site_changed = false
@@ -148,6 +169,9 @@ if last and last ~= now then
 		-- Wechsel ueber das LAN-Mesh (adorfer 22.11.): Die WLAN-Kanaele
 		-- bleiben, wie preserve_channels es ohne Wechsel auch taete.
 		log('site/domain ' .. last .. ' -> ' .. now .. ' over the LAN mesh (neanderfunk-domainhelper):'
+			.. ' channels stay where preserve_channels is set')
+	elseif legacy_same_domain(last, now) then
+		log('site ' .. last .. ' -> ' .. now .. ': single- to multi-domain image, same domain:'
 			.. ' channels stay where preserve_channels is set')
 	else
 		site_changed = true
