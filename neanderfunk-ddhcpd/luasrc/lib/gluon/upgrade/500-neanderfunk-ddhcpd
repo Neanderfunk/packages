@@ -7,7 +7,7 @@
 --    Domainwechsel es mitnimmt; von Hand nur disabled_local,
 --  * Netzmaske aus ddhcpd.client_prefix4, nicht aus prefix4 oder range,
 --  * Router (3) und DNS (6) aus der Domain, Lease-Zeit (51) aus
---    dhcp_lease_time statt fest,
+--    dhcp_lease_time statt fest, Interface-MTU (26) aus ddhcpd.mtu,
 --  * ddhcpd hoert an local-node und spricht mit den anderen Knoten ueber
 --    br-client,
 --  * Netze anderer DHCP-Server (-F, kein NAK fuer Adressen daraus) aus
@@ -37,6 +37,10 @@ local function u32_payload(n)
 	return string.format('%d.%d.%d.%d',
 		math.floor(n / 16777216) % 256, math.floor(n / 65536) % 256,
 		math.floor(n / 256) % 256, n % 256)
+end
+
+local function u16_payload(n)
+	return string.format('%d.%d', math.floor(n / 256) % 256, n % 256)
 end
 
 local function set_option(name, code, len, payload)
@@ -103,6 +107,18 @@ if #dns > 0 then
 	set_option('dns', 6, ip4_payload(dns))
 else
 	set_option('dns')
+end
+
+-- Option 26 (Interface-MTU), Vorgabe wie beim Kea der Gateways. Ohne sie
+-- bleiben die Clients bei 1500, und TCP ueber IPv4 haengt, sobald volle
+-- Pakete kommen (TLS): der Weg durch den Tunnel traegt weniger, und eine
+-- ICMP-Meldung kommt nicht zurueck (gemessen 10.12.2026 in 08_hlg). 0 = aus.
+-- Der Client bekommt sie nur, wenn er sie anfragt (Option 55).
+local mtu = d.mtu(1364)
+if mtu > 0 then
+	set_option('mtu', 26, 2, u16_payload(mtu))
+else
+	set_option('mtu')
 end
 
 uci:save('ddhcpd')

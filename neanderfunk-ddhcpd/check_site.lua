@@ -26,3 +26,5 @@ need_number(in_domain({'ddhcpd', 'learning_time'}), false)
 need_number(in_domain({'ddhcpd', 'dhcp_lease_time'}), false)
 need_number_range(in_domain({'ddhcpd', 'spare_leases'}), 0, 255, false)
 need_number_range(in_domain({'ddhcpd', 'tentative_timeout'}), 3, 3600, false)
+-- Option 26 (Interface-MTU), Vorgabe 1364, 0 schaltet sie ab
+need_number_range(in_domain({'ddhcpd', 'mtu'}), 0, 1500, false)

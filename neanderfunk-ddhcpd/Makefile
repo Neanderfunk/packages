@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-ddhcpd
 PKG_VERSION:=1
-PKG_RELEASE:=8
+PKG_RELEASE:=9
 
 # Daemon aus unserem Fork, Zweig neanderfunk (siehe dort NEANDERFUNK.md).
 # Die Paketdateien stammen aus ffgraz-ddhcpd der Gluon-community-packages

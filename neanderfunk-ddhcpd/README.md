@@ -34,6 +34,7 @@ ddhcpd = {
   -- dhcp_lease_time = 300,   -- Option 51
   -- spare_leases = 8,        -- so viele freie Adressen hält der Knoten vor
   -- tentative_timeout = 15,  -- Sekunden vom Ankündigen bis zum Besitz eines Blocks
+  -- mtu = 1364,              -- Option 26 (Interface-MTU), 0 = aus
   -- foreign_prefix4 = { '10.51.64.0/20' }, -- Netze anderer DHCP-Server, Vorgabe client_prefix4
 },
 ```
@@ -44,6 +45,12 @@ ddhcpd = {
   (bei uns site-weit `/8`, die Clients bekämen `/8`) und nicht aus `range`
   (bei `/21` läge der Router nicht mehr im Netz des Clients).
 * Option 54 (Server-Identifier) ist `next_node.ip4`.
+* Option 26 (Interface-MTU) ist ab Werk 1364, wie beim DHCP-Server der
+  Gateways. Ohne sie bleiben die Clients bei 1500: Der Weg durch den Tunnel
+  trägt weniger, eine ICMP-Meldung kommt nicht zurück, und TCP über IPv4
+  hängt, sobald volle Pakete kommen (TLS). ddhcpd schickt die Option nur,
+  wenn der Client sie anfragt (Option 55); wer sie nicht anfragt, ist nur
+  durch MSS-Clamping am Gateway geschützt.
 * Für Adressen außerhalb von `range`, die in `foreign_prefix4` liegen,
   antwortet ddhcpd nicht (Daemon `-F`, höchstens 8 Netze). Die gehören dem
   DHCP-Server des Supernodes, ein NAK von ddhcpd käme vor dessen ACK an und
@@ -70,6 +77,7 @@ Unterschiede zu ffgraz-ddhcpd
   mmfd-Firewallregel ist entfallen.
 * Router, DNS, Netzmaske und Lease-Zeit aus der Domain (die Lease-Zeit war
   bei ffgraz-ddhcpd fest 300 s, `dhcp_lease_time` wurde nicht benutzt).
+* Interface-MTU (Option 26), Vorgabe 1364.
 * Lernphase eigener Wert (Vorgabe 30 s statt `block_timeout`, also 300 s).
 * `spare_leases` Vorgabe 8 statt 2.
 * Mehr Log: `uci set ddhcpd.settings.verbosity=2` (je Stufe ein `-v`), Ausgabe

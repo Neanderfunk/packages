@@ -69,6 +69,17 @@ check('dns', s.dns.payload, '10.51.64.1.10.51.64.2')
 check('lease', s.lease_time.payload, '0.0.2.88')
 check('server id', s.server_identify.payload, '10.51.64.1')
 check('foreign default', s.settings.foreign_network, '10.51.64.0/20')
+check('mtu default code', s.mtu.code, '26')
+check('mtu default len', s.mtu.len, '2')
+check('mtu default', s.mtu.payload, '5.84')
+
+-- eigene MTU, 0 = aus
+s = run({next_node = {ip4 = '10.51.64.1'}, ddhcpd = {enabled = true, range = '10.51.72.0/21',
+	client_prefix4 = '10.51.64.0/20', mtu = 1280}}, s)
+check('mtu 1280', s.mtu.payload, '5.0')
+s = run({next_node = {ip4 = '10.51.64.1'}, ddhcpd = {enabled = true, range = '10.51.72.0/21',
+	client_prefix4 = '10.51.64.0/20', mtu = 0}}, s)
+check('mtu aus', s.mtu, nil)
 
 -- eigene Liste; {} schaltet -F ab
 s = run({next_node = {ip4 = '10.51.64.1'}, ddhcpd = {enabled = true, range = '10.51.72.0/21',
