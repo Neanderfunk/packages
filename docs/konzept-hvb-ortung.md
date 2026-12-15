@@ -318,7 +318,9 @@ Zieldomain auftaucht.
      beaconDB `fallbacks`). Sonst käme die Position des Mapservers zurück.
    - Google braucht mindestens 2 WLANs.
 4. **Exit-IP** (schwacher Hinweis): Land und Netzbetreiber aus einer lokalen
-   GeoIP-Datenbank auf dem Mapserver. Die Adresse geht an keinen
+   GeoIP-Datenbank auf dem Mapserver. **Stand 15.12.2026: nicht umgesetzt.**
+   Auf dem Mapserver gibt es weder GeoIP-Abgleich noch GeoIP-Datenbank; er
+   vergleicht die gemeldete Exit-IP nur mit der Absenderadresse. Die Adresse geht an keinen
    Ortungsanbieter.
    - Wählt nie allein eine Ortsdomain: Mobilfunk, CGNAT, VPN-Anbieter oder
      Satellit verorten oft weit daneben.
@@ -433,6 +435,19 @@ ein.
 
 Danach bleiben nur `node_id`, Zieldomain und Zeit (für die Berichte).
 
+**Umgesetzt ist (Stand 15.12.2026, geprüft auf dem Mapserver):**
+
+- 14 Tage lang die vollständige Meldung des Knotens: `node_id`, der ganze
+  WLAN-Scan (BSSID, SSID, Pegel, Frequenz), eingetragene Koordinaten in
+  voller Genauigkeit, Exit- und Absenderadresse, Uplink-Art, Laufzeit,
+  Firmware.
+- 14 Tage das Zugriffslog des Webservers.
+- Zusätzlich die beaconDB-Position auf 200 m vergröbert. Bisher gibt es
+  keine: In allen bisherigen Meldungen standen weniger als zwei fremde
+  WLANs, beaconDB wurde nie gefragt.
+- Eine eigene Ablage „`node_id`, Zieldomain, Zeit“ gibt es nicht, nur das
+  Systemjournal, das nach 4 Wochen gelöscht wird.
+
 ### 4.5 nodeplacer: Umzug aus 25_hvb mit eigenem Schlüssel
 
 **Schlüssel und Schwelle in der Domain-Datei von `25_hvb`:**
@@ -512,7 +527,8 @@ Stand der Recherche 20.11.2026:
 
 ## 5. Datenschutz und Sicherheit
 
-- Die BSSIDs der Nachbar-WLANs gehen an einen Dritten (beaconDB, Google), und
+- Die BSSIDs der Nachbar-WLANs gehen an einen Dritten (beaconDB; Google
+  ist nicht eingebaut), und
   die ermittelte Position ist meist eine Privatwohnung.
 - Die Meldung des Knotens geht über das Internet. Bei Knoten ohne TLS geht
   sie im Klartext, mit BSSIDs und SSIDs der Umgebung. Das ist bewusst so
@@ -525,7 +541,8 @@ Stand der Recherche 20.11.2026:
   - Keine Veröffentlichung.
   - `_nomap` beachten.
   - 14 Tage Speicherung, Position auf 200 m vergröbert, Exit-IP ebenso
-    nur 14 Tage.
+    nur 14 Tage. Umgesetzt ist mehr: 14 Tage die vollständige Meldung samt
+    SSIDs und genauen Koordinaten (siehe 4.4, Schritt 7).
 - **HVB-Schlüssel auf dem Mapserver:** Der Mapserver kann damit Knoten
   verschieben, aber nur Knoten in `25_hvb`, nur per Methode `domain` und nur
   in andere Domains derselben Firmware.
