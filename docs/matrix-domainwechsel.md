@@ -3,11 +3,15 @@ Domainwechsel: Testmatrix
 
 Übersicht, wann ein Knoten mit der Multidomain-Firmware von selbst Domain
 oder Kanal wechselt, wer das auslöst und was davon getestet ist. Stand
-neanderfunk-domainhelper 0.16, nodeplacer 0.1-r3, 2026-11-26. Die
-Testvermerke stammen von 0.11 (2026-11-22); 0.12 bis 0.16 ändern am Ablauf
-der Matrix nichts, wohl aber Erkennung, Gegenprobe und Scan (siehe
-[Regeln](#regeln-die-für-alle-fälle-gelten)). Die Insel-Fälle hängen vom
-Scan ab und sind mit 0.16 nachzutesten (siehe [Zum Überdenken](#zum-überdenken)).
+neanderfunk-domainhelper 0.16, nodeplacer 0.1-r3,
+neanderfunk-preserve-wifichannel 4; Code unverändert seit 2026-11-25,
+Feldbeobachtung bis 2026-12-15. Die Testvermerke stammen von 0.11
+(2026-11-22); 0.12 bis 0.16 ändern am Ablauf der Matrix nichts, wohl aber
+Erkennung, Gegenprobe und Scan (siehe
+[Regeln](#regeln-die-für-alle-fälle-gelten)). Was seitdem im Feld wirklich
+gewechselt hat, steht unter [Im Feld beobachtet](#im-feld-beobachtet). Die
+Insel-Fälle B2 und B3 hängen vom Scan ab und sind mit 0.16 weder nachgetestet
+noch im Feld vorgekommen (siehe [Zum Überdenken](#zum-überdenken)).
 
 Hintergrund: [entwurf-automesh.md](entwurf-automesh.md) (Abschnitt 0 und
 [Feature-Stand, Abschnitt 17](entwurf-automesh.md#17-feature-stand)),
@@ -57,20 +61,20 @@ Matrix
 Kurzfassung; Einzelheiten und Testvermerke unter
 [Fälle im Einzelnen](#fälle-im-einzelnen).
 
-| # | Ausgang | Attraktor | mit eigenem VPN | ohne eigenes VPN | Test (0.11) |
-|---|---|---|---|---|---|
-| [A1](#a1) | 25_hvb | LAN-Mesh einer anderen Domain | `locate` meldet, `lan_switch` sofort | keine Insel; `lan_switch` wie links | beide getestet |
-| [A2](#a2) | 25_hvb | WLAN-Mesh einer anderen Domain | `locate` → Mapserver (E11/E12) → nodeplacer zur vollen Stunde | Insel: `island` b nach 5 min | mit VPN getestet; Insel nur Trockenlauf |
-| [A3](#a3) | 25_hvb | WLAN-Mesh von 25_hvb, anderer Kanal | nichts | Insel: `island` a nach 5 min | nicht eigens getestet (Ablauf wie B3) |
-| [A4](#a4) | 25_hvb | keiner | `locate` → Mapserver oder Handeintrag | linkcheck, dann Offline-SSID | nicht getestet |
-| [B1](#b1) | andere | LAN-Mesh einer anderen Domain | `bridge` trennt nach 80 s (swconfig: 200 s), wenn die Gegenseite einen Uplink hat | keine Insel; `follow` R1/R2 nach 60 min | mit VPN getestet; R1 getestet, R2 nicht |
-| [B1w](#b1w) | andere | LAN-Mesh einer anderen Domain mit VPN, eigenes Gateway nur über WLAN | – | keine Insel; `follow` R1 nach 60 min | nicht getestet |
-| [B1x](#b1x) | andere | LAN-Mesh einer anderen Domain, Gegenseite auch ohne VPN, beide versorgt | – | nur Meldung | nicht getestet |
-| [B1h](#b1h) | andere | LAN-Mesh zu einem Knoten in 25_hvb | `bridge` trennt nicht, HVB-Knoten kommt per `lan_switch` (A1) | wie links | nicht getestet |
-| [B2](#b2) | andere | WLAN-Mesh einer anderen Domain | nichts | Insel: `island` b nach 600 min (+Versatz) | getestet (Wartezeiten verkürzt) |
-| [B3](#b3) | andere | WLAN-Mesh der eigenen Domain, anderer Kanal (auch `auto`) | nichts | Insel: `island` a nach 60 min (+Versatz) | getestet |
-| [B4](#b4) | andere | keiner | nichts | linkcheck, dann Offline-SSID | nicht getestet |
-| [X](#x) | beide | Attraktor sendet selbst die Offline-SSID | – | kein Wechsel | Trockenlauf |
+| # | Ausgang | Attraktor | mit eigenem VPN | ohne eigenes VPN | Test (0.11) | im Feld bis 15.12. |
+|---|---|---|---|---|---|---|
+| [A1](#a1) | 25_hvb | LAN-Mesh einer anderen Domain | `locate` meldet, `lan_switch` sofort | keine Insel; `lan_switch` wie links | beide getestet | 2× `lan_switch` |
+| [A2](#a2) | 25_hvb | WLAN-Mesh einer anderen Domain | `locate` → Mapserver (E11/E12) → nodeplacer zur vollen Stunde | Insel: `island` b nach 5 min | mit VPN getestet; Insel nur Trockenlauf | 3× nodeplacer, 2× `island` |
+| [A3](#a3) | 25_hvb | WLAN-Mesh von 25_hvb, anderer Kanal | nichts | Insel: `island` a nach 5 min | nicht eigens getestet (Ablauf wie B3) | – |
+| [A4](#a4) | 25_hvb | keiner | `locate` → Mapserver oder Handeintrag | linkcheck, dann Offline-SSID | nicht getestet | – |
+| [B1](#b1) | andere | LAN-Mesh einer anderen Domain | `bridge` trennt nach 80 s (swconfig: 200 s), wenn die Gegenseite einen Uplink hat | keine Insel; `follow` R1/R2 nach 60 min | mit VPN getestet; R1 getestet, R2 nicht | 9× `follow` R1, 2× R2 |
+| [B1w](#b1w) | andere | LAN-Mesh einer anderen Domain mit VPN, eigenes Gateway nur über WLAN | – | keine Insel; `follow` R1 nach 60 min | nicht getestet | – |
+| [B1x](#b1x) | andere | LAN-Mesh einer anderen Domain, Gegenseite auch ohne VPN, beide versorgt | – | nur Meldung | nicht getestet | – |
+| [B1h](#b1h) | andere | LAN-Mesh zu einem Knoten in 25_hvb | `bridge` trennt nicht, HVB-Knoten kommt per `lan_switch` (A1) | wie links | nicht getestet | – |
+| [B2](#b2) | andere | WLAN-Mesh einer anderen Domain | nichts | Insel: `island` b nach 600 min (+Versatz) | getestet (Wartezeiten verkürzt) | – |
+| [B3](#b3) | andere | WLAN-Mesh der eigenen Domain, anderer Kanal (auch `auto`) | nichts | Insel: `island` a nach 60 min (+Versatz) | getestet | – |
+| [B4](#b4) | andere | keiner | nichts | linkcheck, dann Offline-SSID | nicht getestet | – |
+| [X](#x) | beide | Attraktor sendet selbst die Offline-SSID | – | kein Wechsel | Trockenlauf | – |
 
 Fälle im Einzelnen
 ------------------
@@ -100,7 +104,9 @@ Fälle im Einzelnen
   50 min).
 - **Ohne eigenes VPN (Insel):** Keine Meldung möglich. `island` Fall b nach
   5 min ohne Gateway (in 25_hvb ohne Versatz): Domain und Kanal, Neustart.
-  Kanal wie bei [B2](#b2). *Nur Trockenlauf aus 25_hvb.*
+  Kanal wie bei [B2](#b2). *Getestet nur als Trockenlauf aus 25_hvb;* im
+  Feld zweimal echt gewechselt (nach `21_dias`, siehe
+  [Im Feld beobachtet](#im-feld-beobachtet)).
 
 ### A3
 
@@ -146,7 +152,9 @@ Andere Domain, LAN-Mesh einer anderen Domain.
   folgen (R2, oder `island` b ohne Wartezeit, wenn der Vordermann schon
   neu startet). **Getestet** (R1, NWA50AX Pro 21_dias am Kabel von
   18_nefuk, Wartezeit auf dem Gerät auf 5 min verkürzt: nach 18_nefuk,
-  Kanäle 8/auto geblieben); R2 und Nachfolgen *nicht getestet*.
+  Kanäle 8/auto geblieben). R2 ist nicht eigens getestet, im Feld aber
+  zweimal vorgekommen, jeweils mit Gegenprobe; Nachfolgen über WLAN ist
+  *weder getestet noch beobachtet*.
 
 ### B1w
 
@@ -268,8 +276,8 @@ Regeln, die für alle Fälle gelten
   nur ohne eigenes VPN und außerhalb von 25_hvb.
 - **Gegenprobe bei `follow` R2:** Vor dem Wechsel nennt der Supernode
   hinter dem gewählten Gateway per respondd seine Domain. Keine oder eine
-  andere Antwort: kein Wechsel. Geprüft auf einem M60, ein Wechsel per R2
-  selbst ist weiter *nicht getestet*.
+  andere Antwort: kein Wechsel. Geprüft auf einem M60; Wechsel per R2 sind
+  seitdem im Feld zweimal vorgekommen.
 - **Letzter Wechsel** steht in sysconfig
   (`neanderfunk_domainhelper_last_switch`, auch bei nodeplacer) und geht
   per respondd und Statusseite nach außen. Format `<von> <nach> <wie>
@@ -306,6 +314,34 @@ Zum Überdenken
   Kabel bleibt damit faktisch dauerhaft tot.
 - **Nachtest mit 0.16:** Die Insel-Fälle A2, A3, B2 und B3 hängen vom Scan
   ab, der seit 0.15/0.16 passiv läuft; die Testvermerke stammen von 0.11.
+  A2 ist inzwischen im Feld vorgekommen, A3, B2 und B3 nicht.
+- **Zeit des letzten Wechsels vor NTP:** `dh_last_switch` schreibt
+  `date +%s`. Wechselt ein Knoten, bevor seine Uhr gestellt ist, steht dort
+  die Ersatzzeit des Systems. Drei der Wechsel im Feld zeigen den
+  2026-03-20, Monate vor dem Paket: zweimal `island` aus 25_hvb (5 min
+  nach dem Boot, ohne Gateway also ohne NTP) und einmal `lan_switch`.
+  Von und nach stimmen, nur die Zeit nicht.
+
+Im Feld beobachtet
+------------------
+
+Letzter Wechsel je Knoten, wie ihn respondd meldet
+(`statistics.neanderfunk.domainhelper.last_switch`), Stand 2026-12-15.
+Ein Knoten, der mehrmals gewechselt hat, zählt nur mit seinem letzten
+Wechsel. 18 Knoten haben einen Eintrag.
+
+| Auslöser | Fall | von → nach | Knoten |
+|---|---|---|---|
+| `follow` R1 | B1 ohne VPN | `12_dusuk`, `06_han`, `13_dusfl` → `22_dusukn` | 8 |
+| `follow` R1 | B1 ohne VPN | `21_dias` → `18_nefuk` | 1 |
+| `follow` R2 | B1 ohne VPN | `21_dias` → `23_dusuks`, `13_dusfl` → `21_dias` | 2 |
+| nodeplacer | A2 mit VPN | `25_hvb` → `42_siwil`, `05_mon`, `01_vel` | 3 |
+| `lan_switch` | A1 | `25_hvb` → `48_rdvw`, `01_vel` | 2 |
+| `island` | A2 ohne VPN | `25_hvb` → `21_dias` | 2 |
+
+Nicht vorgekommen sind `island` außerhalb von 25_hvb (B2, B3) und das
+Trennen per `bridge` mit anschließendem Wechsel der Gegenseite (B1 mit
+VPN); `bridge` hinterlässt keinen Eintrag, weil es selbst nicht wechselt.
 
 Entschieden am 2026-11-22
 -------------------------
@@ -318,7 +354,9 @@ Entschieden am 2026-11-22
   Gegenseite wechselt per `follow` herüber.
 - **Kanäle beim Domainwechsel:** Über das LAN-Mesh (`follow`) bleiben die
   WLAN-Kanäle, soweit `preserve_channels` oder `preserve_channels_<band>`
-  steht (neanderfunk-preserve-wifichannel 3, Marke in sysconfig). Über
+  steht (neanderfunk-preserve-wifichannel 3, Marke in sysconfig). Seit
+  Version 4 zählt auch der Umstieg von Single- auf Multidomain-Firmware in
+  dieselbe Domain nicht als Wechsel: Geplante Kanäle bleiben. Über
   WLAN-Mesh (`island` b, auch aus 25_hvb) wie in B2. Aus 25_hvb per
   `lan_switch` oder nodeplacer die Standardkanäle der neuen Domain.
 - **Ohne Port-Isolation** (swconfig): siehe B1, länger warten, nicht gegen
