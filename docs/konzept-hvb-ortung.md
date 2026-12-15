@@ -330,6 +330,19 @@ Zieldomain auftaucht.
    - Gibt es sonst gar nichts und liegt die Exit-IP klar im Ausland, ist
      `21_dias` der naheliegende Vorschlag. Vorschlag: auch das erst von Hand
      bestätigen.
+5. **Einzelner schwacher Mesh-Punkt** (letzter automatischer Schritt, seit
+   15.12.2026, adorfer): Kommt sonst nichts (weder E11 noch eine brauchbare
+   Position aus Wizard-Koordinaten oder beaconDB), entscheidet ein einzelner
+   Mesh-Punkt einer unserer Domains bis einschließlich -88 dBm.
+   - Bei mehreren gilt der stärkste; `hvb-mesh` und unbekannte Mesh-IDs
+     zählen nicht.
+   - Solange die Ortung noch aussteht, wird gewartet. E12 gilt weiter.
+   - Ziele wie bei E11, also auch LVR- und Unterkunfts-Domains.
+   - E11 bleibt bei -75 dBm. Die Insel-Schwelle im domainhelper (`island`,
+     -80 dBm) ist davon nicht berührt.
+   - Anlass: ein Knoten in `25_hvb` sah nur `mon-mesh` bei -83 dBm, und
+     beaconDB kannte keine der 19 fremden BSSIDs.
+   - Dazu zählt der Mapserver seit 15.12. die Anfragen an beaconDB je Monat.
 
 **3. Position zu Domain:** Der Mapserver berechnet die Domaingrenzen einmal
 als statisches Datenmodell: eine Fläche je Ortsdomain aus den Positionen
@@ -569,6 +582,7 @@ Stand der Recherche 20.11.2026:
 | E11 | Wie viele Mesh-Partner einer Domain reichen? | **20.11.:** ein bekanntes Wifimesh ab -75 dBm oder zwei mit beliebigem Pegel; LVR-Domains zählen mit |
 | E12 | Welche HVB-Knoten dürfen überhaupt gehen? | **20.11.:** nur mit eigenem VPN-Uplink und nur, wenn kein Knoten ohne VPN dadurch abgeschnitten wird; zwei VPN-Knoten, die zueinander meshen, blockieren sich nicht |
 | E13 | Name des Pakets auf dem Router | **20.11.:** `neanderfunk-domainhelper` (adorfer), neutral, damit später weitere Hilfen rund um die Domain hineinpassen. Die Ortung ist darin der Teil `locate`: Befehl `neanderfunk-domainhelper locate`, Schlüssel `neanderfunk_domainhelper.locator.urls`, User-Agent `neanderfunk-domainhelper/<version>`, Langtext „Lokator und Abschleppdienst für Halteverbots-Defaultdomain“. Vorher `neanderfunk-hvblocator` (0.2), als Prototyp `neanderfunk-locate` |
+| E14 | Was gilt, wenn weder E11 noch eine Position greift? | **15.12.:** ein einzelner Mesh-Punkt einer unserer Domains bis -88 dBm, der stärkste gewinnt; Ziele wie E11, E12 gilt weiter (4.4, Schritt 2, Punkt 5) |
 
 Außerdem am 20.11. entschieden:
 
