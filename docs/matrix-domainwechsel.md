@@ -280,7 +280,10 @@ Regeln, die für alle Fälle gelten
   seitdem im Feld zweimal vorgekommen.
 - **Letzter Wechsel** steht in sysconfig
   (`neanderfunk_domainhelper_last_switch`, auch bei nodeplacer) und geht
-  per respondd und Statusseite nach außen. Format `<von> <nach> <wie>
+  per respondd nach außen; am Knoten zeigt ihn das Login (`nodestatus`). Die
+  Statusseite zeigt ihn bewusst nicht, dort steht nur, was gerade läuft
+  (anstehender `follow`, Domainbrücke getrennt oder nicht, ohne Gateway
+  seit … min). Format `<von> <nach> <wie>
   <Unix-Zeit>`, etwa `21_dias 18_nefuk follow 1795356000`.
 - **Kein Hindernis:** Aktives LAN-Mesh oder weitere Knoten in der Wolke
   verhindern `island` nicht; maßgeblich ist nur „kein Gateway“.
