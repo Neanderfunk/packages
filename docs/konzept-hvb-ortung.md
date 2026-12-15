@@ -310,6 +310,8 @@ Zieldomain auftaucht.
    - zuerst **beaconDB** (`https://api.beacondb.net/v1/geolocate`,
      MLS-kompatibel, ohne Schlüssel, mit eigenem User-Agent),
    - wenn dort nichts Brauchbares kommt, die **Google Geolocation API**.
+     **Stand 15.12.2026: nicht eingebaut.** Der Mapserver fragt derzeit nur
+     beaconDB; Google bleibt eine Option für später.
    - An beide gehen nur BSSIDs und Signalstärken, keine `node_id`, keine
      SSIDs, keine Freifunk-BSSIDs.
    - Rückfall auf IP-Ortung ausschalten (Google `considerIp: false`,
@@ -540,7 +542,7 @@ Stand der Recherche 20.11.2026:
 | E1 | Weniger Signaturen oder eigener Schlüssel? | **20.11.:** eigener Schlüssel, nur für den Umzug aus `25_hvb` in eine andere Domain derselben Firmware. Einzige Ausnahme: LAN-Mesh-Nachbarn genau einer anderen Domain, dann schaltet der Knoten selbst um (4.3) |
 | E2 | Bei gesenkter Schwelle nur Methode `domain` annehmen? | **20.11.:** ja, nur `domain` |
 | E3 | Domain-Schwelle als fester Wert oder als Obergrenze? | **20.11.:** Obergrenze |
-| E4 | Ortungsanbieter? | **20.11.:** beide gestaffelt, beaconDB zuerst, dann Google (Kosten 4.6) |
+| E4 | Ortungsanbieter? | **20.11.:** beide gestaffelt, beaconDB zuerst, dann Google (Kosten 4.6). **15.12.:** Google derzeit nicht eingebaut, nur beaconDB |
 | E5 | Wie wird aus der Position eine Domain? | **20.11.:** Mapserver berechnet einmalig Domainflächen, statisches Datenmodell; Mesh-Partner haben Vorrang |
 | E6 | Was wird gespeichert, wie lange? | **20.11.:** 14 Tage, 200-m-Raster, mit Genauigkeitsradius. Zu unsicher heißt nicht verschieben, sondern Klärung von Hand. Speicherort ist der Mapserver |
 | E7 | Name und Adresse des Dienstes | **20.11.:** `locator.ffnef.de`, Pfade `/hvb/locate` (https und http) und `/hvb/nodeplacer` (nur http, nodeplacer-fetch hat kein TLS) |
