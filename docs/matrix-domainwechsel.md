@@ -318,7 +318,7 @@ Zum Überdenken
 - **Zeit des letzten Wechsels vor NTP:** `dh_last_switch` schreibt
   `date +%s`. Wechselt ein Knoten, bevor seine Uhr gestellt ist, steht dort
   die Ersatzzeit des Systems. Drei der Wechsel im Feld zeigen den
-  2026-03-20, Monate vor dem Paket: zweimal `island` aus 25_hvb (5 min
+  2024-03-20 (etwa `1710947605`), lange vor dem Paket: zweimal `island` aus 25_hvb (5 min
   nach dem Boot, ohne Gateway also ohne NTP) und einmal `lan_switch`.
   Von und nach stimmen, nur die Zeit nicht.
 
