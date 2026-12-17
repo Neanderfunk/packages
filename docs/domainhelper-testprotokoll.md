@@ -1,0 +1,200 @@
+Testprotokoll neanderfunk-domainhelper
+======================================
+
+Was an neanderfunk-domainhelper wann und wie geprüft wurde, aus dem
+README des Pakets ausgelagert. Das Paket selbst beschreibt
+[neanderfunk-domainhelper/README.md](../neanderfunk-domainhelper/README.md).
+
+Welche Fälle der Wechsel-Matrix geprüft oder im Feld beobachtet sind, steht
+gesammelt in [matrix-domainwechsel.md](matrix-domainwechsel.md) (Spalten
+„getestet“ und „im Feld“, Abschnitt „Im Feld beobachtet“). Hier stehen die
+Einzelheiten der Läufe.
+
+Übersicht
+---------
+
+| Datum | Version | Teil | Gerät | Ergebnis |
+| --- | --- | --- | --- | --- |
+| 20.11.2026 | hvblocator 0.2 | locate | x86-VM | Startlauf meldet, Cron-Lauf danach still |
+| 21.11.2026 | 0.3 | locate, nodeplacer | 2 x86-VMs, D-Link M60 | Meldung, `lan_switch`, E11 über den Locator |
+| 21.11.2026 | 0.4 | locate (Shell) | M60, TL-WR1043ND v2 | gleiche Meldung wie 0.3 |
+| 21.11.2026 | 0.5 | bridge | M60, TL-WR1043ND v2 | erkannt, getrennt; ohne VPN nur gemeldet |
+| 21.11.2026 | 0.6 | bridge (procd) | M60 | getrennt bis Neustart |
+| 21.11.2026 | 0.7 | island Fall a | M60 | Kanal nach 63 min umgestellt |
+| 21.11.2026 | 0.8/0.9 | island Fall b, A1, B1 | WS-AP3825i, NWA50AX Pro | Domainwechsel, `lan_switch`, Mischbetrieb |
+| 22.11.2026 | 0.11 | follow R1, bridge je Port | NWA50AX Pro, M60, TL-WR1043ND v2 | R1 mit Kanälen, Port-Trennung und Aufheben |
+| 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
+
+Nicht getestet (Stand 22.11.2026, Feldbeobachtungen danach in der Matrix):
+
+- eine echte Brücke zwischen zwei VPN-Knoten verschiedener Domains;
+- `bridge` bei „Gegenseite ohne eigenen Uplink“ mit eigenem VPN;
+- B1h (Gegenseite ohne `bridge`), B1w (eigenes Gateway über WLAN, R1
+  trotzdem);
+- R2 und das Nachfolgen über `island` im Labor (R2 kam im Feld vor);
+- Trennen und Aufheben ohne Bridge (swconfig) im echten Lauf;
+- die Regel „nicht gegen eigene Nachbarn am LAN“.
+
+20.11.2026: locate als hvblocator 0.2
+-------------------------------------
+
+Gluon-x86-VM (26111816bro, Multi-Key) in `25_hvb`:
+
+- ohne Schlüssel kein Lauf und keine Ausgabe;
+- mit Schlüssel in der Domain-Datei liest `gluon.site` die URLs, der
+  Startlauf meldete nach dem ersten batman-Nachbarn (VPN) an
+  `https://locator.ffnef.de/hvb/locate`;
+- ein `run.sh cron` direkt danach tat nichts.
+
+Den Paketbau selbst prüfte erst der Testbau. 0.3 benennt nur um (Paket,
+Befehl `locate`, Schlüssel `neanderfunk_domainhelper.locator`), ohne neuen
+Lauf auf einem Knoten.
+
+21.11.2026: 0.3 in der Testfirmware 26112017sta
+-----------------------------------------------
+
+Multi, mit und ohne Key, zusammen mit nodeplacer 0.1-r2.
+
+- **Zwei Gluon-x86-VMs in `25_hvb`** (Key-Image; Nonkey-Image mit dem
+  Wizard per uci nachgespielt), Mesh-VPN an, kein WLAN: Der Startlauf
+  meldete jeweils nach etwa 75 s Laufzeit (`gemeldet: 0 Netze an
+  https://locator.ffnef.de/hvb/locate`). Mit einem Handeintrag im
+  HVB-Manifest zogen beide per nodeplacer nach `21_dias` um. Dort läuft
+  `locate` nicht mehr (keine URLs in der Domain).
+- **D-Link M60 im Testfeld, am Kabel an zwei Knoten in `21_dias`:** Nach
+  `gluon-switch-domain 25_hvb` meldete der Startlauf bei 85 s Laufzeit
+  50 Netze mit `lan_switch` und schaltete selbst nach `21_dias` zurück,
+  ohne Mapserver.
+- **Derselbe M60 ohne LAN-Mesh** (LAN-Ports zur Laufzeit abgeschaltet;
+  `batctl if del` allein reicht nicht, netifd hängt die Bridge wieder an):
+  Meldung mit 50 Netzen, ohne `lan_switch`. Der Locator ermittelte
+  `21_dias` aus den Mesh-Punkten der Nachbarn (E11) und nahm den Knoten
+  von selbst ins Manifest auf. Der planmäßige nodeplacer-Lauf schaltete ihn
+  nach `21_dias`, etwa 50 min nach dem Wechsel nach `25_hvb`: etwa 15 min,
+  bis die Karte ihn in `25_hvb` führte und der Manifest-Lauf ihn aufnahm,
+  dann noch 37 min bis zum stündlichen nodeplacer-Lauf.
+
+21.11.2026: 0.4 (Shell), live eingespielt ohne Build
+----------------------------------------------------
+
+- **M60 (mediatek-filogic), 26112017sta:** Trockenlauf `-n -a 25_hvb`
+  neben 0.3: gleiche Felder und Werte (Uplink, Mesh-MACs, Nachbarzahlen,
+  LAN-Nachbarn mit Domain, `lan_switch`, Exit-IP), je 50 Netze, davon
+  13 Mesh-Punkte `dias-mesh` und 2 `hvb-mesh` in beiden, 47 von 50 BSSIDs
+  gleich (Rest: Schwankung zwischen zwei Scans). Dann mit 0.4 nach
+  `25_hvb` gesetzt: Der Startlauf meldete 50 Netze, erkannte die
+  LAN-Nachbarn und schaltete nach `21_dias` zurück, wie 0.3. Der Locator
+  nahm die Meldung an (User-Agent `neanderfunk-domainhelper/0.4`);
+  Schlüssel und Typen aller Felder gleich wie bei 0.3, E11 ergab wie vorher
+  `21_dias`.
+- **TL-WR1043ND v2 (ath79, 64 MB), 26111912bro:** Trockenlauf aus `/tmp`:
+  rc 0 nach 9 s, 43 Netze nach Pegel, kein VPN, Gateway über `mesh0`,
+  LAN-Nachbar mit Domain erkannt.
+
+21.11.2026: 0.5 und 0.6 (bridge)
+--------------------------------
+
+Live auf dem M60 und dem TL-WR1043ND v2, ohne Build. Eine fremde Domain
+wurde mit `test_domain=13_dusfl` vorgetäuscht, die Nachbarn standen
+wirklich in `21_dias`.
+
+- **M60** (eigenes VPN, Bridge `br-mesh_other`, Nachbarn ERX mit VPN und
+  1043v2 ohne): Brücke um 05:24:05 erkannt und gemeldet (Syslog, Banner),
+  um 05:26:11 getrennt (ebtables, zwei Regeln). Von Hand gelöschte Regeln
+  setzte der nächste Lauf neu. In 0.5 nach 10 min frei, gleich wieder
+  erkannt und nach der Frist erneut getrennt, jetzt für 20 min. Vorher von
+  Hand geprüft: Mit den Regeln fallen die LAN-Nachbarn nach gut 200 s aus
+  `batctl n`, ohne Regeln sind sie nach 20 s zurück.
+- **TL-WR1043ND v2** (kein eigenes VPN, `eth1.1` ohne Bridge): Der
+  Trockenlauf meldet die Brücke und lässt sie stehen („kein eigenes VPN“);
+  das Ziel wäre `ifdown mesh_other`.
+- **0.6 auf dem M60**, gekürzt wie aus dem Bau (`strip-shell-comments`):
+  Schleife als procd-Instanz, Brücke um 06:38:09 erkannt, um 06:39:51
+  getrennt (ein Durchgang später, nicht auf der vollen Minute), keine
+  Freigabe mehr.
+
+21.11.2026: 0.7 (island Fall a)
+-------------------------------
+
+Live auf dem M60. Als Insel hergerichtet: Mesh-VPN mit `ifdown`, LAN-Mesh
+per ebtables getrennt, Kanäle 1 und 36 statt 9 und 44, alle
+linkcheck-Prüfungen als uci-Delta aus. Die Nachbarn in `21_dias` blieben
+auf 9 und 44.
+
+- Gateway ab 09:03 weg. Um 10:07:31, also nach 63 min (60 min plus 3 min
+  Versatz aus der MAC), meldete der Knoten: „Insel: Mesh der eigenen
+  Domain 21_dias auf 2g Kanal 9 (-14 dBm, …), stelle Kanal von 1 auf 9
+  (Standardkanal, ohne Festschreiben)“. Eine Minute später war das Gateway
+  wieder da. 5 GHz blieb auf 36: Ein Band reicht.
+- Ein erster Lauf ohne abgeschaltetes linkcheck endete nach 13 min mit
+  einem Neustart („lost neighbours 4th: batinterfaces.mesh-vpn“). Auf einer
+  echten Insel ist das der erwartete eine Neustart: linkcheck greift nur,
+  wenn seit dem Boot Nachbarn oder ein Gateway gesehen wurden. Danach läuft
+  die Wartezeit ab dem Boot ungestört.
+- Fall b nur als Trockenlauf.
+
+21.11.2026: 0.8/0.9 (island Fall b, LAN-Fälle der Matrix)
+---------------------------------------------------------
+
+- **Fall b auf einem WS-AP3825i** (26111912bro, 0.8 eingespielt) in
+  `21_dias`, in Reichweite von `wlf-mesh` (10_wlf, Kanal 9, -17 dBm).
+  Wartezeiten nur auf dem Gerät auf 5/10 min gekürzt, VPN per `ifdown` aus,
+  linkcheck als uci-Delta aus. VPN um 19:14 aus, Neustart nach 11 min, um
+  19:29 in `10_wlf` mit je 2 Mesh-Nachbarn auf beiden Bändern und VPN.
+  Kanäle 9/44 sind dort Standard, also nicht festgeschrieben. Im Flash
+  keine Offline-SSID und kein abgeschaltetes linkcheck: Das Verwerfen der
+  Deltas vor dem Wechsel greift. Der Mitschnitt des Syslogs blieb leer
+  (busybox-`grep` ohne `--line-buffered`); belegt sind Zeiten und
+  Endzustand.
+- **A1 ohne VPN auf einem NWA50AX Pro** (26112107bro, 0.9 eingespielt) am
+  LAN-Mesh von 18_nefuk: Nach `gluon-switch-domain 25_hvb` über das
+  verschmolzene Mesh erreichbar, bei 90 s Laufzeit per `lan_switch` zurück
+  nach 18_nefuk.
+- **B1 ohne VPN, derselbe Knoten in `21_dias`** am Kabel von 18_nefuk:
+  `bridge` meldet die Brücke und lässt sie stehen; der Knoten nutzt das
+  Gateway und das öffentliche Präfix von 18_nefuk (Mischbetrieb).
+- Beim Domainwechsel nahm der Knoten die Kanäle der neuen Domain, auch mit
+  `preserve_channels=1` (8/auto wurde 9/48). Das behebt seit 0.11 die Marke
+  für neanderfunk-preserve-wifichannel 3 (siehe 22.11.).
+
+22.11.2026: 0.11 (follow, bridge je Port)
+-----------------------------------------
+
+- **`follow` R1 auf dem NWA50AX Pro** (26112107bro, 0.11 und
+  neanderfunk-preserve-wifichannel 3 eingespielt): per
+  `gluon-switch-domain 21_dias` aus 18_nefuk geholt, dort Kanäle 8/auto per
+  `channel` gesetzt (Band-Schlüssel 1). Kein eigenes VPN, am Kabel eine
+  FRITZ!Box 4040 und ein Cudy WR3000E mit VPN in 18_nefuk. `follow` meldet
+  R1 bei 59 s Laufzeit; Wartezeit nur auf dem Gerät auf 5 min gekürzt. Nach
+  dem Wechsel in 18_nefuk, Gateway da, **Kanäle 8/auto geblieben**, die
+  Marke in sysconfig verbraucht. Vorher in 21_dias kurz Mischbetrieb: per
+  SSH über das Präfix von 18_nefuk zeitweise nicht erreichbar.
+- **`bridge` je Port auf dem M60** (DSA, `br-mesh_other` mit lan1 bis
+  lan4, eigenes VPN), fremde Domain mit `test_domain=10_wlf` vorgetäuscht:
+  Port `lan3` aus `brctl showmacs`, vier Regeln (`INPUT -i`, `OUTPUT -o`,
+  `FORWARD -i`/`-o`), der Nachbar fiel aus `batctl n`, respondd über das
+  getrennte Kabel antwortete weiter. Nach `uci revert` von `test_domain`
+  stand der Nachbar in der eigenen Domain: Trennung nach 4 min 36 s
+  aufgehoben, Nachbar wieder in `batctl n`.
+- **Ohne Bridge auf dem TL-WR1043ND v2** (swconfig, AR8327) nur von Hand:
+  `ifdown mesh_other_mesh` nimmt batman vom LAN, `eth1.1` behält die
+  link-local-Adresse, die respondd-Abfrage über das Kabel geht, `ifup
+  mesh_other` legt die Schnittstelle neu an; `swconfig dev switch0 get
+  arl_table` nennt den Port des Nachbarn.
+
+25.11.2026: WLAN-Scan (0.14 bis 0.16)
+-------------------------------------
+
+- **ath11k sieht aktiv nur den eigenen Kanal:** Mercusys MR80X v2
+  (IPQ5018, Firmware `WLAN.HK.2.7.0.1-01744`) auf 2.4 GHz über `mesh0` wie
+  über `client0`, auch mit `scan freq …` und `ap-force`: nur Netze des
+  eigenen Kanals, solange auf dem Radio ein AP läuft. Auf einem Xiaomi
+  AX3600 (ipq807x) nachgestellt. 0.14 schaltete dafür kurz die APs ab.
+- **Passiv sieht derselbe Knoten alle Kanäle**, samt Mesh-Punkten auf
+  anderen Kanälen. Daraus wurde 0.15 (alle Scans passiv, kein Abschalten
+  mehr).
+- **Ein Scan verpasst viel:** im 21_dias-Labor je 5 Scans auf 2.4 GHz,
+  Anteil der Mesh-Punkte je Scan; die Tabelle steht im README des Pakets
+  (Abschnitt „WLAN-Scan“). Daraus wurde 0.16 (drei Durchgänge).
+- Auf MR90X und COVR-X1860 (26111912bro) ging der `locate`-Scan auf
+  `mesh0`/`mesh1` ohne `ap-force` und dauerte etwa 5 s für beide Bänder.
