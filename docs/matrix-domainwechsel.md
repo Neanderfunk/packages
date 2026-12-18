@@ -63,8 +63,8 @@ Kurzfassung; Einzelheiten und Testvermerke unter
 
 | # | Ausgang | Attraktor | mit eigenem VPN | ohne eigenes VPN | Test (0.11) | im Feld bis 18.12. |
 |---|---|---|---|---|---|---|
-| [A1](#a1) | 25_hvb | LAN-Mesh einer anderen Domain | `locate` meldet, `lan_switch` sofort | keine Insel; `lan_switch` wie links | beide getestet | 1× `lan_switch` (dazu 1× an einem Testgerät) |
-| [A2](#a2) | 25_hvb | WLAN-Mesh einer anderen Domain | `locate` → Mapserver (E11/E12) → nodeplacer zur vollen Stunde | Insel: `island` b nach 5 min | mit VPN getestet; Insel an Testgeräten | 4× nodeplacer (`island` nur an Testgeräten, 4×) |
+| [A1](#a1) | 25_hvb | LAN-Mesh einer anderen Domain | `locate` meldet, `lan_switch` sofort | keine Insel; `lan_switch` wie links | beide getestet | 2× `lan_switch` |
+| [A2](#a2) | 25_hvb | WLAN-Mesh einer anderen Domain | `locate` → Mapserver (E11/E12) → nodeplacer zur vollen Stunde | Insel: `island` b nach 5 min | mit VPN getestet; Insel im Labor | 4× nodeplacer, 2× `island` |
 | [A3](#a3) | 25_hvb | WLAN-Mesh von 25_hvb, anderer Kanal | nichts | Insel: `island` a nach 5 min | nicht eigens getestet (Ablauf wie B3) | – |
 | [A4](#a4) | 25_hvb | keiner | `locate` → Mapserver oder Handeintrag | linkcheck, dann Offline-SSID | nicht getestet | – |
 | [B1](#b1) | andere | LAN-Mesh einer anderen Domain | `bridge` trennt nach 80 s (swconfig: 200 s), wenn die Gegenseite einen Uplink hat | keine Insel; `follow` R1/R2 nach 60 min | mit VPN getestet; R1 getestet, R2 nicht | 9× `follow` R1, 2× R2 |
@@ -104,10 +104,9 @@ Fälle im Einzelnen
   50 min).
 - **Ohne eigenes VPN (Insel):** Keine Meldung möglich. `island` Fall b nach
   5 min ohne Gateway (in 25_hvb ohne Versatz): Domain und Kanal, Neustart.
-  Kanal wie bei [B2](#b2). *Getestet* als Trockenlauf und an vier Testgeräten
-  echt gewechselt (zwei im Labor nach `21_dias`, zwei bei einem Helfer
-  nach `48_rdvw`); im Feld noch nicht vorgekommen (siehe
-  [Im Feld beobachtet](#im-feld-beobachtet)).
+  Kanal wie bei [B2](#b2). *Getestet* als Trockenlauf und im Labor zweimal echt
+  gewechselt (nach `21_dias`); im Feld zweimal vorgekommen (nach
+  `48_rdvw`, siehe [Im Feld beobachtet](#im-feld-beobachtet)).
 
 ### A3
 
@@ -318,14 +317,15 @@ Zum Überdenken
   Kabel bleibt damit faktisch dauerhaft tot.
 - **Nachtest mit 0.16:** Die Insel-Fälle A2, A3, B2 und B3 hängen vom Scan
   ab, der seit 0.15/0.16 passiv läuft; die Testvermerke stammen von 0.11.
-  A2 mit VPN ist im Feld vorgekommen (nodeplacer), A2 als Insel nur an
-  Testgeräten, A3, B2 und B3 nicht.
+  A2 ist im Feld vorgekommen (nodeplacer und `island`), A3, B2 und B3
+  nicht.
 - **Zeit des letzten Wechsels vor NTP:** `dh_last_switch` schreibt
   `date +%s`. Wechselt ein Knoten, bevor seine Uhr gestellt ist, steht dort
   die Ersatzzeit des Systems, bei den MR80X und M60 der 2024-03-20 (etwa
-  `1710947605`). Das betrifft die vier `island`-Wechsel der Testgeräte
-  (`island` wechselt nur ohne Gateway, also ohne NTP) und einen
-  `lan_switch` etwa 90 s nach dem Boot, bevor NTP gestellt hatte. Von und
+  `1710947605`). Das betrifft alle vier `island`-Wechsel (zwei im Labor,
+  zwei im Feld; `island` wechselt nur ohne Gateway, also ohne NTP) und
+  einen `lan_switch` im Feld etwa 90 s nach dem Boot, bevor NTP gestellt
+  hatte. Von und
   nach stimmen, nur die Zeit nicht. Die falsche Zeit zeigt also: beim
   Wechsel keine Verbindung zum Supernode. Bei `follow` und nodeplacer kam
   sie nicht vor.
@@ -336,19 +336,20 @@ Im Feld beobachtet
 Letzter Wechsel je Knoten, wie ihn respondd meldet
 (`statistics.neanderfunk.domainhelper.last_switch`), Stand 2026-12-18.
 Ein Knoten, der mehrmals gewechselt hat, zählt nur mit seinem letzten
-Wechsel. 21 Knoten haben einen Eintrag, 5 davon sind Testgeräte: zwei im
-Labor, drei bei einem Helfer, der beim Testen in `48_rdvw` mitgemacht hat.
+Wechsel. 21 Knoten haben einen Eintrag, 2 davon sind Laborgeräte. Die
+drei Wechsel nach `48_rdvw` kamen von einem Freiwilligen, der die Firmware
+bei sich zu Hause im Feld ausprobiert hat; sie zählen als Feld.
 
-| Auslöser | Fall | von → nach | Feld | Test |
+| Auslöser | Fall | von → nach | Feld | Labor |
 |---|---|---|---|---|
 | `follow` R1 | B1 ohne VPN | `12_dusuk`, `06_han`, `13_dusfl` → `22_dusukn` | 8 | |
 | `follow` R1 | B1 ohne VPN | `21_dias` → `18_nefuk` | 1 | |
 | `follow` R2 | B1 ohne VPN | `21_dias` → `23_dusuks`, `13_dusfl` → `21_dias` | 2 | |
 | nodeplacer | A2 mit VPN | `25_hvb` → `42_siwil`, `05_mon`, `01_vel` | 4 | |
-| `lan_switch` | A1 | `25_hvb` → `01_vel` (Feld), `48_rdvw` (Test) | 1 | 1 |
-| `island` | A2 ohne VPN | `25_hvb` → `21_dias`, `48_rdvw` | | 4 |
+| `lan_switch` | A1 | `25_hvb` → `01_vel`, `48_rdvw` | 2 | |
+| `island` | A2 ohne VPN | `25_hvb` → `48_rdvw` (Feld), `21_dias` (Labor) | 2 | 2 |
 
-Nicht vorgekommen sind `island` im Feld, `island` außerhalb von 25_hvb
+Nicht vorgekommen sind `island` außerhalb von 25_hvb
 (B2, B3) und das Trennen per `bridge` mit anschließendem Wechsel der
 Gegenseite (B1 mit VPN); `bridge` hinterlässt keinen Eintrag, weil es
 selbst nicht wechselt.
