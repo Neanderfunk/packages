@@ -428,11 +428,15 @@ dh_gw_domain() {
 	return 1
 }
 
-# dh_last_switch <von> <nach> <wie>: Domainwechsel vermerken, im Flash
+# dh_last_switch <von> <nach> <wie> [<ueber>]: Domainwechsel vermerken, im Flash
 # (sysconfig, uebersteht Neustart und sysupgrade). respondd meldet ihn als
 # statistics.neanderfunk.domainhelper.last_switch, nodestatus zeigt ihn.
 dh_last_switch() {
-	printf '%s %s %s %s\n' "$1" "$2" "$3" "$(date +%s)" > /lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch
+	# "<von> <nach> <wie> <unix-zeit> [<ueber>]": <ueber> ist die Schnittstelle,
+	# ueber die der Wechsel kam (Kabel-Hardif, Gateway-Schnittstelle oder
+	# mesh0/mesh1), hinten, damit aeltere Leser (nodestatus, respondd) die
+	# ersten vier Felder unveraendert finden.
+	printf '%s %s %s %s%s\n' "$1" "$2" "$3" "$(date +%s)" "${4:+ $4}" > /lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch
 }
 
 # Alle Laufzeit-Deltas verwerfen (Offline-SSID, ap-timer, Blackout), vor

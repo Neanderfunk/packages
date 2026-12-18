@@ -163,7 +163,7 @@ fo_cable() {
 	sort -u "$1" > "$1.s" && mv "$1.s" "$1"
 }
 
-cand= rule= why=
+cand= rule= why= via=
 fo_cable "$FO_DIR/cable"
 if [ "$dry" = 1 ] ; then
 	echo 'fremde Nachbarn am Kabel (domain vpn node_id device):'
@@ -246,6 +246,8 @@ if [ "$rule" = R1 ] ; then
 		dh_log "follow: Nachbar mit VPN in $cand bei der Nachfrage nicht mehr da, kein Wechsel"
 		exit 0
 	fi
+	# ueber welches Kabel (batman-Hardif des Nachbarn mit VPN)
+	via="$(awk -v d="$cand" '$1 == d && $2 == 1 { print $4 ; exit }' "$FO_DIR/cable2")"
 fi
 # Bei R2 entscheidet sonst allein das MAC-Schema. Gegenprobe (#3): Der
 # Supernode hinter dem gewaehlten Gateway nennt per respondd seine Domain.
@@ -257,11 +259,13 @@ if [ "$rule" = R2 ] ; then
 		fo_note "gp $sel $gd" "Gegenprobe: Gateway $sel nennt ${gd:-keine Domain}, nicht $cand: kein Wechsel"
 		exit 0
 	fi
+	# ueber welche Schnittstelle das gewaehlte Gateway kommt (Kabel oder WLAN)
+	via="$(awk -v m="$sel" '$1 == m && $2 != "-" { print $2 ; exit }' "$FO_DIR/gw")"
 fi
 
 dh_log "follow: $rule seit $((age / 60)) min, wechsle Domain $own_domain -> $cand, Kanaele bleiben"
 dh_revert_all
-dh_last_switch "$own_domain" "$cand" "follow-$rule"
+dh_last_switch "$own_domain" "$cand" "follow-$rule" "$via"
 dh_keep_channels_on_switch "$cand" || dh_log "follow: Marke fuer die Kanaele nicht geschrieben"
 sync
 gluon-switch-domain "$cand" > "$FO_DIR/switch.out" 2>&1 || \

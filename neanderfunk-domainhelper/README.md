@@ -64,8 +64,9 @@ domainhelper locate -n -a 25_hvb    # Trockenlauf, als stünde der Knoten mit Or
   [neanderfunk-respondd/README.md](../neanderfunk-respondd/README.md).
 - **Letzter Wechsel:**
   `/lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch` (von,
-  nach, wie, Unix-Zeit). Übersteht Neustart und sysupgrade. Vor NTP kann
-  die Zeit falsch sein.
+  nach, wie, Unix-Zeit, Schnittstelle). Übersteht Neustart und sysupgrade.
+  Eine falsche Zeit (vor NTP) heißt: beim Wechsel keine Verbindung zum
+  Supernode, bei `island` die Regel.
 
 ### Abschalten
 
@@ -443,6 +444,7 @@ Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 | Version | Datum | Änderung |
 | --- | --- | --- |
+| 0.17 | 18.12.2026 | letzter Wechsel mit Schnittstelle (`via`); `bridge` bewertet eigenes VPN und Uplink der Gegenseite immer und legt beides im Zustand ab (respondd `own_vpn`, `peer_uplink`, ab neanderfunk-respondd 3) |
 | 0.16 | 25.11.2026 | drei Scans je Interface, zusammengefasst; `scan.list` je BSSID eine Zeile |
 | 0.15 | 25.11.2026 | alle Scans passiv, das kurze Abschalten der APs aus 0.14 entfällt (`-k` wird still angenommen) |
 | 0.14 | 25.11.2026 | `island` schaltet für den 2.4-GHz-Scan kurz die APs ab (ath11k); Kurzbefehl `domainhelper` (0.13-r3) |

@@ -282,8 +282,9 @@ fi
 # ist Beiwerk, das Kabel entscheidet.
 if [ -n "$switch_to" ] ; then
 	dh_log "LAN-Mesh-Nachbarn in $switch_to, schalte von $own_domain dorthin um"
+	via="$(awk -F "$DH_US" -v t="$switch_to" '$3 == t { print $1 ; exit }' "$W/lan")"
 	rm -rf "$W"
-	dh_last_switch "$own_domain" "$switch_to" lan_switch
+	dh_last_switch "$own_domain" "$switch_to" lan_switch "$via"
 	gluon-switch-domain "$switch_to"
 	exit 0
 fi

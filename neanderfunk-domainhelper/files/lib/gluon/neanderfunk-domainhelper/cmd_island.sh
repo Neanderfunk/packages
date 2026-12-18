@@ -317,7 +317,11 @@ if ! gluon-switch-domain --no-reboot "$tdom" > "$ISL_DIR/switch.out" 2>&1 ; then
 	dh_log "Insel: gluon-switch-domain fehlgeschlagen: $(tail -n 1 "$ISL_DIR/switch.out")"
 	exit 0
 fi
-dh_last_switch "$own_domain" "$tdom" island
+# ueber welches WLAN: Mesh-Interface des Radios (radioN -> meshN)
+r="$(awk -v b="$band" '$1 == b { print $2 }' "$ISL_DIR/bands")"
+via="mesh${r#radio}"
+[ -d "/sys/class/net/$via" ] || via="$r"
+dh_last_switch "$own_domain" "$tdom" island "$via"
 # shellcheck disable=SC2086
 channel $args $keep -f > "$ISL_DIR/channel.out" 2>&1 || \
 	dh_log "Insel: channel fehlgeschlagen: $(tail -n 1 "$ISL_DIR/channel.out")"

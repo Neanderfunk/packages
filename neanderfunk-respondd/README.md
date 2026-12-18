@@ -214,11 +214,12 @@ Sekunden (die Zustandsdateien zählen ab dem Boot).
 ```json
 "domainhelper": {
   "bridge": { "state": "cut", "where": "lan3", "domain": "18_nefuk",
-              "node": "dceae7aeb483", "note": "getrennt", "age": 100 },
+              "node": "dceae7aeb483", "note": "getrennt", "age": 100,
+              "own_vpn": true, "peer_uplink": true },
   "follow": { "domain": "18_nefuk", "rule": "R1", "age": 600, "wait": 3600 },
   "island": { "age": 300 },
   "last_switch": { "from": "21_dias", "to": "18_nefuk", "how": "follow-R1",
-                   "time": 1795300000 }
+                   "time": 1795300000, "via": "br-mesh_other" }
 }
 ```
 
@@ -226,21 +227,31 @@ Sekunden (die Zustandsdateien zählen ab dem Boot).
   der Grund in `note`, etwa `ohne_vpn`, `gegenseite_ohne_uplink`,
   `eigene_am_lan`) oder `cut` (getrennt). `where`: Port bei DSA, sonst
   Bridge oder Gerät. `domain` und `node`: der fremde Nachbar.
+  `own_vpn` (eigenes VPN) und `peer_uplink` (Gegenseite mit eigenem
+  Uplink), beide bool, ab domainhelper 0.17 nach jeder Bewertung, auch bei
+  `note` `locate` oder `abgeschaltet`; vor der ersten Bewertung (`neu`)
+  fehlen sie. Beide `true` heißt: echte Domainbrücke, beide Seiten
+  versorgt.
 - `follow`: Das Netz kommt aus `domain`, Regel `R1` (Kabel) oder `R2` (nur
   fremde Gateways); Wechsel, wenn `age` `wait` erreicht.
 - `island`: kein Gateway seit `age` Sekunden.
 **Feste Schnittstelle zur Karte** (seit 22.11.2026): Der yanic-Fork der Karte
 liest diesen Block (Grafana: „Domainwechsel“, „Domainhelper gerade aktiv“).
 Feldnamen und Typen bleiben deshalb stabil: `last_switch.from`/`to`/`how`
-Strings, `time` Zahl; `age`, `wait` Zahlen; `bridge.state`/`where`/`domain`/
-`node`/`note` Strings. Ein falscher Typ lässt dort den betroffenen Teil
+Strings, `time` Zahl, `via` String; `age`, `wait` Zahlen; `bridge.state`/`where`/`domain`/
+`node`/`note` Strings, `own_vpn`/`peer_uplink` bool. Ein falscher Typ lässt dort den betroffenen Teil
 fallen. Neue Felder sind unkritisch; Umbenennen oder ein anderer Typ nur
 nach Absprache mit dem Kartenbetrieb ([Neanderfunk/mapserver](https://github.com/Neanderfunk/mapserver)).
 
 - `last_switch`: der letzte Domainwechsel durch `follow-R1`, `follow-R2`,
   `island`, `lan_switch` oder `nodeplacer`, mit Unix-Zeit (ohne NTP vor dem
   Wechsel kann sie falsch sein). Steht im Flash, übersteht Neustart und
-  sysupgrade.
+  sysupgrade. `via` (ab domainhelper 0.17): die Schnittstelle, über die der
+  Wechsel kam: bei `follow-R1` der Kabel-Hardif des Nachbarn mit VPN (etwa
+  `br-mesh_other`, `br-wan`), bei `follow-R2` die Schnittstelle des
+  gewählten Gateways (Kabel oder `mesh0`/`mesh1`), bei `island` das
+  Mesh-Interface des Bands, bei `lan_switch` der Hardif der Nachbarn. Fehlt
+  bei `nodeplacer` und bei Wechseln älterer Versionen.
 
 **ddhcpd** - der verteilte DHCP-Server (`neanderfunk-ddhcpd`), über seinen
 Control-Socket (`ddhcpdctl -m`, Fork Neanderfunk/ddhcpd), höchstens alle 10 s.

@@ -3,8 +3,9 @@ Domainwechsel: Testmatrix
 
 Übersicht, wann ein Knoten mit der Multidomain-Firmware von selbst Domain
 oder Kanal wechselt, wer das auslöst und was davon getestet ist. Stand
-neanderfunk-domainhelper 0.16, nodeplacer 0.1-r3,
-neanderfunk-preserve-wifichannel 4; Code unverändert seit 2026-11-25,
+neanderfunk-domainhelper 0.17, nodeplacer 0.1-r3,
+neanderfunk-preserve-wifichannel 4; Wechselverhalten unverändert seit 0.16
+(2026-11-25, 0.17 meldet nur mehr),
 Feldbeobachtung bis 2026-12-18. Die Testvermerke stammen von 0.11
 (2026-11-22); 0.12 bis 0.16 ändern am Ablauf der Matrix nichts, wohl aber
 Erkennung, Gegenprobe und Scan (siehe

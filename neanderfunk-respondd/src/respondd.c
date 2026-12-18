@@ -1669,16 +1669,18 @@ static struct json_object * get_ethernet(void) {
  * dem Boot (/proc/uptime), gemeldet wird das Alter in Sekunden.
  *
  *   bridge       /tmp/neanderfunk-domainhelper.bridge/state
- *                "<zustand> <ziel> <seit> <domain> <nachbar> <geprueft> <grund>",
- *                nur Zustand bridge (gesehen) oder cut (getrennt)
+ *                "<zustand> <ziel> <seit> <domain> <nachbar> <geprueft> <grund>
+ *                [<eigenes_vpn> <gegenseite_uplink>]" (1/0, ab domainhelper
+ *                0.17), nur Zustand bridge (gesehen) oder cut (getrennt)
  *   follow       /tmp/neanderfunk-domainhelper.follow/state
  *                "<domain> <seit> <regel> [<wartezeit>]"
  *   island       /tmp/neanderfunk-domainhelper.island/since: ohne Gateway seit
  *   last_switch  /lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch
- *                "<von> <nach> <wie> <unix-zeit>", uebersteht den Neustart
+ *                "<von> <nach> <wie> <unix-zeit> [<ueber>]", uebersteht den
+ *                Neustart; <ueber> (Schnittstelle) ab domainhelper 0.17
  */
 
-#define DH_FIELDS 8
+#define DH_FIELDS 10
 
 static long long uptime_s(void) {
 	char buf[64];
@@ -1740,6 +1742,10 @@ static struct json_object * get_domainhelper(void) {
 			json_object_object_add(b, "node", json_object_new_string(f[4]));
 			if (n >= 7)
 				json_object_object_add(b, "note", json_object_new_string(f[6]));
+			if (n >= 9) {
+				json_object_object_add(b, "own_vpn", json_object_new_boolean(!strcmp(f[7], "1")));
+				json_object_object_add(b, "peer_uplink", json_object_new_boolean(!strcmp(f[8], "1")));
+			}
 			add_age(b, up, f[2]);
 			json_object_object_add(ret, "bridge", b);
 			any = true;
@@ -1777,6 +1783,8 @@ static struct json_object * get_domainhelper(void) {
 			json_object_object_add(o, "to", json_object_new_string(f[1]));
 			json_object_object_add(o, "how", json_object_new_string(f[2]));
 			json_object_object_add(o, "time", json_object_new_int64(t));
+			if (n >= 5)
+				json_object_object_add(o, "via", json_object_new_string(f[4]));
 			json_object_object_add(ret, "last_switch", o);
 			any = true;
 		}

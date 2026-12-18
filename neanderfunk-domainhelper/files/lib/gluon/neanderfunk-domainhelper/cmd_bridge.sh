@@ -114,10 +114,13 @@ case "$test_domain" in
 esac
 
 # Zustand: <zustand> <iface> <seit> <domain> <nachbar> <geprueft> <grund>
+#          [<eigenes_vpn> <gegenseite_uplink>]
 #   idle | bridge (gesehen, nicht getrennt) | cut (<iface> = eb:<bridge>
-#   bei ebtables, if:<interface> bei ifdown)
-state=idle s_if= s_since=0 s_dom= s_node= s_eval=0 s_note=
-[ -r "$BR_DIR/state" ] && read -r state s_if s_since s_dom s_node s_eval s_note < "$BR_DIR/state"
+#   bei ebtables, if:<interface> bei ifdown). Die beiden letzten Felder (1/0)
+#   stehen nach jeder Bewertung, auch wenn der Grund (locate, abgeschaltet)
+#   schon vorher feststeht; respondd meldet sie als own_vpn und peer_uplink.
+state=idle s_if= s_since=0 s_dom= s_node= s_eval=0 s_note= s_vpn= s_peer=
+[ -r "$BR_DIR/state" ] && read -r state s_if s_since s_dom s_node s_eval s_note s_vpn s_peer < "$BR_DIR/state"
 
 br_say() {
 	if [ "$dry" = 1 ] ; then echo "$*" ; else dh_log "$*" ; fi
@@ -380,7 +383,7 @@ if [ "$state" = cut ] ; then
 			br_banner ''
 			exit 0
 		fi
-		br_save cut "$s_if" "$s_since" "$s_dom" "$s_node" "$now" "$s_note"
+		br_save cut "$s_if" "$s_since" "$s_dom" "$s_node" "$now" "$s_note" $s_vpn $s_peer
 	fi
 	if ! br_still_cut "$s_if" ; then
 		br_say "Domain-Bruecke: Trennung $s_if war aufgehoben, setze sie neu"
@@ -451,13 +454,18 @@ fi
 
 note=
 text=
+# Fuer die Karte immer beide Seiten bewerten: eigenes VPN, Uplink der
+# Gegenseite (1/0), auch wenn der Grund unten schon vorher feststeht
+own_vpn=0
+dh_has_vpn && own_vpn=1
+peer_up=
 if [ -n "$(nf_site_get '@.neanderfunk_domainhelper.locator.urls[0]')" ] ; then
 	note=locate
 	text="Domain mit Ortung, locate schaltet um"
 elif ! br_cut_enabled ; then
 	note=abgeschaltet
 	text="Trennen abgeschaltet (uci neanderfunk-domainhelper.bridge.cut)"
-elif [ "$(batctl n -H 2>/dev/null | awk '$1 == "mesh-vpn"' | wc -l)" -eq 0 ] ; then
+elif [ "$own_vpn" = 0 ] ; then
 	note=ohne_vpn
 	text="kein eigenes VPN, Trennen wuerde uns abschneiden"
 else
@@ -474,7 +482,9 @@ else
 		f_if="$1" f_id="$2" f_dom="$3" f_mac="$4"
 	fi
 	target="$(br_target "$f_if" "$f_mac")"
-	if ! br_far_uplink "$f_if" "$cache" "$f_dom" ; then
+	peer_up=0
+	br_far_uplink "$f_if" "$cache" "$f_dom" && peer_up=1
+	if [ "$peer_up" = 0 ] ; then
 		note=gegenseite_ohne_uplink
 		text="Gegenseite ohne eigenen Uplink, Trennen wuerde sie abschneiden"
 	elif [ -z "$target" ] ; then
@@ -496,6 +506,11 @@ else
 		esac
 	fi
 fi
+if [ -z "$peer_up" ] ; then
+	peer_up=0
+	br_far_uplink "$f_if" "$cache" "$f_dom" && peer_up=1
+fi
+[ "$dry" = 1 ] && echo "eigenes VPN: $own_vpn, Gegenseite mit Uplink: $peer_up"
 
 if [ "$note" = locate ] ; then
 	if [ "$s_note" != locate ] ; then
@@ -506,13 +521,13 @@ if [ "$note" = locate ] ; then
 			start-stop-daemon -S -b -x "$BR_DIR/locate.run"
 		fi
 	fi
-	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note"
+	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note" "$own_vpn" "$peer_up"
 	exit 0
 fi
 
 if [ -n "$note" ] ; then
 	[ "$s_note" = "$note" ] || br_say "Domain-Bruecke an $f_if zu $f_dom bleibt: $text"
-	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note"
+	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note" "$own_vpn" "$peer_up"
 	br_banner "yellow|Domain-Bruecke an $f_if zu $f_dom (Nachbar $f_id) bleibt: $text"
 	exit 0
 fi
@@ -525,7 +540,7 @@ if [ "$dry" = 1 ] ; then
 fi
 
 br_do_cut "$target"
-br_save cut "$target" "$now" "$f_dom" "$f_id" "$now" getrennt
+br_save cut "$target" "$now" "$f_dom" "$f_id" "$now" getrennt "$own_vpn" "$peer_up"
 br_say "Domain-Bruecke getrennt: $target ($f_if), Nachbar $f_id in $f_dom, eigene Domain $own_domain${test_domain:+ (Test)}, bis zum Neustart"
 br_banner "yellow|Domain-Bruecke zu $f_dom an $f_if getrennt (Nachbar $f_id), bis zum Neustart"
 exit 0
