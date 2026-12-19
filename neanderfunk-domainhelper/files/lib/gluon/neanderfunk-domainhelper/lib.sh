@@ -103,6 +103,24 @@ dh_domain_of() {
 	return 0
 }
 
+# node_id eines Nachbarn? Genau 12 Hex-Zeichen (klein geschrieben erwartet).
+# Alles andere verwerfen: Die Werte landen in Zwischendateien mit DH_US und
+# Zeilenumbruch als Trenner.
+dh_is_nodeid() {
+	case "$1" in
+		[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) return 0 ;;
+	esac
+	return 1
+}
+
+# Domain-Code nur aus [A-Za-z0-9_-], sonst leer (unbekannt)
+dh_clean_dom() {
+	case "$1" in
+		*[!A-Za-z0-9_-]*) ;;
+		*) printf '%s' "$1" ;;
+	esac
+}
+
 # MAC-Adresse? (klein geschrieben erwartet)
 dh_is_mac() {
 	case "$1" in
@@ -154,11 +172,11 @@ dh_lan_mesh() {
 					-e 'NI_DC=@.system.domain_code' \
 					-e 'NI_SC=@.system.site_code' 2>/dev/null)"
 				NI_ID="$(echo "$NI_ID" | tr 'A-F' 'a-f')"
-				[ -n "$NI_ID" ] && [ "$NI_ID" != "$own" ] || continue
+				dh_is_nodeid "$NI_ID" && [ "$NI_ID" != "$own" ] || continue
 				key="$ifname $NI_ID"
 				if ! grep -qxF "$key" "$d/found.keys" 2>/dev/null ; then
 					echo "$key" >> "$d/found.keys"
-					NI_DC="$(dh_domain_of "$NI_DC" "$NI_SC")"
+					NI_DC="$(dh_clean_dom "$(dh_domain_of "$NI_DC" "$NI_SC")")"
 					printf '%s%s%s%s%s\n' "$ifname" "$DH_US" "$NI_ID" \
 						"$DH_US" "$NI_DC" >> "$d/found"
 				fi

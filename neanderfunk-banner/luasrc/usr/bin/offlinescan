@@ -40,10 +40,12 @@ for _, p in ipairs({
 	if p ~= '' then table.insert(prefixes, p) end
 end
 
+-- Der Name kommt so aus der Luft, wie ihn ein fremder Knoten sendet: ohne
+-- Steuerzeichen ins Terminal (UTF-8 bleibt, nur Bytes 0-31 und 127)
 local function offline_name(ssid)
 	for _, p in ipairs(prefixes) do
 		if ssid:sub(1, #p) == p then
-			return ssid:sub(#p + 1), p
+			return (ssid:sub(#p + 1):gsub('%c', '?')), p
 		end
 	end
 end

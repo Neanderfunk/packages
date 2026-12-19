@@ -145,8 +145,8 @@ fo_cable() {
 			eval "$(jsonfilter -s "$line" -e 'NI_ID=@.node_id' \
 				-e 'NI_DC=@.system.domain_code' -e 'NI_SC=@.system.site_code' 2>/dev/null)"
 			NI_ID="$(echo "$NI_ID" | tr 'A-F' 'a-f')"
-			[ -n "$NI_ID" ] && [ "$NI_ID" != "$own_id" ] || continue
-			NI_DC="$(dh_domain_of "$NI_DC" "$NI_SC")"
+			dh_is_nodeid "$NI_ID" && [ "$NI_ID" != "$own_id" ] || continue
+			NI_DC="$(dh_clean_dom "$(dh_domain_of "$NI_DC" "$NI_SC")")"
 			[ -n "$NI_DC" ] && [ "$NI_DC" != "$own_domain" ] || continue
 			vpn=0
 			while read -r sl ; do
