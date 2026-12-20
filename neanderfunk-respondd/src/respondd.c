@@ -793,7 +793,7 @@ static struct json_object * get_system(void) {
  * als vorzeichenbehaftete 32-Bit-Zahl gemeint (Treiber, die Minusgrade so
  * ausgeben). Gesehen am 14.09.2026: k8temp auf einem FUTRO S550 liefert
  * 4294918296, also -49 C (drinnen Unsinn, fliegt raus), die MT7915 eines
- * NWA50AX Pro in der Schulstr7-Kiste 491000.
+ * NWA50AX Pro in einer Testinstallation 491000.
  *
  * mt76 fragt die Temperatur bei jedem Lesen bei der WLAN-Firmware ab (MCU-
  * Kommando). Deshalb nur alle TEMP_TTL Sekunden und nicht bei jeder Abfrage

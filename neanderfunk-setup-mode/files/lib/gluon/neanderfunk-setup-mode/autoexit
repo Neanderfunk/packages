@@ -4,7 +4,7 @@
 #
 # Setup-Mode nach einer Frist von selbst beenden, wie "Speichern & Neustarten"
 # (04.10.2026): Ein Knoten, der im Setup-Mode vergessen wurde (Cudy
-# in der Schulstrasse, gut 25 h), kommt so von allein zurueck ins Netz.
+# in einer Testinstallation, gut 25 h), kommt so von allein zurueck ins Netz.
 #
 #   autoexit conf                 Einstellung ausgeben: "<an 0|1> <sekunden>"
 #   autoexit run <sekunden> <id>  warten, dann speichern und neu starten

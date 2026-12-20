@@ -536,7 +536,7 @@ mesh_station_dump() {
 # machten sie den Check scharf, ohne dass je ein Mesh bestand, und ihr
 # Verschwinden fuehrte bis zum Reboot. Belegt am 27.09.2026: 1122
 # geloggte Zustaende mit >=5 "Peers" bei 0 batman-Nachbarn, 5 unnoetige
-# Reboots in der Schulstrasse 7. IBSS kennt keinen Plink-Zustand, dort
+# Reboots in einer Testinstallation. IBSS kennt keinen Plink-Zustand, dort
 # zaehlt weiter jede Station. Gibt die Peer-MACs aus.
 mesh_peers() { # $1 mesh_radio, $2 dump
   case "$1" in

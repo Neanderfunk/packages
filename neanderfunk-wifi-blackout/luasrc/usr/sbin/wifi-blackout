@@ -69,7 +69,7 @@ end
 -- nicht die Uhrzeit. Die Uhr steht nach dem Boot auf einem alten Datum
 -- (sysfixtime: juengste Datei unter /etc, nach einem Update das Datum der
 -- Quellen) und springt erst mit NTP. Eine vorher geschriebene Marke sah danach
--- Tage alt aus: Schulstr7 am 04.10.2026, 20 min nach dem Update "171 min ohne
+-- Tage alt aus: Testinstallation am 04.10.2026, 20 min nach dem Update "171 min ohne
 -- Station" und WLAN-Neustart, 281 min spaeter der Reboot-Wunsch. Die Marken
 -- liegen in /tmp und verschwinden mit dem Boot, Sekunden seit dem Boot reichen.
 local function time2file(file)
