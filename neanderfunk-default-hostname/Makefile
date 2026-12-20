@@ -10,23 +10,24 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/neanderfunk-default-hostname
-  TITLE:=Default hostname from the model short name and the last four digits of the node ID
+  TITLE:=Vorgabe-Hostname aus dem Modell-Kurznamen und den letzten vier Stellen der Node-ID
   DEPENDS:=+gluon-core
   MAINTAINER:=Neanderfunk <technik@neanderfunk.de>
 endef
 
 define Package/neanderfunk-default-hostname/description
-  New nodes get <hostname_prefix><model>-<last 4 of node_id> as their first
-  hostname, e.g. "dias-WDR3600-1b8c" instead of "dias-6466b3ce1b8c". The model
-  short name is derived from the Gluon image name. Needs the patch
-  hostname/default-hostname from gluon-patches-packages, which makes
-  gluon.util.default_hostname() call this module; without the patch the
-  package does nothing. Existing nodes keep their hostname.
-  With multidomain, the prefix comes from neanderfunk_hostname_prefix in the
-  domain file (site-wide hostname_prefix otherwise), and during the first
-  setup the wizard swaps the prefix in the node name when the domain
-  selection changes (in the browser and on submit).
-  Written for Gluon 2025.1.
+  Neue Knoten bekommen <hostname_prefix><modell>-<letzte 4 der node_id>
+  als ersten Hostnamen, z. B. "dias-WDR3600-1b8c" statt
+  "dias-6466b3ce1b8c". Der Modell-Kurzname wird aus dem Gluon-Image-Namen
+  abgeleitet. Braucht den Patch hostname/default-hostname aus
+  gluon-patches-packages, durch den gluon.util.default_hostname() dieses
+  Modul aufruft; ohne den Patch tut das Paket nichts. Bestehende Knoten
+  behalten ihren Hostnamen.
+  Bei Multidomain kommt der Praefix aus neanderfunk_hostname_prefix in der
+  Domain-Datei (sonst aus dem siteweiten hostname_prefix), und bei der
+  Ersteinrichtung tauscht der Wizard den Praefix im Knotennamen, wenn sich
+  die Domain-Auswahl aendert (im Browser und beim Absenden).
+  Geschrieben fuer Gluon 2025.1.
 endef
 
 $(eval $(call BuildPackageGluon,neanderfunk-default-hostname))

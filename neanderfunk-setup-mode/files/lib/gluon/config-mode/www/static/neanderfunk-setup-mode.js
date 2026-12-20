@@ -19,7 +19,7 @@
 	}
 	function fmt(one, many, n) { return n === 1 ? one : many.replace('%d', n); }
 
-	/* ---------- values and changes ---------- */
+	/* ---------- Werte und Aenderungen ---------- */
 	function snap() {
 		var o = {};
 		each('input[name], select[name], textarea[name]', form, function (el) {
@@ -45,11 +45,11 @@
 
 	var initial = snap();
 	var dirty = [];
-	/* After a rejected save the page shows the user's input, not what is
-	   stored: leaving it would lose that input just the same. */
+	/* Nach einem abgelehnten Speichern zeigt die Seite die Eingaben, nicht
+	   das Gespeicherte: Sie zu verlassen, verloere diese Eingaben genauso. */
 	var rejected = !!document.getElementById('nf-problem');
 
-	/* ---------- state line of the collapsed groups ---------- */
+	/* ---------- Zustandszeile der zugeklappten Gruppen ---------- */
 	function rows(g) {
 		var out = [];
 		each('.row', g, function (r) { out.push(r); });
@@ -129,8 +129,8 @@
 		if (special[key]) return special[key](g);
 		var rs = rows(g);
 		if (!rs.length) return '';
-		/* A group that starts with an on/off switch: its state, and when on,
-		   the first two values below it. */
+		/* Eine Gruppe, die mit einem An/Aus-Schalter beginnt: sein Zustand
+		   und, wenn an, die ersten zwei Werte darunter. */
 		if (rs[0].classList.contains('flag')) {
 			if (!flagOn(rs[0])) return T.off;
 			var more = [T.on];
@@ -141,7 +141,7 @@
 			}
 			return more.join(' · ');
 		}
-		/* Otherwise the first two choices with their labels. */
+		/* Sonst die ersten zwei Auswahlen mit ihren Labels. */
 		var parts = [];
 		for (var j = 0; j < rs.length && parts.length < 2; j++) {
 			if (rs[j].classList.contains('flag')) continue;
@@ -165,8 +165,9 @@
 		fitStatus();
 	}
 
-	/* One line for the status: shrink the font in steps down to 11px where
-	   "7 Änderungen offen" would wrap next to the button (320px phones). */
+	/* Eine Zeile fuer den Status: die Schrift in Stufen bis 11px
+	   verkleinern, wo "7 Änderungen offen" neben dem Button umbrechen wuerde
+	   (320px-Handys). */
 	function fitStatus() {
 		var s = statusEl.lastChild;
 		if (!s) return;
@@ -203,13 +204,14 @@
 	form.addEventListener('change', function () { setTimeout(update, 0); });
 	form.addEventListener('click', function () { setTimeout(update, 0); });
 
-	/* ---------- map in a row that was hidden ---------- */
-	// gluon-web-osm fits its map to the box on "gluon-show" at the map's
-	// parent. gluon-web-model fires that event (not bubbling) at the row, and
-	// our row template puts the map one level deeper, into .ctl, so it never
-	// arrived: a map created while "Set node position" was off stayed without
-	// tiles after switching it on, until the window was resized (adorfer,
-	// Firefox, 30.09.2026). Pass the event on to the map's parent.
+	/* ---------- Karte in einer Zeile, die verborgen war ---------- */
+	// gluon-web-osm passt seine Karte bei "gluon-show" am Parent der Karte
+	// an die Box an. gluon-web-model feuert dieses Event (ohne Bubbling) an
+	// der Zeile, und unser Zeilen-Template legt die Karte eine Ebene tiefer
+	// in .ctl, es kam also nie an: Eine Karte, die angelegt wurde, solange
+	// "Knotenposition setzen" aus war, blieb nach dem Einschalten ohne
+	// Kacheln, bis das Fenster seine Groesse aenderte (adorfer, Firefox,
+	// 30.09.2026). Das Event an den Parent der Karte weitergeben.
 	document.addEventListener('gluon-show', function (e) {
 		if (!e.target.querySelectorAll) return;
 		each('.gluon-osm-map', e.target, function (m) {
@@ -234,13 +236,13 @@
 		if (f) f.focus({ preventScroll: true });
 	}
 
-	/* Enter in a text field would press "Save & restart". */
+	/* Enter in einem Textfeld drueckte sonst "Speichern & Neustarten". */
 	form.addEventListener('keydown', function (e) {
 		if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'submit') e.preventDefault();
 	});
 
-	/* Password and confirmation: gluon-web-model checks each field for
-	   itself, the comparison only happens on the node. */
+	/* Passwort und Bestaetigung: gluon-web-model prueft jedes Feld fuer sich,
+	   der Vergleich passiert erst auf dem Knoten. */
 	function mismatches() {
 		var out = [];
 		each('input[name$=".pw2"]', form, function (p2) {
@@ -257,10 +259,11 @@
 		return out;
 	}
 
-	/* A red row (from a refused save or from the node) clears as soon as
-	   the user has fixed its field: gluon-web-model checks on keyup, blur
-	   and change, so look right after those. Only after user input, never
-	   on load, so errors from the node stay visible until touched. */
+	/* Eine rote Zeile (aus einem abgelehnten Speichern oder vom Knoten)
+	   verschwindet, sobald das Feld korrigiert ist: gluon-web-model prueft
+	   bei keyup, blur und change, also direkt danach nachsehen. Nur nach
+	   einer Eingabe, nie beim Laden, damit Fehler vom Knoten sichtbar
+	   bleiben, bis jemand das Feld anfasst. */
 	function recheck(e) {
 		var r = e.target && e.target.closest && e.target.closest('.row.invalid');
 		if (!r) return;

@@ -11,25 +11,27 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=gluon
   CATEGORY:=Gluon
-  TITLE:=WIFI and batman Neighborcheck
+  TITLE:=Nachbar-Check fuer WLAN und batman
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
 endef
 
 define Package/$(PKG_NAME)/description
-	Watches everything about the network around the node: wifi/lan mesh links,
-	batman interfaces, bridges and their ports for neighbours or members going
-	missing after having been seen before, plus the batman gateway and the
-	IPv6 anycast address. A link that stays an "island" escalates from a wifi
-	restart to a reboot, which recovers crashed or wedged drivers that a plain
-	wifi restart wouldn't fix. A check only ever arms once it has seen the
-	thing working, so a node that is legitimately alone never escalates.
-	See README.md for the exact trigger logic and a sample log.
-	Each check can be switched off per node (uci set linkcheck.<check>.disabled=1)
-	and the reboot hold-off after a boot is adjustable
-	(linkcheck.settings.reboot_uptime_min, default 60 minutes); both can be
-	preset from the site.conf. The check name is part of the logged reboot
-	reason, so it can be read off `logread -f`. See README.md.
-
+	Ueberwacht alles am Netz rund um den Knoten: WLAN-/LAN-Mesh-Links,
+	batman-Interfaces, Bridges und ihre Ports darauf, ob Nachbarn oder
+	Mitglieder fehlen, die vorher zu sehen waren, dazu das batman-Gateway
+	und die IPv6-Anycast-Adresse. Ein Link, der eine "Insel" bleibt,
+	eskaliert von einem WLAN-Neustart zu einem Reboot; das holt abgestuerzte
+	oder festgefahrene Treiber zurueck, die ein einfacher WLAN-Neustart nicht
+	reparieren wuerde. Ein Check wird erst scharf, wenn er das Ding einmal
+	funktionieren gesehen hat; ein Knoten, der zu Recht allein ist,
+	eskaliert also nie. Die genaue Trigger-Logik und ein Beispiel-Log stehen
+	in README.md.
+	Jeder Check laesst sich pro Knoten abschalten
+	(uci set linkcheck.<check>.disabled=1), und die Reboot-Sperre nach dem
+	Boot ist einstellbar (linkcheck.settings.reboot_uptime_min, Default 60
+	Minuten); beides kann aus der site.conf vorbelegt werden. Der Name des
+	Checks steht im geloggten Reboot-Grund und laesst sich so in
+	`logread -f` ablesen. Siehe README.md.
 endef
 
 define Build/Prepare

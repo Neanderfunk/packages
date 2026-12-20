@@ -3,19 +3,21 @@
 // SPDX-FileCopyrightText: 2017 Jan-Philipp Litza <janphilipp@litza.de>
 // SPDX-FileCopyrightText: 2026 Neanderfunk / Eulenfunk
 //
-// nodeplacer-fetch: download the nodeplacer manifest from one of the
-// configured mirrors, verify its signatures and header, and print the
-// verified body (everything before "---") to stdout.
+// nodeplacer-fetch: das nodeplacer-Manifest von einem der eingestellten
+// Mirrors laden, Signaturen und Header pruefen und den geprueften Body (alles
+// vor "---") auf stdout ausgeben.
 //
-// Derived from the Gluon autoupdater (packages feed, admin/autoupdater).
-// All policy lives in /usr/sbin/nodeplacer (Lua); this program never acts.
+// Abgeleitet vom Gluon-Autoupdater (packages-Feed, admin/autoupdater).
+// Die ganze Policy liegt in /usr/sbin/nodeplacer (Lua); dieses Programm
+// handelt nie selbst.
 //
-// Exit codes:
-//   0  manifest verified, body on stdout
-//   1  configuration or usage error
-//   2  no manifest on any mirror (HTTP 404, connection errors)
-//   3  manifest found but rejected: signatures, unsupported FORMAT,
-//      missing/invalid DATE or EXPIRES, expired. No further mirror is tried.
+// Exit-Codes:
+//   0  Manifest geprueft, Body auf stdout
+//   1  Konfigurations- oder Aufruffehler
+//   2  auf keinem Mirror ein Manifest (HTTP 404, Verbindungsfehler)
+//   3  Manifest gefunden, aber abgelehnt: Signaturen, nicht unterstuetztes
+//      FORMAT, DATE oder EXPIRES fehlt/ungueltig, abgelaufen. Kein weiterer
+//      Mirror wird versucht.
 
 #include "manifest.h"
 #include "uclient.h"
@@ -39,10 +41,11 @@
 #define MAX_LINE_LENGTH 2048
 #define MAX_BODY_BYTES (256 * 1024)
 
-/* Hard ceiling on what we will read from a mirror at all. MAX_BODY_BYTES only
- * bounds the part before "---", so this bounds the rest as well. A real
- * manifest is a few kilobytes: 320 KiB is the body cap plus generous room for
- * MAX_SIGNATURES lines, and still over in moments on any link we have. */
+/* Harte Obergrenze fuer das, was wir ueberhaupt von einem Mirror lesen.
+ * MAX_BODY_BYTES begrenzt nur den Teil vor "---", das hier begrenzt also
+ * auch den Rest. Ein echtes Manifest hat ein paar Kilobyte: 320 KiB sind
+ * die Body-Grenze plus grosszuegig Platz fuer MAX_SIGNATURES Zeilen und auf
+ * jedem unserer Links trotzdem in Momenten durch. */
 #define MAX_MANIFEST_BYTES (320 * 1024)
 #define STRINGIFY_(x) #x
 #define STRINGIFY(x) STRINGIFY_(x)
@@ -66,18 +69,20 @@ struct settings {
 	ecc_25519_work_t *pubkeys;
 };
 
-/* -v: report every step of the search, not just its result.
+/* -v: jeden Schritt der Suche melden, nicht nur ihr Ergebnis.
  *
- * File scope rather than a field in struct settings because the two places
- * that decide "this is not a manifest" while the body is still arriving live
- * in the uclient callback, which only gets the receive context.
+ * Auf Dateiebene statt als Feld in struct settings, weil die beiden
+ * Stellen, die noch waehrend des Empfangs "das ist kein Manifest"
+ * entscheiden, im uclient-Callback liegen, der nur den Empfangskontext
+ * bekommt.
  *
- * What it covers is exactly the class "this mirror has no manifest for us" -
- * unreachable, 404, an HTML page, something too large. That is the normal
- * state whenever nodeplacer is not in use, so by default it produces a single
- * summary line at the end instead of one line per mirror and step. A manifest
- * that is actually there but unusable - bad signatures, wrong FORMAT, expired
- * - is a different class and stays loud, with no -v needed. */
+ * Es deckt genau die Klasse "dieser Mirror hat kein Manifest fuer uns" ab:
+ * unerreichbar, 404, eine HTML-Seite, etwas zu Grosses. Das ist der normale
+ * Zustand, solange nodeplacer nicht benutzt wird, also kommt im Default am
+ * Ende eine einzige Zusammenfassung statt einer Zeile pro Mirror und
+ * Schritt. Ein Manifest, das wirklich da, aber unbrauchbar ist (falsche
+ * Signaturen, falsches FORMAT, abgelaufen), ist eine andere Klasse und
+ * bleibt laut, auch ohne -v. */
 static bool verbose;
 
 struct recv_manifest_ctx {
@@ -167,7 +172,8 @@ static unsigned long load_positive_number(struct uci_context *ctx, struct uci_se
 	return ret;
 }
 
-/* returns NULL (and *len = 0) if the option is missing; exits on a non-list */
+/* liefert NULL (und *len = 0), wenn die Option fehlt; beendet sich bei
+ * einer Nicht-Liste */
 static const char ** load_string_list(struct uci_context *ctx, struct uci_section *s, const char *option, size_t *len) {
 	*len = 0;
 
@@ -211,10 +217,12 @@ static void load_pubkeys(struct settings *settings, const char **pubkeys_str, si
 	}
 }
 
-/* The autoupdater branch section the node is currently running, or NULL */
+/* Die Section des Autoupdater-Branches, auf dem der Knoten gerade laeuft,
+ * oder NULL */
 static struct uci_section * autoupdater_branch(struct uci_context *ctx, const char **branch_name) {
-	/* May be called twice on the same context (mirrors, then keys and
-	 * threshold); a second uci_load() of a loaded package fails. */
+	/* Kann zweimal auf demselben Kontext aufgerufen werden (Mirrors, dann
+	 * Keys und Threshold); ein zweites uci_load() eines geladenen Pakets
+	 * scheitert. */
 	struct uci_package *ap = uci_lookup_package(ctx, "autoupdater");
 	if (!ap && uci_load(ctx, "autoupdater", &ap) != UCI_OK)
 		return NULL;
@@ -256,10 +264,10 @@ static void load_settings(struct settings *settings) {
 
 	if (settings->n_mirrors == 0) {
 		settings->mirrors = load_string_list(ctx, s, "mirror", &settings->n_mirrors);
-		/* Default (D-042): without mirrors in the site configuration the
-		 * manifest is looked for next to the firmware manifest, on the
-		 * mirrors of the autoupdater branch this node is running - the
-		 * same branch the keys and the threshold default to (D-031). */
+		/* Default (D-042): Ohne Mirrors in der Site-Konfiguration wird das
+		 * Manifest neben dem Firmware-Manifest gesucht, auf den Mirrors des
+		 * Autoupdater-Branches, auf dem dieser Knoten laeuft, demselben
+		 * Branch, von dem Keys und Threshold ihren Default nehmen (D-031). */
 		if (settings->n_mirrors == 0) {
 			struct uci_section *bs = autoupdater_branch(ctx, NULL);
 			if (bs)
@@ -276,10 +284,11 @@ static void load_settings(struct settings *settings) {
 	size_t n_pubkeys_str;
 	const char **pubkeys_str = load_string_list(ctx, s, "pubkey", &n_pubkeys_str);
 
-	/* Trust anchor: by default the control file is verified with the keys
-	 * and the threshold of the autoupdater branch this node is running.
-	 * Whoever may release a firmware for this node may also move it.
-	 * The site configuration can override either, but usually should not. */
+	/* Vertrauensanker: Im Default wird die Steuerdatei mit den Keys und dem
+	 * Threshold des Autoupdater-Branches geprueft, auf dem dieser Knoten
+	 * laeuft. Wer eine Firmware fuer diesen Knoten freigeben darf, darf ihn
+	 * auch verschieben. Die Site-Konfiguration kann beides ueberschreiben,
+	 * sollte es aber meist nicht. */
 	if (!own_threshold || n_pubkeys_str == 0) {
 		const char *branch = NULL;
 		struct uci_section *bs = autoupdater_branch(ctx, &branch);
@@ -308,13 +317,15 @@ static void load_settings(struct settings *settings) {
 		exit(EXIT_CONFIG);
 	}
 
-	/* the UCI strings are referenced by settings->mirrors; keep the context alive */
+	/* die UCI-Strings werden von settings->mirrors referenziert; den
+	 * Kontext am Leben halten */
 }
 
 
 /**** Download ****************************************************************/
 
-/** Receives data from uclient, chops it to lines and hands it to parse_line */
+/** Nimmt Daten von uclient an, zerlegt sie in Zeilen und gibt sie an
+ * parse_line */
 static void recv_manifest_cb(struct uclient *cl) {
 	struct recv_manifest_ctx *ctx = uclient_get_custom(cl);
 	char *newline;
@@ -325,10 +336,10 @@ static void recv_manifest_cb(struct uclient *cl) {
 
 	while (true) {
 		if (ctx->ptr - ctx->buf == MAX_LINE_LENGTH) {
-			/* Quiet by default like the other "no manifest here" cases:
-			 * an HTML page from a catch-all regularly arrives as one
-			 * very long line, so this fires on a mirror that simply has
-			 * no manifest. */
+			/* Im Default still wie die anderen Faelle "hier kein Manifest":
+			 * Eine HTML-Seite von einem Catch-all kommt regelmaessig als eine
+			 * sehr lange Zeile, das feuert also bei einem Mirror, der
+			 * einfach kein Manifest hat. */
 			if (verbose)
 				fputs("nodeplacer-fetch: line exceeds the limit of " STRINGIFY(MAX_LINE_LENGTH) " characters, not a manifest\n", stderr);
 			ctx->too_long = true;
@@ -357,9 +368,9 @@ static void recv_manifest_cb(struct uclient *cl) {
 			*newline = '\0';
 
 			if (!parse_line(line, &ctx->m, MAX_BODY_BYTES)) {
-				/* Body over the cap, or more signature lines than a
-				 * manifest may carry. Either way this is not one of
-				 * ours, so stop reading. */
+				/* Body ueber der Grenze oder mehr Signaturzeilen, als ein
+				 * Manifest haben darf. So oder so ist das keins von
+				 * unseren, also aufhoeren zu lesen. */
 				if (verbose)
 					fputs("nodeplacer-fetch: body over " STRINGIFY(MAX_BODY_BYTES) " bytes or too many signatures, not a manifest\n", stderr);
 				ctx->too_big = true;
@@ -369,9 +380,9 @@ static void recv_manifest_cb(struct uclient *cl) {
 			line = newline + 1;
 		}
 
-		// Move the beginning of the next line to the beginning of the
-		// buffer. We cannot use strcpy here because the memory areas
-		// might overlap!
+		// Den Anfang der naechsten Zeile an den Anfang des Buffers
+		// schieben. strcpy geht hier nicht, weil sich die
+		// Speicherbereiche ueberlappen koennen!
 		int n = strlen(line);
 		memmove(ctx->buf, line, n);
 		ctx->ptr = ctx->buf + n;
@@ -379,7 +390,8 @@ static void recv_manifest_cb(struct uclient *cl) {
 }
 
 
-/* Returns an exit code; EXIT_NO_MANIFEST means "try the next mirror" */
+/* Liefert einen Exit-Code; EXIT_NO_MANIFEST heisst "naechsten Mirror
+ * versuchen" */
 static enum exit_code fetch(const char *mirror, const struct settings *s) {
 	enum exit_code ret = EXIT_NO_MANIFEST;
 	struct recv_manifest_ctx ctx = { };
@@ -395,51 +407,56 @@ static enum exit_code fetch(const char *mirror, const struct settings *s) {
 	ecdsa_sha256_init(&m->hash_ctx);
 	int err_code = get_url(url, recv_manifest_cb, &ctx, -1, NULL);
 
-	/* Our own verdict first: when we hung up mid-transfer, get_url may
-	 * report a size mismatch, which would only be a confusing way of saying
-	 * what we already decided. */
+	/* Zuerst unser eigenes Urteil: Wenn wir mitten im Transfer aufgelegt
+	 * haben, meldet get_url vielleicht eine Groessenabweichung, und das waere
+	 * nur eine verwirrende Art, zu sagen, was wir schon entschieden
+	 * haben. */
 	if (ctx.too_long || ctx.too_big)
 		goto out;
 
 	if (err_code != 0) {
-		/* Unreachable or 404. Both mean "no manifest on this mirror",
-		 * which is the normal state and must not cost a log line on
-		 * every node every hour - the reserve mirrors carry no DNS on
-		 * purpose, so one of these is guaranteed on every single run. */
+		/* Unerreichbar oder 404. Beides heisst "kein Manifest auf diesem
+		 * Mirror", das ist der normale Zustand und darf nicht auf jedem
+		 * Knoten jede Stunde eine Log-Zeile kosten: Die Reserve-Mirrors
+		 * haben absichtlich kein DNS, einer davon trifft also bei jedem
+		 * einzelnen Lauf zu. */
 		if (verbose)
 			fprintf(stderr, "nodeplacer-fetch: %s: %s\n", url, uclient_get_errmsg(err_code));
 		goto out;
 	}
 
-	/* a trailing line without newline is still part of the manifest */
+	/* eine letzte Zeile ohne Zeilenumbruch gehoert noch zum Manifest */
 	if (ctx.ptr != ctx.buf) {
 		*ctx.ptr = '\0';
 		parse_line(ctx.buf, m, MAX_BODY_BYTES);
 	}
 
-	/* No "---" at all: whatever came back is not a manifest. Some web
-	 * servers answer every path with 200 and an HTML page (catch-all), so
-	 * a mirror without a manifest can look like one that has a bad one.
-	 * Treat it as absent - quiet, and on to the next mirror - instead of
-	 * as rejected, which would be logged on every run. A real manifest
-	 * without signatures still has the separator and is rejected below.
+	/* Gar kein "---": Was zurueckkam, ist kein Manifest. Manche Webserver
+	 * beantworten jeden Pfad mit 200 und einer HTML-Seite (Catch-all), ein
+	 * Mirror ohne Manifest kann also aussehen wie einer mit einem
+	 * kaputten. Als nicht vorhanden behandeln (still, weiter zum naechsten
+	 * Mirror) statt als abgelehnt, was bei jedem Lauf geloggt wuerde. Ein
+	 * echtes Manifest ohne Signaturen hat trotzdem den Trenner und wird
+	 * unten abgelehnt.
 	 *
-	 * The exit code already said "absent", but the warning below was
-	 * printed anyway, so the case was quiet in name only: measured on
-	 * 18.09.2026, every node in the fleet logged this once an hour,
-	 * because firmware.ffnef.de answers that path with 200 and an HTML
-	 * page. Behind -v, so a mirror that really is misconfigured can still
-	 * be told apart from one that simply has no manifest - by hand, not in
-	 * everyone's syslog. */
+	 * Der Exit-Code sagte schon "nicht vorhanden", aber die Warnung unten
+	 * wurde trotzdem ausgegeben, still war der Fall also nur dem Namen
+	 * nach: Am 18.09.2026 gemessen loggte jeder Knoten der Flotte das
+	 * einmal pro Stunde, weil firmware.ffnef.de diesen Pfad mit 200 und
+	 * einer HTML-Seite beantwortet. Hinter -v, damit sich ein wirklich
+	 * falsch konfigurierter Mirror trotzdem von einem unterscheiden laesst,
+	 * der einfach kein Manifest hat: von Hand, nicht in jedermanns
+	 * Syslog. */
 	if (!m->sep_found) {
 		if (verbose)
 			fprintf(stderr, "nodeplacer-fetch: %s is not a manifest (no \"---\" line)\n", url);
 		goto out;
 	}
 
-	/* There is a separator, so this claims to be a manifest: unparsable
-	 * lines in its signature area are worth reporting. Once, with a count -
-	 * never one line per offending line, see garbage_sigs in manifest.h. */
+	/* Es gibt einen Trenner, das hier gibt sich also als Manifest aus:
+	 * Unparsbare Zeilen in seinem Signaturbereich sind meldenswert. Einmal,
+	 * mit Anzahl, nie eine Zeile pro fehlerhafter Zeile, siehe garbage_sigs
+	 * in manifest.h. */
 	if (m->garbage_sigs)
 		fprintf(stderr, "nodeplacer-fetch: warning: manifest %s has %zu unparsable line(s) in its signature area\n",
 			url, m->garbage_sigs);
@@ -460,7 +477,7 @@ static enum exit_code fetch(const char *mirror, const struct settings *s) {
 		}
 	}
 
-	/* Check header (signed, so only now) */
+	/* Header pruefen (signiert, also erst jetzt) */
 	if (!m->format_ok) {
 		fprintf(stderr, "nodeplacer-fetch: warning: manifest %s has no or an unsupported FORMAT (supported: " MANIFEST_FORMAT ")\n", url);
 		ret = EXIT_REJECTED;
@@ -483,9 +500,10 @@ static enum exit_code fetch(const char *mirror, const struct settings *s) {
 		time_t now = time(NULL);
 
 		if (now < m->date) {
-			/* Either the manifest is from the future or our clock is wrong.
-			 * Like the autoupdater we assume the latter; shortly after boot
-			 * NTP may simply not have synced yet, so wait for the next run. */
+			/* Entweder ist das Manifest aus der Zukunft, oder unsere Uhr geht
+			 * falsch. Wie der Autoupdater nehmen wir Letzteres an; kurz nach
+			 * dem Boot hat NTP vielleicht einfach noch nicht synchronisiert,
+			 * also auf den naechsten Lauf warten. */
 			fputs("nodeplacer-fetch: warning: clock seems to be incorrect.\n", stderr);
 			if (get_uptime() < 600) {
 				ret = EXIT_NO_MANIFEST;
@@ -499,7 +517,7 @@ static enum exit_code fetch(const char *mirror, const struct settings *s) {
 		}
 	}
 
-	/* Verified: hand the body to the policy side */
+	/* Geprueft: den Body an die Policy-Seite uebergeben */
 	if (m->body_len) {
 		fwrite(m->body, 1, m->body_len, stdout);
 		fflush(stdout);
@@ -527,7 +545,7 @@ int main(int argc, char *argv[]) {
 		const char **mirror = s.mirrors;
 		size_t i = external_mirrors ? 0 : random() % mirrors_left;
 
-		/* Move forward by i non-NULL entries */
+		/* i Eintraege ungleich NULL weitergehen */
 		while (true) {
 			while (!*mirror)
 				mirror++;
@@ -541,23 +559,25 @@ int main(int argc, char *argv[]) {
 
 		enum exit_code ret = fetch(*mirror, &s);
 		if (ret != EXIT_NO_MANIFEST) {
-			/* verified, or found and rejected: do not ask another mirror */
+			/* geprueft oder gefunden und abgelehnt: keinen weiteren Mirror
+			 * fragen */
 			uloop_done();
 			return ret;
 		}
 
-		/* mirror had no usable manifest: remove it from the list */
+		/* Mirror hatte kein brauchbares Manifest: aus der Liste nehmen */
 		*mirror = NULL;
 		mirrors_left--;
 	}
 
 	uloop_done();
 
-	/* The one line a fruitless run is allowed to cost. Everything that led
-	 * here - unreachable mirrors, 404s, catch-all HTML pages - is the normal
-	 * state while nodeplacer is not in use and stays behind -v; this says
-	 * that the search ran and found nothing, which is worth one line an hour
-	 * because it also proves the mechanism is alive. */
+	/* Die eine Zeile, die ein ergebnisloser Lauf kosten darf. Alles, was
+	 * hierher fuehrte (unerreichbare Mirrors, 404, Catch-all-HTML-Seiten), ist
+	 * der normale Zustand, solange nodeplacer nicht benutzt wird, und bleibt
+	 * hinter -v; das hier sagt, dass die Suche lief und nichts fand. Das ist
+	 * eine Zeile pro Stunde wert, weil es auch belegt, dass der Mechanismus
+	 * lebt. */
 	fprintf(stderr, "nodeplacer-fetch: no manifest on any of the %zu mirrors (-v says which and why)\n",
 		s.n_mirrors);
 	return EXIT_NO_MANIFEST;

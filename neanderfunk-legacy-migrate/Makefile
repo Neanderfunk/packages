@@ -10,16 +10,16 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Migrate configs of old Gluon versions (2015.1 to 2021.1) on the jump to 2025.1
+  TITLE:=Configs alter Gluon-Versionen (2015.1 bis 2021.1) beim Sprung auf 2025.1 migrieren
   DEPENDS:=+gluon-core
 endef
 
 define Package/$(PKG_NAME)/description
-  Upgrade scripts that redo the config migrations Gluon removed (hwmode to
-  band, mesh on WAN/LAN to roles, VPN switch and bandwidth limit, IBSS mesh,
-  preserve_channels, old firewall zones, sysctl.conf, foreign autoupdater
-  branches), and on x86 bind LAN/WAN to the network card (PCI path and
-  hardware MAC) instead of ethN.
+  Upgrade-Skripte, die die Config-Migrationen nachholen, die Gluon entfernt
+  hat (hwmode zu band, Mesh auf WAN/LAN zu Rollen, VPN-Schalter und
+  Bandbreitenlimit, IBSS-Mesh, preserve_channels, alte Firewall-Zonen,
+  sysctl.conf, fremde Autoupdater-Branches), und auf x86 LAN/WAN an die
+  Netzwerkkarte binden (PCI-Pfad und Hardware-MAC) statt an ethN.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

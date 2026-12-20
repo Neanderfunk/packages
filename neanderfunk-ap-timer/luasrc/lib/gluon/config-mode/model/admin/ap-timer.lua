@@ -2,11 +2,12 @@ local uci = require('simple-uci').cursor()
 
 local pkg_i18n = i18n 'neanderfunk-ap-timer'
 
--- The shipped /etc/config/ap-timer has no sections. Create them in this
--- cursor only, so that the options below can be written; f:write() commits
--- them together with the values. No uci:save() here: merely showing the page
--- must not leave changes behind (on the one-page setup of
--- neanderfunk-setup-mode every form is loaded on every visit).
+-- Das mitgelieferte /etc/config/ap-timer hat keine Sections. Sie werden nur
+-- in diesem Cursor angelegt, damit die Optionen unten geschrieben werden
+-- koennen; f:write() committet sie zusammen mit den Werten. Kein uci:save()
+-- hier: Schon das Anzeigen der Seite darf keine Aenderungen hinterlassen (im
+-- One-Page-Setup von neanderfunk-setup-mode wird bei jedem Aufruf jedes
+-- Formular geladen).
 if not uci:get('ap-timer', 'settings') then
 	uci:section('ap-timer', 'ap-timer', 'settings')
 end
@@ -29,9 +30,10 @@ function enabled:write(data)
 end
 
 local timer_type = sec1:option(ListValue, 'type', pkg_i18n.translate('Type'))
--- "day" is the only type; without it as default the select showed an empty,
--- invalid entry after enabling, and the ON/OFF lists stayed hidden until the
--- one choice was picked by hand (config-mode test, 30.09.2026).
+-- "day" ist der einzige Typ; ohne ihn als Default zeigte das Select nach dem
+-- Einschalten einen leeren, ungueltigen Eintrag, und die Listen ON/OFF
+-- blieben verborgen, bis man die eine Auswahl von Hand traf (Config-Mode-
+-- Test, 30.09.2026).
 timer_type.default = uci:get('ap-timer', 'settings', 'type') or 'day'
 timer_type:depends(enabled, true)
 timer_type:value('day', pkg_i18n.translate('Daily'))

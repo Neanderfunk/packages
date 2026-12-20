@@ -16,7 +16,7 @@ pkg_check_modules(JSONC REQUIRED json-c)
 
 include_directories(${UBOX_INCLUDE_DIR} ${ECDSAUTIL_INCLUDE_DIRS} ${JSONC_INCLUDE_DIRS})
 
-# nodeplacer-fetch: download + verify, derived from the autoupdater
+# nodeplacer-fetch: laden und pruefen, abgeleitet vom Autoupdater
 add_executable(nodeplacer-fetch
   fetch.c
   hexutil.c

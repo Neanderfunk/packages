@@ -46,7 +46,8 @@ local iwinfo = require 'iwinfo'
 --- setzt die Breite wie nach jeder Neukonfiguration.
 local preserve_channels = uci:get_bool('gluon', 'wireless', 'preserve_channels')
 
---- log to stdout (visible during a manual gluon-reconfigure run) and syslog
+--- nach stdout loggen (sichtbar bei einem gluon-reconfigure von Hand) und
+--- ins Syslog
 local function log(message)
 	print(message)
 	os.execute('logger -t "neanderfunk-txpowerfix" -p 5 "' .. message .. '" 2>/dev/null')
@@ -98,8 +99,9 @@ end
 local txpower_state
 if sysconfig[TXPOWER_CLEANED] then
 	txpower_state = 'untouched'
--- preserve_txpower is our own key: every OpenWrt spelling of "true" (simple-uci's
--- get_bool knows only "1"). preserve_channels above is Gluon's and stays get_bool.
+-- preserve_txpower ist unser eigener Key: jede OpenWrt-Schreibweise von
+-- "true" (get_bool von simple-uci kennt nur "1"). preserve_channels oben
+-- ist Gluons Key und bleibt get_bool.
 elseif ({ ['1'] = true, ['true'] = true, yes = true, on = true, enabled = true })[uci:get('gluon', 'wireless', 'preserve_txpower')] then
 	txpower_state = 'preserved'
 else
@@ -118,18 +120,18 @@ else
 	sysconfig[TXPOWER_CLEANED] = '1'
 end
 
---- Which radio is 2.4 GHz, which is 5 GHz?
+--- Welches Radio ist 2.4 GHz, welches 5 GHz?
 ---
---- This used to be worked out from the channel number: below 16 means 2.4,
---- above means 5, and "auto" was mapped to 999 - which put a 2.4 GHz radio set
---- to "auto" into the 5 GHz slot, and from there into the country and htmode
---- logic meant for 5 GHz. uci answers the question directly since OpenWrt
---- 21.02 replaced hwmode with band, so ask that instead; hwmode stays as the
---- older spelling. Measured on the test nodes: band is 2g/5g everywhere,
---- hwmode is empty.
+--- Frueher wurde das aus der Kanalnummer abgeleitet: unter 16 heisst 2.4,
+--- darueber 5, und "auto" wurde auf 999 abgebildet. Damit landete ein
+--- 2.4-GHz-Radio auf "auto" im 5-GHz-Platz und von dort in der Laender- und
+--- htmode-Logik fuer 5 GHz. uci beantwortet die Frage direkt, seit OpenWrt
+--- 21.02 hwmode durch band ersetzt hat, also das fragen; hwmode bleibt als
+--- aeltere Schreibweise. An den Testknoten gemessen: band ist ueberall 2g/5g,
+--- hwmode leer.
 ---
---- Iterating the wifi-device sections also drops the old assumption that the
---- radios are exactly radio0 and radio1.
+--- Ueber die wifi-device-Sections zu iterieren, laesst auch die alte Annahme
+--- fallen, die Radios hiessen genau radio0 und radio1.
 local interface24 = false
 local interface50 = false
 
@@ -165,7 +167,7 @@ if not interface24 and not interface50 then
 end
 log("detected interface24=" .. tostring(interface24) .. " interface50=" .. tostring(interface50))
 
---- determine country according to 5G
+--- Land nach dem 5-GHz-Kanal bestimmen
 --- Vor den if-Bloecken deklariert, nicht darin: sonst waeren sie auf den Block
 --- beschraenkt. Sie waren bisher implizite globale Variablen - hier folgenlos,
 --- weil gluon-reconfigure jedes Skript als eigenen Prozess startet, aber es

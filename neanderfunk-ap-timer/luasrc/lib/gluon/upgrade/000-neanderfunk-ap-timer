@@ -19,9 +19,9 @@
 
 local uci = require('simple-uci').cursor()
 
--- uci booleans like OpenWrt's shell get_bool: 1/true/yes/on/enabled.
--- simple-uci's get_bool knows only "1"; this is our own key, typed by hand
--- as well.
+-- uci-Booleans wie get_bool in OpenWrts Shell: 1/true/yes/on/enabled.
+-- get_bool von simple-uci kennt nur "1"; das hier ist unser eigener Key,
+-- der auch von Hand eingetippt wird.
 local function uci_true(...)
 	local v = uci:get(...)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'
@@ -31,8 +31,8 @@ if not uci_true('ap-timer', 'settings', 'enabled') then
 	os.exit(0)
 end
 
--- every client_radioN, not a fixed 0/1 (tri-band devices), and the OWE BSS
--- next to it, which ap-timer switches along
+-- jedes client_radioN, nicht fest 0/1 (Tri-Band-Geraete), und die OWE-BSS
+-- daneben, die ap-timer mitschaltet
 uci:foreach('wireless', 'wifi-iface', function(s)
 	if s['.name']:match('^client_radio%d+$') or s['.name']:match('^owe_radio%d+$') then
 		os.execute('uci -q revert wireless.' .. s['.name'] .. '.disabled')

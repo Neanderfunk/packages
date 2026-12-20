@@ -1,18 +1,21 @@
-# Note that the clock has been set by ntp during this boot.
+# Vermerken, dass ntp die Uhr in diesem Boot gestellt hat.
 #
-# ntpd runs with "-S /usr/sbin/ntpd-hotplug", which fires an ntp hotplug event
-# on synchronisation; ACTION=stratum is the one that means "time is valid" -
-# OpenWrt's own 25-dnsmasqsec handler uses exactly that condition.
+# ntpd laeuft mit "-S /usr/sbin/ntpd-hotplug", das bei der Synchronisierung
+# ein ntp-Hotplug-Event feuert; ACTION=stratum ist das, welches "Zeit ist
+# gueltig" bedeutet. OpenWrts eigener Handler 25-dnsmasqsec nutzt genau diese
+# Bedingung.
 #
-# The marker lives in /tmp on purpose: it is gone after a reboot and has to be
-# earned again, so it always answers "was the clock set since THIS boot".
+# Der Marker liegt absichtlich in /tmp: Er ist nach einem Reboot weg und muss
+# neu verdient werden, beantwortet also immer "wurde die Uhr seit DIESEM
+# Boot gestellt".
 #
-# Why weeklyreboot cares: without an RTC, sysfixtime sets the clock at boot to
-# the newest mtime of any file under /etc, so it starts at the same wrong time
-# after every boot. If that lies shortly before Thursday 03:15, the node reaches
-# the cron time "15 3 * * 4" the same short while after every boot - and
-# reboots again, forever. Without this marker weeklyreboot.sh therefore does
-# not go by the weekday but reboots only once the uptime exceeds 7 days.
+# Warum weeklyreboot das braucht: Ohne RTC stellt sysfixtime die Uhr beim
+# Boot auf die neueste mtime einer Datei unter /etc, sie startet also nach
+# jedem Boot mit derselben falschen Zeit. Liegt die kurz vor Donnerstag
+# 03:15, erreicht der Knoten die Cron-Zeit "15 3 * * 4" nach jedem Boot
+# dieselbe kurze Zeit spaeter und rebootet wieder, fuer immer. Ohne diesen
+# Marker richtet sich weeklyreboot.sh deshalb nicht nach dem Wochentag,
+# sondern rebootet erst, wenn die Uptime 7 Tage ueberschreitet.
 
 [ "$ACTION" = "stratum" ] || exit 0
 

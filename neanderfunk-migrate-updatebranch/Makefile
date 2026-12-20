@@ -8,12 +8,13 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Migrate autoupdater branches and settings
+  TITLE:=Autoupdater-Branches und -Einstellungen migrieren
   DEPENDS:=+gluon-core
 endef
 
 define Package/$(PKG_NAME)/description
-	Migrate autoupdater branches and settings away from outdated branches
+	Autoupdater-Branches und -Einstellungen weg von veralteten Branches
+	migrieren
 endef
 
 define Package/$(PKG_NAME)/install

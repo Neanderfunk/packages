@@ -71,8 +71,9 @@ static void request_done(struct uclient *cl, int err_code) {
 
 
 void uclient_abort_request(struct uclient *cl) {
-	/* err_code 0: this is our own decision to stop, not a transfer error.
-	 * The caller knows why it aborted and reports that instead. */
+	/* err_code 0: Das ist unsere eigene Entscheidung aufzuhoeren, kein
+	 * Transfer-Fehler. Der Aufrufer weiss, warum er abgebrochen hat, und meldet
+	 * stattdessen das. */
 	request_done(cl, 0);
 }
 
@@ -183,7 +184,7 @@ int get_url(const char *url, void (*read_cb)(struct uclient *cl), void *cb_data,
 
 	ret = uloop_run();
 	if (ret) {
-		/* uloop_run() returns a signal number when interrupted */
+		/* uloop_run() liefert bei einer Unterbrechung eine Signalnummer */
 		ret |= UCLIENT_ERROR_INTERRUPTED;
 		goto err;
 	}

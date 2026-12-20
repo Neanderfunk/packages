@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // SPDX-FileCopyrightText: 2017 Jan-Philipp Litza <janphilipp@litza.de>
 // SPDX-FileCopyrightText: 2026 Neanderfunk / Eulenfunk
-// Derived from the Gluon autoupdater manifest parser (packages feed,
+// Abgeleitet vom Manifest-Parser des Gluon-Autoupdaters (packages-Feed,
 // admin/autoupdater/src/manifest.c).
 
 #include "hexutil.h"
@@ -13,7 +13,7 @@
 #include <string.h>
 
 
-// only frees the data inside the manifest struct, not the struct itself!
+// gibt nur die Daten im Manifest-Struct frei, nicht das Struct selbst!
 void clear_manifest(struct manifest *m) {
 	free(m->body);
 
@@ -25,7 +25,8 @@ void clear_manifest(struct manifest *m) {
 }
 
 
-/* Same format and arithmetic as the autoupdater: YYYY-MM-DD HH:MM:SS+HH:MM */
+/* Gleiches Format und gleiche Arithmetik wie im Autoupdater:
+ * YYYY-MM-DD HH:MM:SS+HH:MM */
 static bool parse_rfc3339(const char *input, time_t *date) {
 	char tzs;
 	unsigned year, month, day, hour, minute, second, tzh, tzm;
@@ -39,7 +40,7 @@ static bool parse_rfc3339(const char *input, time_t *date) {
 	time_t y = year - a;
 	time_t m = month + 12*a - 3;
 
-	/* Based on a well-known formula for Julian dates */
+	/* Nach einer bekannten Formel fuer julianische Daten */
 	time_t days = day + (153*m + 2)/5 + 365*y + y/4 - y/100 + y/400 - 719469;
 	time_t tim = hour*3600 + minute*60 + second;
 
@@ -59,7 +60,7 @@ static bool parse_rfc3339(const char *input, time_t *date) {
 
 static bool append_body(struct manifest *m, const char *line, size_t max_body) {
 	size_t len = strlen(line);
-	size_t needed = m->body_len + len + 2; /* newline and terminator */
+	size_t needed = m->body_len + len + 2; /* Zeilenumbruch und Terminator */
 
 	if (needed > max_body)
 		return false;
@@ -92,8 +93,8 @@ bool parse_line(char *line, struct manifest *m, size_t max_body) {
 
 		if (!parsehex(sig, line, sizeof(*sig))) {
 			free(sig);
-			/* Counted here, reported once by the caller - see the
-			 * comment on garbage_sigs in manifest.h. */
+			/* Hier gezaehlt, vom Aufrufer einmal gemeldet: siehe den
+			 * Kommentar zu garbage_sigs in manifest.h. */
 			m->garbage_sigs++;
 			return true;
 		}
@@ -108,14 +109,14 @@ bool parse_line(char *line, struct manifest *m, size_t max_body) {
 		return true;
 	}
 
-	/* everything before the separator is signed: hash it and keep it */
+	/* alles vor dem Trenner ist signiert: hashen und behalten */
 	ecdsa_sha256_update(&m->hash_ctx, line, strlen(line));
 	ecdsa_sha256_update(&m->hash_ctx, "\n", 1);
 
 	if (!append_body(m, line, max_body))
 		return false;
 
-	/* header fields: the first occurrence wins, like in the autoupdater */
+	/* Header-Felder: das erste Vorkommen gewinnt, wie im Autoupdater */
 	if (!strncmp(line, "FORMAT=", 7)) {
 		if (m->format_seen)
 			return true;
@@ -133,6 +134,6 @@ bool parse_line(char *line, struct manifest *m, size_t max_body) {
 		m->expires_ok = parse_rfc3339(&line[8], &m->expires);
 	}
 
-	/* node entries are left to the Lua side */
+	/* Knoten-Eintraege bleiben der Lua-Seite ueberlassen */
 	return true;
 }

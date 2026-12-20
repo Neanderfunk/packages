@@ -12,11 +12,12 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=neanderfunk
   CATEGORY:=Customization
-  TITLE:=Banner file replacement
+  TITLE:=Ersatz fuer die Banner-Datei
   DEPENDS:=+gluon-core +gluon-neighbour-info +busybox
-  # ffmuc-custom-banner also owns /etc/banner.gluon and also replaces the login
-  # banner, just by templating it from an upgrade script instead of symlinking.
-  # Both installed at once would clobber each other's file.
+  # ffmuc-custom-banner besitzt ebenfalls /etc/banner.gluon und ersetzt auch
+  # das Login-Banner, nur per Template aus einem Upgrade-Skript statt per
+  # Symlink. Beide zugleich installiert ueberschreiben sich gegenseitig die
+  # Datei.
   CONFLICTS:=ffmuc-custom-banner
   MAINTAINER:=Eulenfunk www.eulenfunk.de Andreas Dorfer
   URL:=https://github.com/Neanderfunk/packages
@@ -24,22 +25,25 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	Replaces /etc/banner and /etc/profile (as reversible symlinks, restored
-	on removal) with a Gluon login banner. The profile runs OpenWrt's own
-	profile first and then, in interactive shells only, nodestatus: an
-	80-column overview of what is actually running - node, firmware, ports,
-	VPN, gateway, clients, radios (live channel, width, mode, tx power) and
-	mesh neighbours - followed by warnings. Also installs admin commands:
-	nodestatus, nodeinfo (details), switch0/switchstatus (port table, also
-	on DSA), portrole (show or set the Gluon interface role, also for extra ports like eth2), reconf
-	(gluon-reconfigure and reboot in the background), v4up (IPv4 via the
-	mesh, refused if the uplink has IPv4), vpn (show or switch the mesh VPN
-	on/off persistently), routername/nodename (show or set the node name), kontakt/contact (show or
-	set the operator's contact address), domainswitch (list the domains or
-	switch to one by code, number, short or long name, with confirmation), flash
-	(download a firmware image by URL, or find it in a directory URL, check
-	it, stop services like the autoupdater when RAM is low, sysupgrade; in
-	interactive shells "sysupgrade <url>" does the same), help.
+	Ersetzt /etc/banner und /etc/profile (als umkehrbare Symlinks, beim
+	Entfernen wiederhergestellt) durch ein Gluon-Login-Banner. Das Profile
+	fuehrt zuerst OpenWrts eigenes Profile aus und dann, nur in interaktiven
+	Shells, nodestatus: eine 80-spaltige Uebersicht dessen, was tatsaechlich
+	laeuft (Knoten, Firmware, Ports, VPN, Gateway, Clients, Radios mit
+	aktuellem Kanal, Breite, Modus und Sendeleistung, Mesh-Nachbarn),
+	danach Warnungen. Installiert ausserdem Admin-Befehle: nodestatus,
+	nodeinfo (Details), switch0/switchstatus (Port-Tabelle, auch bei DSA),
+	portrole (Gluon-Rolle eines Interface anzeigen oder setzen, auch fuer
+	zusaetzliche Ports wie eth2), reconf (gluon-reconfigure und Reboot im
+	Hintergrund), v4up (IPv4 ueber das Mesh, verweigert, wenn der Uplink
+	IPv4 hat), vpn (Mesh-VPN anzeigen oder dauerhaft ein-/ausschalten),
+	routername/nodename (Knotenname anzeigen oder setzen), kontakt/contact
+	(Kontaktadresse des Betreibers anzeigen oder setzen), domainswitch
+	(Domains auflisten oder per Code, Nummer, Kurz- oder Langname mit
+	Rueckfrage auf eine wechseln), flash (Firmware-Image per URL laden oder
+	in einer Verzeichnis-URL finden, pruefen, bei wenig RAM Dienste wie den
+	Autoupdater anhalten, sysupgrade; in interaktiven Shells macht
+	"sysupgrade <url>" dasselbe), help.
 endef
 
 define Build/Prepare
@@ -56,10 +60,11 @@ endef
 define Package/$(PKG_NAME)/preinst
 #!/bin/sh
 cd "$${IPKG_INSTROOT}/etc/"
-# Back up the original file exactly once, ever. Guarded by ".openwrt" already
-# existing so a re-install/upgrade (banner/profile already our symlink from a
-# prior install) can never re-run this and clobber the one true backup with
-# whatever transient content happened to be there instead.
+# Die Originaldatei genau einmal sichern, fuer immer. Geschuetzt dadurch, dass
+# ".openwrt" schon existiert: So kann eine Neuinstallation oder ein Upgrade
+# (banner/profile schon unser Symlink aus einer frueheren Installation) das
+# hier nie erneut ausfuehren und die eine echte Sicherung mit zufaelligem
+# Inhalt ueberschreiben.
 if [ ! -e "./banner.openwrt" ] && [ -f "./banner" ] && [ ! -h "./banner" ] ; then
 	/bin/mv "./banner" "./banner.openwrt"
 fi

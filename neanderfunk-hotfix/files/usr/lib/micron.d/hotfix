@@ -10,12 +10,14 @@
 
 3-59/5 * * * * /lib/gluon/neanderfunk-hotfix/watchdog.sh
 
-# Own entry rather than a line in healthcheck.sh: a crashed wifi firmware
-# leaves the node deaf, and waiting out healthcheck's 7 minute period twice
-# would take a quarter of an hour. The check is two globs and a read.
+# Eigener Eintrag statt einer Zeile in healthcheck.sh: Eine abgestuerzte
+# WLAN-Firmware laesst den Knoten taub, und zweimal die 7-Minuten-Periode von
+# healthcheck abzuwarten dauerte eine Viertelstunde. Der Check ist zwei
+# Globs und ein read.
 1-59/3 * * * * /lib/gluon/neanderfunk-hotfix/check_wifi_firmware.sh
 
-# Every minute: after a TX timeout the check has to see tx_packets stand for
-# three runs, and a node whose ethernet is dead is cut off entirely. On nodes
-# without mtk_soc_eth it ends after two globs, without starting a process.
+# Jede Minute: Nach einem TX-Timeout muss der Check tx_packets drei Laeufe
+# lang stehen sehen, und ein Knoten mit totem Ethernet ist ganz abgeschnitten.
+# Auf Knoten ohne mtk_soc_eth endet er nach zwei Globs, ohne einen Prozess
+# zu starten.
 * * * * * /lib/gluon/neanderfunk-hotfix/check_eth_tx_stall.sh

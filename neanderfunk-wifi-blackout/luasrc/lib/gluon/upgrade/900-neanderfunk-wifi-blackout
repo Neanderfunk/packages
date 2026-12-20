@@ -2,9 +2,10 @@
 
 local site = require 'gluon.site'
 
--- wifi_blackout is the current site.conf spelling, ath9kblackout the one this
--- package had before it was renamed; both are accepted, with a default so a
--- site that sets neither still gets a working cron entry.
+-- wifi_blackout ist die aktuelle Schreibweise in der site.conf,
+-- ath9kblackout die, die dieses Paket vor der Umbenennung hatte; beide werden
+-- akzeptiert, mit einem Default, damit eine Site, die keins setzt, trotzdem
+-- einen funktionierenden Cron-Eintrag bekommt.
 local step_size = site.wifi_blackout.stepsize()
 if step_size == nil then
 	step_size = site.ath9kblackout.stepsize()
@@ -14,8 +15,9 @@ if step_size < 1 or step_size > 59 then
 	step_size = 10
 end
 
--- the file the old package installed, so an upgrade does not leave a second
--- cron entry behind pointing at a binary that no longer exists
+-- die Datei, die das alte Paket installiert hat, damit ein Upgrade keinen
+-- zweiten Cron-Eintrag zuruecklaesst, der auf ein nicht mehr vorhandenes
+-- Binary zeigt
 os.remove('/usr/lib/micron.d/ath9kblackout')
 
 local f = io.open('/usr/lib/micron.d/neanderfunk-wifi-blackout', 'w')

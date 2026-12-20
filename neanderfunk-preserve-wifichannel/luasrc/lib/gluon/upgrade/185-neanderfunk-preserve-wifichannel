@@ -14,9 +14,10 @@ local site = require 'gluon.site'
 local sysconfig = require 'gluon.sysconfig'
 local uci = require('simple-uci').cursor()
 
--- preserve_channels_<band> is our own key (neanderfunk-preserve-wifichannel):
--- every OpenWrt spelling of "true". Gluon's global preserve_channels stays
--- get_bool, Gluon itself only takes "1".
+-- preserve_channels_<band> ist unser eigener Key
+-- (neanderfunk-preserve-wifichannel): jede OpenWrt-Schreibweise von "true".
+-- Gluons globales preserve_channels bleibt get_bool, Gluon selbst nimmt nur
+-- "1".
 local function band_key_on(band)
 	local v = uci:get('gluon', 'wireless', 'preserve_channels_' .. band)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'

@@ -1,13 +1,14 @@
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- Attempt counter and replay guard, kept in RAM only (/tmp), see D-012.
--- Plain key=value file so that neither jsonc nor uci is needed and the
--- module can be tested on the host.
+-- Versuchszaehler und Replay-Schutz, nur im RAM (/tmp), siehe D-012.
+-- Einfache key=value-Datei, damit weder jsonc noch uci noetig sind und das
+-- Modul auf dem Host getestet werden kann.
 --
---   target=<key>            what the attempts refer to
+--   target=<key>            worauf sich die Versuche beziehen
 --   attempts=<n>
---   first_attempt=<uptime>  seconds of uptime at the first attempt
---   last_date=<epoch>       DATE of the last manifest we acted on
+--   first_attempt=<uptime>  Sekunden Uptime beim ersten Versuch
+--   last_date=<epoch>       DATE des letzten Manifests, auf das wir
+--                           gehandelt haben
 
 local M = {}
 
@@ -46,14 +47,15 @@ function M.save(st, path)
 	return true
 end
 
--- A manifest is applied only if it is not older than the last one applied.
--- Equal is allowed: a retry after a failed attempt uses the same manifest.
+-- Ein Manifest wird nur angewandt, wenn es nicht aelter ist als das zuletzt
+-- angewandte. Gleich ist erlaubt: Ein Retry nach einem gescheiterten
+-- Versuch nutzt dasselbe Manifest.
 function M.newer_or_equal(st, date)
 	return date >= (st.last_date or 0)
 end
 
--- Number of attempts already made for 'target' inside the rolling window.
--- A different target or an expired window starts over.
+-- Anzahl der Versuche, die fuer 'target' im laufenden Fenster schon gemacht
+-- wurden. Ein anderes Target oder ein abgelaufenes Fenster beginnt neu.
 function M.attempts_in_window(st, target, uptime, window)
 	if st.target ~= target then
 		return 0

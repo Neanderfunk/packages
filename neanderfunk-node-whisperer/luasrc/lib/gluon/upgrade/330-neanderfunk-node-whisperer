@@ -1,6 +1,6 @@
 #!/usr/bin/lua5.1
 
--- Seeds /etc/config/neanderfunk-node-whisperer from the site.conf.
+-- Belegt /etc/config/neanderfunk-node-whisperer aus der site.conf vor.
 --
 -- Der site.conf-Schluessel heisst weiterhin `node_whisperer`, wie beim
 -- Original: so muss eine Site beim Wechsel auf dieses Paket nichts aendern,

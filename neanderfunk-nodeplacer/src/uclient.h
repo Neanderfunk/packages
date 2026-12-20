@@ -8,9 +8,10 @@
 
 
 struct uclient_data {
-	/* data that can be passed in by caller and used in custom callbacks */
+	/* Daten, die der Aufrufer uebergeben und in eigenen Callbacks nutzen
+	 * kann */
 	void *custom;
-	/* data used by uclient callbacks */
+	/* Daten, die die uclient-Callbacks nutzen */
 	int retries;
 	int err_code;
 	ssize_t downloaded;
@@ -28,14 +29,15 @@ inline void * uclient_get_custom(struct uclient *cl) {
 
 ssize_t uclient_read_account(struct uclient *cl, char *buf, int len);
 
-/* Stop the running request from inside a read callback.
+/* Die laufende Anfrage aus einem Read-Callback heraus stoppen.
  *
- * The manifest parser can often tell well before the end of a transfer that
- * what is arriving cannot be a manifest. It should then hang up rather than
- * read on, so that the far side never decides how long a run takes.
+ * Der Manifest-Parser kann oft lange vor dem Ende eines Transfers sagen,
+ * dass das Ankommende kein Manifest sein kann. Er soll dann auflegen statt
+ * weiterzulesen, damit nie die Gegenseite entscheidet, wie lange ein Lauf
+ * dauert.
  *
- * get_url() returns 0 afterwards; the caller knows from its own state why it
- * aborted. */
+ * get_url() liefert danach 0; der Aufrufer weiss aus seinem eigenen State,
+ * warum er abgebrochen hat. */
 void uclient_abort_request(struct uclient *cl);
 
 int get_url(const char *url, void (*read_cb)(struct uclient *cl), void *cb_data, ssize_t len, const char *firmware_version);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // SPDX-FileCopyrightText: 2017 Jan-Philipp Litza <janphilipp@litza.de>
-// Derived from the Gluon autoupdater (packages feed, admin/autoupdater),
-// reduced to what nodeplacer-fetch needs.
+// Abgeleitet vom Gluon-Autoupdater (packages-Feed, admin/autoupdater),
+// reduziert auf das, was nodeplacer-fetch braucht.
 
 
 #include "util.h"

@@ -2,11 +2,11 @@
 # cc0, maintained by adorfer@nadeshda.org 
 
 # check_disabled(), uptime_ok(), reboot_uptime_limit(), now_reboot(),
-# safety_exit() - see common.sh for the uci keys (hotfix.<check>.disabled,
+# safety_exit(): die uci-Keys siehe common.sh (hotfix.<check>.disabled,
 # hotfix.settings.reboot_uptime_min)
 #
-# Keep the tag this script has always logged under, so anything watching the
-# syslog for "neanderfunk-healthcheck" keeps working.
+# Das Tag behalten, unter dem dieses Skript immer geloggt hat, damit alles,
+# was im Syslog nach "neanderfunk-healthcheck" sucht, weiter funktioniert.
 HOTFIX_TAG='neanderfunk-healthcheck'
 . /lib/gluon/neanderfunk-hotfix/common.sh
 
@@ -14,7 +14,8 @@ HOTFIX_TAG='neanderfunk-healthcheck'
 # seinen Zustand (Strikes) nur dann aufraeumen - sonst faellt die Stoerung
 # unter den Tisch, weil sie als erledigt gilt, ohne dass etwas geschah.
 restart_wifi() {
-  # same rule as now_reboot: report below the action threshold, do not act
+  # gleiche Regel wie now_reboot: unter dem Action-Threshold melden, nicht
+  # handeln
   if ! uptime_ok ; then
     no_action_yet "[wifi] wifi restart wanted"
     return 1
@@ -40,13 +41,14 @@ restart_wifi() {
 }
 
 
-# Two thresholds, deliberately separate:
-#   below hotfix.settings.check_uptime_min (default 5 min) nothing runs at all -
-#     the network is still coming up and any finding would be noise;
-#   below hotfix.settings.reboot_uptime_min (default 60 min) the checks run and
-#     report what they find, but nothing reboots or restarts wifi. That way
-#     someone watching `logread -f` right after a boot sees the finding without
-#     the node acting on a network that has not settled yet.
+# Zwei Limits, absichtlich getrennt:
+#   unter hotfix.settings.check_uptime_min (Default 5 min) laeuft gar nichts:
+#     Das Netz kommt noch hoch, und jeder Befund waere Rauschen;
+#   unter hotfix.settings.reboot_uptime_min (Default 60 min) laufen die
+#     Checks und melden, was sie finden, aber nichts rebootet oder startet
+#     das WLAN neu. So sieht, wer direkt nach einem Boot `logread -f` liest,
+#     den Befund, ohne dass der Knoten in ein Netz eingreift, das sich noch
+#     nicht sortiert hat.
 checks_ok || exit 0
 
 # Einzelinstanz-Lock. Dieses Skript kann laenger laufen als sein Cron-Intervall:
@@ -121,7 +123,8 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
   kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
   ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}"
 fi
-# batman-adv crash when removing interface in certain configurations
+# batman-adv-Crash beim Entfernen eines Interface in bestimmten
+# Konfigurationen
 check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug] gluon issue #680" ; true ; }
 # ath/ksoftirq-malloc-errors (upcoming oom scenario)
 check_disabled ath_malloc || { [ "$ath_malloc" = 1 ] && now_reboot "[ath_malloc] ath0 malloc fail" ; true ; }
@@ -147,7 +150,7 @@ check_disabled ath10k_rxhang || {
 # damit fand dieses grep nichts - am Knoten gemessen null Treffer, das Skript
 # wurde nie aufgerufen. Es zaehlt seine Interfaces jetzt selbst auf.
 check_disabled hostapd_pids || /lib/gluon/neanderfunk-hotfix/check_hostapd.sh
-#check if hostapd-DFS scanning is broken according to sylogs
+# pruefen, ob der DFS-Scan von hostapd laut Syslog kaputt ist
 # -l 200 statt -l 5: der Check laeuft alle 7 Minuten, und in dieser Zeit
 # entstehen auf einem normalen Knoten weit mehr als fuenf Logzeilen (allein
 # node-whisperer schreibt alle 30 Sekunden). Die Meldung haette also in genau
@@ -253,7 +256,7 @@ if ! check_disabled load ; then
   fi
 fi
 
-# respondd or dropbear not running
+# respondd oder dropbear laeuft nicht
 check_disabled respondd || reboot_when_not_running respondd
 check_disabled dropbear || reboot_when_not_running dropbear
 
@@ -308,23 +311,26 @@ logremote_check() {
 }
 check_disabled logremote || logremote_check
 
-# br-client without an address from the site prefix. site.conf's prefix6 is the
-# domain's own ULA prefix (fd..), which the node assigns to itself - so this is a
-# local network-config fault, not a question of reachability, and it stays here
-# rather than in linkcheck. Escalates over four runs before rebooting.
-# prefix6 is a domain value (Gluon: in_domain). On a multi-domain image it is
-# only in /lib/gluon/domains/<code>.json, never in site.json, so read it with
-# nf_site_get (domain first). Until 18.11.2026 this read site.json only and the
-# check silently did nothing on multi-domain images.
+# br-client ohne Adresse aus dem Site-Praefix. prefix6 in der site.conf ist
+# das eigene ULA-Praefix der Domain (fd..), das der Knoten sich selbst
+# zuweist: Das ist also ein lokaler Fehler der Netzkonfiguration, keine
+# Frage der Erreichbarkeit, und bleibt deshalb hier statt in linkcheck.
+# Eskaliert ueber vier Laeufe, bevor er rebootet.
+# prefix6 ist ein Domain-Wert (Gluon: in_domain). Auf einem
+# Multidomain-Image steht er nur in /lib/gluon/domains/<code>.json, nie in
+# site.json, also mit nf_site_get lesen (Domain zuerst). Bis 18.11.2026 las
+# das hier nur site.json, und der Check tat auf Multidomain-Images stumm
+# nichts.
 if ! check_disabled br_client_ipv6 ; then
   . /lib/gluon/neanderfunk/site.sh
   prefix="$(nf_site_get '@.prefix6')"
-  # without a prefix6 there is nothing to compare against, so do not reboot. The
-  # old version compared against an empty prefix, which made grep -c report 0 and
-  # would have rebooted the node every 7 minutes.
-  # Skipping is safe but used to be silent: on multi-domain images the check was
-  # dead for weeks and looked exactly like a healthy node. Say so once per boot
-  # (/tmp is empty after a reboot); the marker goes away once a prefix is found.
+  # ohne prefix6 gibt es nichts zu vergleichen, also kein Reboot. Die alte
+  # Fassung verglich mit einem leeren Praefix, grep -c meldete dann 0, und
+  # der Knoten waere alle 7 Minuten rebootet worden.
+  # Ueberspringen ist sicher, war aber frueher stumm: Auf Multidomain-Images
+  # war der Check wochenlang tot und sah genau wie ein gesunder Knoten aus.
+  # Deshalb einmal pro Boot melden (/tmp ist nach einem Reboot leer); der
+  # Marker verschwindet, sobald ein Praefix gefunden wird.
   if [ -z "$prefix" ] ; then
     if [ ! -e /tmp/hotfix.brclient-noprefix ] ; then
       : > /tmp/hotfix.brclient-noprefix

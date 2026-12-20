@@ -2,19 +2,19 @@ local util = require 'gluon.util'
 
 package 'neanderfunk-button-bind'
 
--- Only offer the page where there is actually a button to bind.
+-- Die Seite nur anbieten, wo es wirklich eine Taste zum Belegen gibt.
 --
--- The usable hardware signal is the device tree: a target with buttons declares
--- them there (the COVR-X1860 has /sys/firmware/devicetree/base/keys holding
--- reset and wps; the x86 VM has no device tree at all).
+-- Das brauchbare Hardware-Signal ist der Device Tree: Ein Target mit Tasten
+-- deklariert sie dort (der COVR-X1860 hat /sys/firmware/devicetree/base/keys
+-- mit reset und wps; die x86-VM hat gar keinen Device Tree).
 --
--- Two signals that look plausible but are not:
---   * /dev/input gets it exactly backwards. gpio-button-hotplug emits hotplug
---     events instead of creating input devices, so the COVR has no /dev/input
---     entry at all, while the x86 VM reports a "Power Button" and an AT
---     keyboard - neither of which is a bindable wifi button.
---   * /etc/hotplug.d/button/ is installed by packages (gluon-setup-mode puts
---     its handler there) and is byte-identical on both nodes.
+-- Zwei Signale, die plausibel aussehen, es aber nicht sind:
+--   * /dev/input liegt genau verkehrt herum. gpio-button-hotplug erzeugt
+--     Hotplug-Events statt Input-Devices, der COVR hat also gar keinen
+--     Eintrag unter /dev/input, waehrend die x86-VM einen "Power Button" und
+--     eine AT-Tastatur meldet, beides keine belegbare WLAN-Taste.
+--   * /etc/hotplug.d/button/ installieren Pakete (gluon-setup-mode legt dort
+--     seinen Handler ab), und es ist auf beiden Knoten byte-gleich.
 local function has_buttons()
 	for _, pattern in ipairs({
 		'/sys/firmware/devicetree/base/*keys*',

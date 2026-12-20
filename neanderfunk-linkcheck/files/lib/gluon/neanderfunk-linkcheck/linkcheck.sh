@@ -1,11 +1,13 @@
 #! /bin/sh
-# Link and topology checks: does this node still have the neighbours, batman
-# interfaces and bridge ports it had before? See common.sh for the uci keys.
+# Link- und Topologie-Checks: Hat dieser Knoten noch die Nachbarn,
+# batman-Interfaces und Bridge-Ports, die er vorher hatte? Die uci-Keys
+# siehe common.sh.
 
 . /lib/gluon/neanderfunk-linkcheck/common.sh
 
 valuecheck ()
-# this checks for multiple problems on the same IF, tries to resolve, or reboots as last resort
+# prueft auf mehrere Probleme am selben Interface, versucht sie zu beheben
+# oder rebootet als letztes Mittel
 {
   logstring=${logstring}" "${linkname}"."${check}":"${wert}
   # Signatur fuer log_status: nur "hat welche" gegen "hat keine". Die Rohzahlen
@@ -21,20 +23,22 @@ valuecheck ()
   pb="/tmp/linkcheck.${linkname}.${check}"
 
   if [ ! -f "${pb}.inhood" ] ; then
-    # arm only once a real neighbourhood has been seen (>=2) during this runtime
+    # erst scharf, wenn in dieser Laufzeit eine echte Nachbarschaft (>=2)
+    # gesehen wurde
     [ "${wert}" -gt "1" ] && : > "${pb}.inhood"
     return
   fi
 
   if [ "${wert}" -ge "1" ] ; then
-    # links are back, forget the strikes
+    # Links sind zurueck, Strikes vergessen
     unstrike "${pb}.linkpb"
     return
   fi
 
-  # armed and now down to nothing: escalate. This used to be a nested if/elif
-  # cascade that also fell through into the levels below it, so the 3rd failure
-  # additionally logged the 2nd one and rewrote its marker.
+  # scharf und jetzt auf nichts gefallen: eskalieren. Das war frueher eine
+  # verschachtelte if/elif-Kaskade, die zusaetzlich in die Stufen darunter
+  # durchfiel; der 3. Fehlschlag loggte also auch den 2. und schrieb dessen
+  # Marker neu.
   case "$(strike "${pb}.linkpb")" in
     1)
       logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 1st: ${linkname}.${check}"
@@ -43,13 +47,13 @@ valuecheck ()
       logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 2nd: ${linkname}.${check}"
       ;;
     3)
-      # Once per run, not once per check. A real outage takes every check down
-      # at the same time, so they all reach their 3rd strike in the same run -
-      # which used to mean one full wifi restart plus sleep 15 per interface,
-      # each new "wifi down" cutting into the previous "wifi up" before it had
-      # settled. Minutes of thrashing, and the restart never got a fair chance
-      # to work. The strikes are still counted per check, so the escalation to
-      # the 4th (reboot) is unchanged.
+      # Einmal pro Lauf, nicht einmal pro Check. Ein echter Ausfall legt alle
+      # Checks zugleich lahm, sie erreichen also alle im selben Lauf ihren 3.
+      # Strike. Das hiess frueher ein kompletter WLAN-Neustart plus sleep 15
+      # pro Interface, jedes neue "wifi down" schnitt in das vorige "wifi
+      # up", bevor es sich gesetzt hatte. Minutenlanges Thrashing, und der
+      # Neustart bekam nie eine faire Chance. Die Strikes werden weiter pro
+      # Check gezaehlt, die Eskalation zum 4. (Reboot) bleibt also gleich.
       if ! uptime_ok ; then
         no_action_yet "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}"
       elif [ -n "${wifi_restarted}" ] ; then
@@ -74,10 +78,11 @@ valuecheck ()
       fi
       ;;
     *)
-      # not within the first linkcheck.settings.reboot_uptime_min minutes of
-      # uptime. The .inhood arming already bounds an outage to one reboot (the
-      # markers live in /tmp), this keeps the rate down on top. Report first,
-      # then decide - so the finding shows up in the log either way.
+      # nicht in den ersten linkcheck.settings.reboot_uptime_min Minuten
+      # Uptime. Das Scharfschalten ueber .inhood begrenzt einen Ausfall schon
+      # auf einen Reboot (die Marker liegen in /tmp), das hier haelt die Rate
+      # zusaetzlich niedrig. Erst melden, dann entscheiden, damit der Befund
+      # so oder so im Log steht.
       if ! uptime_ok ; then
         no_action_yet "[${checkgroup}] lost neighbours 4th: ${linkname}.${check}"
         return
@@ -88,7 +93,7 @@ valuecheck ()
       sleep 10
       autoupdater_running && exit
       nf_reboot_hard
-      # nf_reboot_hard does not necessarily return
+      # nf_reboot_hard kehrt nicht unbedingt zurueck
       exit
       ;;
   esac
@@ -114,12 +119,13 @@ if command -v flock >/dev/null 2>&1 ; then
 	fi
 fi
 
-# Two thresholds, deliberately separate:
-#   below linkcheck.settings.check_uptime_min (default 5 min) nothing runs at
-#     all - the network is still coming up, and "no neighbours" or "anycast not
-#     answering" then is not a fault worth reporting;
-#   below linkcheck.settings.reboot_uptime_min (default 60 min) the checks run
-#     and report what they find, but nothing restarts wifi or reboots.
+# Zwei Limits, absichtlich getrennt:
+#   unter linkcheck.settings.check_uptime_min (Default 5 min) laeuft gar
+#     nichts: Das Netz kommt noch hoch, und "keine Nachbarn" oder "Anycast
+#     antwortet nicht" ist dann kein meldenswerter Fehler;
+#   unter linkcheck.settings.reboot_uptime_min (Default 60 min) laufen die
+#     Checks und melden, was sie finden, aber nichts startet das WLAN neu
+#     oder rebootet.
 checks_ok || exit 0
 
 ifnameseparator=','  # charcters like . - # or even : may cause issues
@@ -152,7 +158,8 @@ list_count() {
 }
 
 
-# 1) running over existing batman-interface, looking for direct neighbors
+# 1) ueber die vorhandenen batman-Interfaces laufen und nach direkten
+# Nachbarn suchen
 checkgroup='batadv_neighbours'
 if ! check_disabled "$checkgroup" ; then
 linkname='batadv'
@@ -166,27 +173,30 @@ for batm in ${batmeshs}; do
 done
 fi
 
-# 2) running over wifimesh-interfaces, looking for other SSIDs on the same wifi via iwscan lowpri
+# 2) ueber die WLAN-Mesh-Interfaces laufen und per iwscan lowpri nach
+# anderen SSIDs auf demselben WLAN suchen
 
-# The scan breaks mesh links on wifi6 hardware (mt7915). It does not on the
-# older mt76 chips: a Xiaomi 4A Gigabit (ramips/mt7621, mt7603e plus mt76x2e)
-# scans without trouble.
+# Der Scan bricht Mesh-Links auf Wifi-6-Hardware (mt7915). Auf den aelteren
+# mt76-Chips nicht: Ein Xiaomi 4A Gigabit (ramips/mt7621, mt7603e plus
+# mt76x2e) scannt ohne Probleme.
 #
-# This used to test the OpenWrt target for "mediatek", which did not work at
-# all: a D-Link COVR-X1860 - the very device the guard was written for - is an
-# mt7621 SoC with mt7915 radios and reports DISTRIB_TARGET='ramips/mt7621', so
-# the test never matched and the node got scanned anyway. Ask the driver
-# instead, per radio, and keep the target test only as a fallback for when the
-# driver link is not readable (interface down, no sysfs entry).
+# Frueher wurde das OpenWrt-Target auf "mediatek" geprueft, was gar nicht
+# funktionierte: Ein D-Link COVR-X1860, genau das Geraet, fuer das der Guard
+# geschrieben wurde, ist ein mt7621-SoC mit mt7915-Radios und meldet
+# DISTRIB_TARGET='ramips/mt7621'; der Test passte also nie, und der Knoten
+# wurde trotzdem gescannt. Stattdessen pro Radio den Treiber fragen und den
+# Target-Test nur als Fallback behalten, wenn der Treiber-Link nicht lesbar
+# ist (Interface down, kein sysfs-Eintrag).
 . /etc/openwrt_release 2>/dev/null
 gluontarget="${DISTRIB_TARGET%%/*}"
-# Is this netdev actually up? uci's "disabled" flag is not enough: on a
-# COVR-X1860 mesh_radio1 has disabled='0' and a netdev, but operstate "down",
-# because radio1 sits on channel "auto" and a mesh interface needs a fixed one.
-# Scanning or polling such an interface always yields zero - and a radio that
-# had armed before it went down would escalate all the way to a reboot just
-# because someone switched it off. A radio that is merely deaf is still
-# operationally up, so this does not hide the case these checks exist for.
+# Ist dieses Netdev wirklich up? uci-Flag "disabled" reicht nicht: An einem
+# COVR-X1860 hat mesh_radio1 disabled='0' und ein Netdev, aber operstate
+# "down", weil radio1 auf Kanal "auto" steht und ein Mesh-Interface einen
+# festen braucht. Ein solches Interface zu scannen oder abzufragen ergibt
+# immer null, und ein Radio, das vor dem Down scharf geworden war,
+# eskalierte bis zum Reboot, nur weil jemand es abgeschaltet hat. Ein Radio,
+# das bloss taub ist, ist im Betrieb trotzdem up, das hier verdeckt also
+# nicht den Fall, fuer den es diese Checks gibt.
 iface_is_up() {
   # $1: ifname
   local st
@@ -268,10 +278,11 @@ if ! check_disabled "$checkgroup" ; then
       continue
      fi
     if radio_is_wifi6 "${linkname}" ; then
-      # Once per boot, not every five minutes. On a ZyXEL NWA50AX Pro this
-      # fires for mesh0, client0 and client1 on every run - three identical
-      # lines every five minutes, about 1700 a day, saying the same thing the
-      # first one said. The state is static: a radio does not stop being wifi6.
+      # Einmal pro Boot, nicht alle fuenf Minuten. An einem ZyXEL NWA50AX Pro
+      # feuert das fuer mesh0, client0 und client1 in jedem Lauf: drei gleiche
+      # Zeilen alle fuenf Minuten, etwa 1700 am Tag, die dasselbe sagen wie
+      # die erste. Der Zustand ist statisch: Ein Radio hoert nicht auf, Wifi 6
+      # zu sein.
       if [ ! -e "/tmp/linkcheck.wifi6.${linkname}" ] ; then
         touch "/tmp/linkcheck.wifi6.${linkname}"
         logger -s -t "neanderfunk-linkcheck" -p 5 "[bsses] ${linkname} is wifi6/mt7915, not scanning it (logged once per boot)"
@@ -300,7 +311,7 @@ if ! check_disabled "$checkgroup" ; then
      fi
     bsses=$(grep -c "BSS .*:.*:.*:.*:.*:.*(on.*)" "$iwfile")
     checks="bsses"
-##   looking for BSSIDs with the name of the wifimesh
+##   nach BSSIDs mit dem Namen des WLAN-Mesh suchen
 #    unset bssid
 #    bssid=$(uci get $linkexist.mesh_id 2>/dev/null)
 #    if [ -z "$bssid" ] ; then
@@ -308,12 +319,12 @@ if ! check_disabled "$checkgroup" ; then
 #     fi
 #    wifimeshneighbors=$(cat $iwfile|grep $bssid|wc -l)
 #    checks="wifimeshneighbors bsses"
-    # ${checks}, not ${check}s: the latter appended a literal "s" to whatever
-    # $check happened to hold from the previous section (e.g. "primary0s"), so
-    # $wert came out empty and this whole BSS check silently did nothing - while
-    # the expensive part above (two sleeps plus an iw scan per radio) still ran
-    # every 5 minutes. It also clobbered $check, growing it by one "s" per
-    # iteration.
+    # ${checks}, nicht ${check}s: Letzteres haengte ein woertliches "s" an das,
+    # was $check gerade aus dem vorigen Abschnitt hielt (etwa "primary0s"),
+    # $wert kam leer heraus, und dieser ganze BSS-Check tat stumm nichts,
+    # waehrend der teure Teil oben (zwei sleeps plus ein iw scan pro Radio)
+    # trotzdem alle 5 Minuten lief. Er ueberschrieb auch $check und liess es
+    # pro Durchlauf um ein "s" wachsen.
     for check in ${checks}; do
       eval "wert=\$${check}"
       valuecheck ${check}
@@ -321,8 +332,9 @@ if ! check_disabled "$checkgroup" ; then
    done
  fi
 
-# 3) check for disappearing batman-interfaces
-  # (a companion list "wirebatlinks" used to sit here, assigned and never read)
+# 3) auf verschwindende batman-Interfaces pruefen
+  # (hier stand frueher eine Begleitliste "wirebatlinks", zugewiesen und nie
+  # gelesen)
   # Ausnahmeliste, keine Pruefliste: was hier drinsteht, wird vom
   # Originator-Check weiter unten NICHT als Reboot-Bedingung gewertet. Ein
   # fehlender Eintrag heisst also nicht "wird uebersehen", sondern "wird
@@ -348,7 +360,7 @@ if ! check_disabled "$checkgroup" ; then
     *) wifibatlinks='mesh0 mesh1 mesh2 mesh3' ;;
   esac
 
-  # inventory of bat-interfaces, from all possible sources, probably unneccesary
+  # Bestand der bat-Interfaces,
   # aus "batctl if" und den Interfaces mit Nachbarn in "batctl n" (beides
   # oben einmal geholt), ohne sort|uniq
   batinterfaces=' '
@@ -361,15 +373,15 @@ if ! check_disabled "$checkgroup" ; then
   done
 #  echo batinterfaces $batinterfaces
 
-  # create flag files in /tmp
+  # Flag-Dateien in /tmp anlegen
   for batinterface in ${batinterfaces}; do
 : > /tmp/linkcheck.batinterface${ifnameseparator}${batinterface}${ifnameseparator}up
    done
-  # get all previously seen interfaces by flag files
+  # alle frueher gesehenen Interfaces aus den Flag-Dateien holen
   for batupfiles in "/tmp/linkcheck.batinterface${ifnameseparator}*${ifnameseparator}up"; do
     :
    done
-  # check if all prviously seen are in current list
+  # pruefen, ob alle frueher gesehenen in der aktuellen Liste sind
   checkgroup='batinterfaces'
   for batups in ${batupfiles}; do
     check_disabled "$checkgroup" && break
@@ -386,20 +398,22 @@ if ! check_disabled "$checkgroup" ; then
     valuecheck ${check}
    done
 
-  # check if all previously seen interface, are there batman (inhood-file) and did they disappear later?
+  # pruefen, ob alle frueher gesehenen Interfaces batman haben (inhood-Datei)
+  # und ob sie spaeter verschwunden sind
   batmanoriginatorsfile="/tmp/linkcheck.batmanoriginators.list"
   batctl o|tail -n +3>${batmanoriginatorsfile}
   checkgroup='batman_originators'
   for batups in ${batupfiles}; do
     check_disabled "$checkgroup" && break
     [ -e "${batups}" ] || continue
-    # cut on ${ifnameseparator}, field 2 - same as the loop above. This still
-    # cut on "." from back when the separator was a dot (changed in 4942b30),
-    # so with the comma separator there is no third dot-field at all:
-    # batifupf came out empty, [[ ! "$x" =~ "" ]] is false because an empty
-    # regex matches anything, and this whole originator check never ran.
+    # bei ${ifnameseparator} schneiden, Feld 2, wie in der Schleife oben.
+    # Das schnitt noch bei ".", aus der Zeit, als das Trennzeichen ein Punkt
+    # war (geaendert in 4942b30); mit dem Komma als Trennzeichen gibt es also
+    # gar kein drittes Punkt-Feld: batifupf kam leer heraus,
+    # [[ ! "$x" =~ "" ]] ist falsch, weil eine leere Regex alles trifft, und
+    # dieser ganze Originator-Check lief nie.
     batifupf="${batups#*${ifnameseparator}}" ; batifupf="${batifupf%%${ifnameseparator}*}"
-    if [[ ! "$wifibatlinks" =~ "${batifupf}" ]]; then    # do not check for wifimesh links as check/reboot condition!
+    if [[ ! "$wifibatlinks" =~ "${batifupf}" ]]; then    # WLAN-Mesh-Links nicht als Check-/Reboot-Bedingung pruefen!
 #      echo check if by file: ${batifupf} # individually previsously seen file
       bators=$(grep -c -- "${batifupf}" "${batmanoriginatorsfile}")
       # Hier stand eine eigene Zeile "on bat if <if> : <n> originators", bei
@@ -415,15 +429,16 @@ if ! check_disabled "$checkgroup" ; then
      fi
    done
 
-## 4) bridges and the ports in them
+## 4) Bridges und ihre Ports
 #
-# Read from /sys/class/net/<bridge>/brif. That is exact; parsing brctl's
-# whitespace columns (cut -c 100-) depends on the width of the bridge name and
-# id and silently yields nothing when they differ.
+# Aus /sys/class/net/<bridge>/brif gelesen. Das ist exakt; die
+# Leerzeichen-Spalten von brctl zu parsen (cut -c 100-) haengt von der Breite
+# von Bridge-Name und -ID ab und liefert stumm nichts, wenn sie abweichen.
 #
-# The port half of this used to exist a second time in neanderfunk-hotfix. It
-# lives here now - a port dropping out of its bridge is a link question, and
-# two independent copies would have escalated the same outage twice.
+# Die Port-Haelfte davon gab es frueher ein zweites Mal in
+# neanderfunk-hotfix. Sie liegt jetzt hier: Ein Port, der aus seiner Bridge
+# faellt, ist eine Link-Frage, und zwei unabhaengige Kopien haetten denselben
+# Ausfall doppelt eskaliert.
 if ! check_disabled bridges || ! check_disabled bridge_ports ; then
   bridges_now=""
   for brif in /sys/class/net/*/brif ; do
@@ -466,19 +481,21 @@ if ! check_disabled bridges || ! check_disabled bridge_ports ; then
         wert=0
         logger -s -t "neanderfunk-linkcheck" -p 5 "[bridge_ports] $port dropped out of bridge $b"
       fi
-      # ifnameseparator, not ":" - see its definition above, the file itself
-      # warns that ":" may cause issues in these marker file names
+      # ifnameseparator, nicht ":": siehe seine Definition oben, die Datei
+      # warnt selbst, dass ":" in diesen Marker-Dateinamen Probleme machen
+      # kann
       check="${b}${ifnameseparator}${port}"
       valuecheck "$check"
     done
   fi
 fi
 
-## 5) wifi mesh neighbours per mesh interface
+## 5) WLAN-Mesh-Nachbarn pro Mesh-Interface
 #
-# Moved here from neanderfunk-hotfix: "did this radio lose all its neighbours"
-# is a link question. valuecheck already implements exactly the rule we want -
-# arm at >=2 seen, then escalate when it drops to none.
+# Aus neanderfunk-hotfix hierher verschoben: "Hat dieses Radio alle seine
+# Nachbarn verloren" ist eine Link-Frage. valuecheck setzt genau die Regel
+# schon um, die wir wollen: scharf bei >=2 gesehenen, dann eskalieren, wenn
+# es auf keinen faellt.
 
 # Mesh-Radios aus der wireless-Config, fuer die Abschnitte 5 und 6
 mesh_radios=' '
@@ -504,9 +521,9 @@ mesh_radio_dev() {
   iface_is_up "$dev"
 }
 
-# iw can hang on a wedged radio, so run it in the background and give up
-# after 20s rather than stalling the whole run. $1 dev, $2 Zieldatei;
-# 1 wenn iw haengt.
+# iw kann an einem festgefahrenen Radio haengen, also im Hintergrund laufen
+# lassen und nach 20 s aufgeben, statt den ganzen Lauf aufzuhalten. $1 dev,
+# $2 Zieldatei; 1 wenn iw haengt.
 mesh_station_dump() {
   ( iw dev "$1" station dump > "$2" 2>/dev/null ) &
   p=$!

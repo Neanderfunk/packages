@@ -383,10 +383,10 @@ static bool get_preserve_channels(void) {
 		v[0] = 0;
 	pclose(f);
 	v[strcspn(v, "\n")] = 0;
-	/* Exactly "1", on purpose: Gluon reads this key with simple-uci's
-	 * get_bool, which knows only "1" (200-wireless, gluon.wireless).
-	 * Accepting true/yes/on here would report channels as preserved
-	 * that Gluon resets on the next update. */
+	/* Absichtlich genau "1": Gluon liest diesen Key mit get_bool von
+	 * simple-uci, das nur "1" kennt (200-wireless, gluon.wireless).
+	 * true/yes/on hier zu akzeptieren, meldete Kanaele als behalten, die
+	 * Gluon beim naechsten Update zuruecksetzt. */
 	return !strcmp(v, "1");
 }
 

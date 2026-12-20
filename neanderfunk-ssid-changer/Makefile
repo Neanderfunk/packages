@@ -12,25 +12,27 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=changes the SSID to an Offline-SSID so clients don't connect to an offline WiFi
+  TITLE:=Wechselt auf eine Offline-SSID, damit sich Clients nicht mit einem WLAN ohne Internet verbinden
   DEPENDS:=+neanderfunk-common +gluon-web-admin +gluon-state-check +micrond
-  # This is a fork of ffac-ssid-changer and installs the exact same six paths
-  # (/etc/config/ssid-changer, the micron.d entry, the upgrade script, the
-  # worker and both config-mode files), shares its /tmp state files, and would
-  # fight over the same SSID. gluon-ssid-changer is the older shell variant this
-  # feed used to carry, same paths again. Any of them together with this one is
-  # a mistake, so let the package manager say so instead of relying on whoever
-  # edits image-customization.lua to know.
+  # Das ist ein Fork von ffac-ssid-changer und installiert genau dieselben
+  # sechs Pfade (/etc/config/ssid-changer, den micron.d-Eintrag, das
+  # Upgrade-Skript, den Worker und beide Config-Mode-Dateien), teilt dessen
+  # State-Dateien in /tmp und stritte um dieselbe SSID. gluon-ssid-changer
+  # ist die aeltere Shell-Variante, die dieser Feed frueher hatte, wieder mit
+  # denselben Pfaden. Jedes davon zusammen mit diesem Paket ist ein Fehler,
+  # also soll das der Paketmanager sagen, statt sich darauf zu verlassen,
+  # dass es jemand weiss, der image-customization.lua bearbeitet.
   CONFLICTS:=ffac-ssid-changer gluon-ssid-changer
 endef
 
 define Package/$(PKG_NAME)/description
-  Script to change the SSID to an Offline-SSID when there is no connection to
-  any gateway. This SSID can be generated from the node's hostname with the
-  first and last part of the nodename or the mac address, to allow observers to
-  recognize which node is down. The script is called once a minute by micrond
-  and it will change from online to Offline-SSID once per definable timeframe at
-  most.
+  Skript, das die SSID auf eine Offline-SSID umstellt, wenn keine
+  Verbindung zu einem Gateway besteht. Diese SSID kann aus dem Hostnamen
+  des Knotens erzeugt werden, mit erstem und letztem Teil des Knotennamens
+  oder der MAC-Adresse, damit man erkennt, welcher Knoten ausgefallen ist.
+  Das Skript wird von micrond einmal pro Minute aufgerufen und wechselt
+  hoechstens einmal pro einstellbarem Zeitfenster von online auf die
+  Offline-SSID.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // SPDX-FileCopyrightText: 2017 Jan-Philipp Litza <janphilipp@litza.de>
 // SPDX-FileCopyrightText: 2026 Neanderfunk / Eulenfunk
-// Derived from the Gluon autoupdater manifest parser. The nodeplacer
-// manifest keeps the framing (header lines, body, "---", signatures) but
-// carries node entries instead of image lines; those are not interpreted
-// here, only hashed and buffered for the Lua side.
+// Abgeleitet vom Manifest-Parser des Gluon-Autoupdaters. Das
+// nodeplacer-Manifest behaelt den Rahmen (Header-Zeilen, Body, "---",
+// Signaturen), traegt aber Knoten-Eintraege statt Image-Zeilen; die werden
+// hier nicht ausgewertet, nur gehasht und fuer die Lua-Seite gepuffert.
 #pragma once
 
 
@@ -28,7 +28,7 @@ struct manifest {
 	time_t date;
 	time_t expires;
 
-	/* everything before the separator, verbatim, newline terminated */
+	/* alles vor dem Trenner, woertlich, mit Zeilenumbruch abgeschlossen */
 	char *body;
 	size_t body_len;
 	size_t body_size;
@@ -37,22 +37,23 @@ struct manifest {
 	ecdsa_signature_t **signatures;
 	ecdsa_sha256_context_t hash_ctx;
 
-	/* Lines in the signature area that are not hex. Counted and reported
-	 * once with this count, rather than one log line each: what a mirror
-	 * sends is not ours to decide, so the amount of log it can cause has to
-	 * be. */
+	/* Zeilen im Signaturbereich, die kein Hex sind. Gezaehlt und einmal mit
+	 * dieser Anzahl gemeldet statt mit je einer Log-Zeile: Was ein Mirror
+	 * schickt, entscheiden nicht wir, also muss es die Menge Log sein, die er
+	 * verursachen kann. */
 	size_t garbage_sigs;
 };
 
 
-/* A manifest carries at most this many signatures. Verification never needs
- * more than there are public keys, which is a handful, and every signature
- * line costs an allocation. */
+/* Ein Manifest traegt hoechstens so viele Signaturen. Die Pruefung braucht nie
+ * mehr, als es Public Keys gibt, und das ist eine Handvoll, und jede
+ * Signaturzeile kostet eine Allokation. */
 #define MAX_SIGNATURES 64
 
 
 void clear_manifest(struct manifest *m);
 
-/* False means "stop, this cannot become a manifest of ours": the body would
- * exceed max_body bytes, or there are more signatures than MAX_SIGNATURES. */
+/* Falsch heisst "aufhoeren, daraus kann kein Manifest von uns werden": Der
+ * Body ueberschritte max_body Bytes, oder es gibt mehr Signaturen als
+ * MAX_SIGNATURES. */
 bool parse_line(char *line, struct manifest *m, size_t max_body);

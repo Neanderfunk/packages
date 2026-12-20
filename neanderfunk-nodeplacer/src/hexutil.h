@@ -6,8 +6,8 @@
 #include <stddef.h>
 
 
-/* Converts a string of hexadecimal digits and stores it in a given buffer.
- * In order for this function to return successfully the decoded string
- * must fit exactly into the buffer.
+/* Wandelt eine Zeichenkette aus Hex-Ziffern um und legt sie in einem
+ * uebergebenen Buffer ab. Damit die Funktion erfolgreich zurueckkehrt, muss
+ * die dekodierte Zeichenkette genau in den Buffer passen.
  */
 bool parsehex(void *buffer, const char *string, size_t len);

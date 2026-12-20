@@ -2,8 +2,8 @@
 
 local uci = require('simple-uci').cursor()
 
--- uci booleans like OpenWrt's shell get_bool (1/true/yes/on/enabled and
--- 0/false/no/off/disabled); simple-uci's get_bool knows only "1".
+-- uci-Booleans wie get_bool in OpenWrts Shell (1/true/yes/on/enabled und
+-- 0/false/no/off/disabled); get_bool von simple-uci kennt nur "1".
 local function uci_is(value, ...)
 	local v = uci:get(...)
 	if value then
@@ -157,9 +157,10 @@ local off_count = 0
 local gwoffcount = 0
 local file = io.open(tmp, 'r')
 
--- tmp_state is only a diagnostic now ("was the node considered offline at the
--- last window boundary?", handy when chasing reports about stuck SSIDs). It is
--- deliberately not read back for any decision: see offline_ssid_is_configured().
+-- tmp_state ist jetzt nur noch Diagnose ("galt der Knoten an der letzten
+-- Fenstergrenze als offline?", praktisch bei Meldungen ueber haengende
+-- SSIDs). Absichtlich fuer keine Entscheidung zurueckgelesen: siehe
+-- offline_ssid_is_configured().
 local state_file = io.open(tmp_state, 'r')
 local gwoffstate_file = io.open(tmp_gwoffstate, 'r')
 
@@ -260,13 +261,14 @@ local function calculate_tq_limit()
 	handle:close()
 
 	if not gateway_tq then
-		-- We only get here when has_default_gw4() was true, so a gateway does
-		-- exist - batctl just didn't report a parsable TQ for the selected one
-		-- right now (e.g. while gateway election is still settling after a
-		-- reconnect). Do NOT exit the script here: that would skip the
-		-- "revert to the normal SSID" path below and keep a recovered node on
-		-- the offline SSID. Fall back to what the non-tq_limit path would say
-		-- for an existing gateway instead.
+		-- Hierher kommen wir nur, wenn has_default_gw4() wahr war, ein
+		-- Gateway gibt es also. batctl hat nur gerade keine parsbare TQ fuer das
+		-- gewaehlte gemeldet (etwa waehrend sich die Gateway-Wahl nach einem
+		-- Reconnect noch sortiert). Hier NICHT das Skript beenden: Das
+		-- ueberspruenge den Weg "zurueck zur normalen SSID" unten und hielte einen
+		-- wieder erholten Knoten auf der Offline-SSID. Stattdessen auf das
+		-- zurueckfallen, was der Weg ohne tq_limit bei vorhandenem Gateway sagen
+		-- wuerde.
 		log('no parsable gateway TQ, falling back to online for this run')
 		return 'online'
 	end
@@ -332,12 +334,13 @@ else
 	end
 end
 
--- Is any client radio currently carrying the offline SSID? The /tmp bookkeeping
--- can be lost (files are truncated on open and only flushed on close, so a kill
--- in between leaves them empty, and tonumber('') silently becomes 0), while the
--- offline SSID lives on in the uncommitted wireless delta. Deciding the revert
--- from off_count alone would then never fire again and the node would stay on
--- the offline SSID until its next reboot, with the config looking untouched.
+-- Traegt gerade ein Client-Radio die Offline-SSID? Die Buchfuehrung in /tmp
+-- kann verloren gehen (Dateien werden beim Oeffnen gekuerzt und erst beim
+-- Schliessen geschrieben, ein Kill dazwischen laesst sie leer, und
+-- tonumber('') wird stumm zu 0), waehrend die Offline-SSID im nicht
+-- committeten Wireless-Delta weiterlebt. Den Rueckweg allein nach off_count
+-- zu entscheiden, feuerte dann nie wieder, und der Knoten bliebe bis zum
+-- naechsten Reboot auf der Offline-SSID, mit scheinbar unberuehrter Config.
 --
 -- Welche Sektionen es gibt, weiss uci - frueher stand hier "for i = 0, 2", was
 -- ein viertes Radio stumm uebergangen haette. Gluon 2025.1 unterstuetzt
@@ -397,12 +400,13 @@ local function repair_committed_offline_ssid()
 	return repaired
 end
 
--- Undo only what this script put into the wireless delta: the SSID of the
--- client APs and "disabled" of the OWE BSS. A full uci:revert('wireless')
--- also threw away the delta of neanderfunk-ap-timer, so a node coming back
--- online during the timer's off time switched its client WLAN back on.
--- The OWE BSS follows its client AP: if ap-timer has that one off, it stays
--- off as well (the same rule as repair_committed_offline_ssid()).
+-- Nur zuruecknehmen, was dieses Skript ins Wireless-Delta geschrieben hat:
+-- die SSID der Client-APs und "disabled" der OWE-BSS. Ein vollstaendiges
+-- uci:revert('wireless') warf auch das Delta von neanderfunk-ap-timer weg,
+-- ein Knoten, der waehrend der Aus-Zeit des Timers wieder online kam,
+-- schaltete also sein Client-WLAN wieder an.
+-- Die OWE-BSS folgt ihrem Client-AP: Hat ap-timer den aus, bleibt sie auch
+-- aus (dieselbe Regel wie repair_committed_offline_ssid()).
 local function revert_offline_delta()
 	for _, section in ipairs(radio_sections('client')) do
 		uci:revert('wireless', section, 'ssid')
@@ -448,11 +452,12 @@ if status == 'online' then
 			os.exit(0)
 		end
 
-		-- Clear the offline bookkeeping right away. Without this, off_count
-		-- keeps its old value until the next switch_timeframe boundary, so
-		-- this branch would run again on every single following minute -
-		-- reverting an already reverted config and restarting wifi (kicking
-		-- clients) once a minute for up to switch_timeframe minutes.
+		-- Die Offline-Buchfuehrung sofort zuruecksetzen. Ohne das behaelt
+		-- off_count seinen alten Wert bis zur naechsten switch_timeframe-Grenze,
+		-- dieser Zweig liefe also in jeder folgenden Minute wieder: eine schon
+		-- zurueckgenommene Config erneut zuruecknehmen und das WLAN neu starten
+		-- (Clients rauswerfen), einmal pro Minute bis zu switch_timeframe
+		-- Minuten lang.
 		off_count = 0
 		file = io.open(tmp, 'w')
 		file:write("0")
@@ -467,13 +472,14 @@ elseif status == 'offline' then
 	-- set SSID offline, only if uptime is less than FIRST or exactly a multiplicative of switch_timeframe
 	if uptime_minutes < first or is_switch_time == 0 then
 
-		-- Check if off_count is more than half of the monitor duration.
-		-- The "is it already applied?" half of this guard is answered from the
-		-- actual wireless config rather than from the is_offline bookkeeping:
-		-- is_offline is written from `status` at every window boundary, even on
-		-- boundaries where the SSID was NOT switched (off_count below the
-		-- threshold). It then reads as "already offline" forever after, which
-		-- blocked the switch for the whole time a node stayed offline.
+		-- Pruefen, ob off_count mehr als die Haelfte der Monitor-Dauer ist.
+		-- Die Haelfte "ist es schon angewandt?" dieses Guards wird aus der
+		-- tatsaechlichen Wireless-Config beantwortet statt aus der
+		-- is_offline-Buchfuehrung: is_offline wird an jeder Fenstergrenze aus
+		-- `status` geschrieben, auch an Grenzen, an denen die SSID NICHT
+		-- umgeschaltet wurde (off_count unter der Schwelle). Danach liest es
+		-- sich fuer immer als "schon offline", und das blockierte den Wechsel
+		-- die ganze Zeit, die ein Knoten offline blieb.
 		if not offline_ssid_is_configured() and off_count >= math.floor(monitor_duration / 2) then
 			-- if has been offline for at least half checks in monitor duration
 			-- set the SSID to the offline SSID

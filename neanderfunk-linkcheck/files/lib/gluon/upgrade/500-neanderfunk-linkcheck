@@ -1,11 +1,12 @@
 #!/bin/sh
-# Seeds the linkcheck UCI defaults from the site.conf. Runs on every
-# gluon-reconfigure, but never overwrites what an operator set on the node.
+# Belegt die linkcheck-UCI-Defaults aus der site.conf vor. Laeuft bei jedem
+# gluon-reconfigure, ueberschreibt aber nie, was ein Betreiber auf dem Knoten
+# gesetzt hat.
 #
 # site.conf:
 #   linkcheck = {
 #     check_uptime_min  = 5,
-#     reboot_uptime_min = 60,                  -- optional, minutes
+#     reboot_uptime_min = 60,                  -- optional, Minuten
 #     disabled_checks = { 'bsses' },           -- optional
 #   },
 

@@ -1,30 +1,31 @@
--- nodeplacer: site.conf validation
+-- nodeplacer: Pruefung der site.conf
 --
 -- nodeplacer = {
---   mirrors = { 'http://firmware.example.org/nodeplacer', ... },  -- optional; default: mirrors of the autoupdater branch
---   good_signatures = 2,          -- optional; default: threshold of the autoupdater branch
---   pubkeys = { '<hex>', ... },   -- optional; default: pubkeys of the autoupdater branch
---   disable = 0,                  -- optional; default 0
---   config_mode = true,           -- optional; default true (D-039)
+--   mirrors = { 'http://firmware.example.org/nodeplacer', ... },  -- optional; Default: Mirrors des Autoupdater-Branches
+--   good_signatures = 2,          -- optional; Default: Threshold des Autoupdater-Branches
+--   pubkeys = { '<hex>', ... },   -- optional; Default: Pubkeys des Autoupdater-Branches
+--   disable = 0,                  -- optional; Default 0
+--   config_mode = true,           -- optional; Default true (D-039)
 -- }
 
--- The whole block is optional (D-042): installed means active, with the
--- autoupdater branch's mirrors, keys and threshold as defaults.
--- mirrors may also be set per domain (a multi-domain image reaches each
--- domain's mirror under that domain's own ULA). 510-nodeplacer reads them
--- through gluon.site, i.e. site and active domain merged, on every
--- gluon-reconfigure, so a domain switch takes them along.
+-- Der ganze Block ist optional (D-042): Installiert heisst aktiv, mit
+-- Mirrors, Keys und Threshold des Autoupdater-Branches als Defaults.
+-- mirrors kann auch pro Domain gesetzt werden (ein Multidomain-Image
+-- erreicht den Mirror jeder Domain unter deren eigenem ULA). 510-nodeplacer
+-- liest sie ueber gluon.site, also Site und aktive Domain zusammengefuehrt,
+-- bei jedem gluon-reconfigure; ein Domainwechsel nimmt sie also mit.
 need_string_array_match(in_domain({'nodeplacer', 'mirrors'}), '^http://', false)
 
--- Both are optional overrides. By default the control file is verified with
--- the keys and the threshold of the autoupdater branch the node is running,
--- so that whoever may release a firmware may also move the node (D-031).
--- Since D-045 both may also be set in a domain file (neither in_site nor
--- in_domain): a domain with its own key, such as the no-parking default
--- domain 25_hvb, can then be left with that key alone. A list from the domain
--- replaces the site's list as a whole at run time (libgluonutil merges
--- objects only). Set in the domain, the threshold is an upper bound and only
--- the method 'domain' is accepted (D-045, enforced by 510-nodeplacer and
+-- Beides sind optionale Overrides. Im Default wird die Steuerdatei mit den
+-- Keys und dem Threshold des Autoupdater-Branches geprueft, auf dem der
+-- Knoten laeuft: Wer eine Firmware freigeben darf, darf den Knoten auch
+-- verschieben (D-031). Seit D-045 duerfen beide auch in einer Domain-Datei
+-- stehen (weder in_site noch in_domain): Eine Domain mit eigenem Key, etwa
+-- die Halteverbots-Defaultdomain 25_hvb, laesst sich dann allein mit diesem
+-- Key verlassen. Eine Liste aus der Domain ersetzt zur Laufzeit die Liste
+-- der Site als Ganzes (libgluonutil fuehrt nur Objekte zusammen). In der
+-- Domain gesetzt ist der Threshold eine Obergrenze, und nur die Methode
+-- 'domain' wird akzeptiert (D-045, durchgesetzt von 510-nodeplacer und
 -- nodeplacer).
 local good_signatures = need_number({'nodeplacer', 'good_signatures'}, false)
 
@@ -41,5 +42,6 @@ end, function()
 	need_boolean(in_site({'nodeplacer', 'disable'}), false)
 end)
 
--- whether the config-mode tab (owner opt-out) is registered at all
+-- ob der Config-Mode-Tab (Widerspruch durch Betreibende) ueberhaupt
+-- registriert wird
 need_boolean(in_site({'nodeplacer', 'config_mode'}), false)

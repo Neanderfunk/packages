@@ -1,14 +1,14 @@
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- Parser for the verified body of a nodeplacer manifest (FORMAT=1).
--- Pure Lua, no side effects, testable on the host with lua5.1.
+-- Parser fuer den geprueften Body eines nodeplacer-Manifests (FORMAT=1).
+-- Reines Lua, ohne Seiteneffekte, auf dem Host mit lua5.1 testbar.
 --
--- Body lines:
---   KEY=VALUE                       header (first occurrence wins)
---   # ...                           comment
---   <node_id> <method> key=value... entry
+-- Body-Zeilen:
+--   KEY=VALUE                       Header (erstes Vorkommen gewinnt)
+--   # ...                           Kommentar
+--   <node_id> <method> key=value... Eintrag
 --
--- See docs/MANIFEST-FORMAT.md.
+-- Siehe docs/MANIFEST-FORMAT.md.
 
 local M = {}
 
@@ -83,8 +83,9 @@ local function parse_entry(tokens)
 		end
 	end
 
-	-- signature threshold for the target firmware; a foreign community may
-	-- require a different number than this node's own firmware does
+	-- Signatur-Threshold fuer die Ziel-Firmware; eine fremde Community
+	-- verlangt vielleicht eine andere Anzahl als die eigene Firmware dieses
+	-- Knotens
 	local good_signatures
 	if kv.good_signatures then
 		if not kv.good_signatures[1]:match('^%d+$') then
@@ -105,12 +106,13 @@ local function parse_entry(tokens)
 		branch = kv.branch and kv.branch[1] or nil,
 		pubkeys = kv.pubkey,
 		good_signatures = good_signatures,
-		-- optional, but strongly recommended (D-035): the site_code this
-		-- node is expected to end up with. Without it, nodeplacer cannot
-		-- tell "still needs to move" from "already moved, manifest entry
-		-- just wasn't removed yet" and will keep trying (bounded by the
-		-- attempt limiter, D-012). Left out on purpose when the exact
-		-- site_code of a foreign community's target domain isn't known.
+		-- optional, aber dringend empfohlen (D-035): der site_code, mit dem
+		-- dieser Knoten am Ende dastehen soll. Ohne ihn kann nodeplacer
+		-- "muss noch umziehen" nicht von "ist schon umgezogen, der
+		-- Manifest-Eintrag wurde nur noch nicht entfernt" unterscheiden und
+		-- versucht es weiter (begrenzt durch den Versuchszaehler, D-012).
+		-- Absichtlich weggelassen, wenn der genaue site_code der Ziel-Domain
+		-- einer fremden Community nicht bekannt ist.
 		target = kv.target and kv.target[1] or nil,
 	}
 end
@@ -120,8 +122,8 @@ function M.parse(text)
 	local header, entries, errors = {}, {}, {}
 
 	for line in text:gmatch('[^\n]+') do
-		-- comment and blank lines are skipped; they are hashed and signed
-		-- like everything else, they just carry no instruction
+		-- Kommentar- und Leerzeilen werden uebersprungen; sie werden wie alles
+		-- andere gehasht und signiert, tragen nur keine Anweisung
 		if line:match('^[A-Z_]+=') then
 			local k, v = line:match('^([A-Z_]+)=(.*)$')
 			if header[k] == nil then
@@ -145,9 +147,9 @@ function M.parse(text)
 	return { header = header, entries = entries, errors = errors }
 end
 
--- Parses 'YYYY-MM-DD HH:MM:SS+HH:MM' (autoupdater DATE format) to a UTC
--- epoch without relying on the local timezone. Mirrors parse_rfc3339()
--- of the autoupdater.
+-- Parst 'YYYY-MM-DD HH:MM:SS+HH:MM' (DATE-Format des Autoupdaters) in eine
+-- UTC-Epoch, ohne sich auf die lokale Zeitzone zu verlassen. Entspricht
+-- parse_rfc3339() des Autoupdaters.
 function M.parse_date(str)
 	local year, month, day, hour, min, sec, tzs, tzh, tzm =
 		str:match('^(%d%d%d%d)%-(%d%d)%-(%d%d) (%d%d):(%d%d):(%d%d)([%+%-])(%d%d):(%d%d)$')
@@ -176,7 +178,7 @@ function M.parse_date(str)
 	return 86400 * days + hour * 3600 + min * 60 + sec - tz
 end
 
--- Key under which attempts for an entry are counted
+-- Key, unter dem die Versuche fuer einen Eintrag gezaehlt werden
 function M.target_key(entry)
 	if entry.method == 'domain' then
 		return 'domain:' .. entry.target

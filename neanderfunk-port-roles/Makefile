@@ -10,24 +10,26 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/neanderfunk-port-roles
-  TITLE:=One role per network port, and how wired mesh ports are joined
+  TITLE:=Eine Rolle pro Netzwerk-Port, und wie kabelgebundene Mesh-Ports verbunden werden
   DEPENDS:=+gluon-core +gluon-web-admin
   MAINTAINER:=Neanderfunk <technik@neanderfunk.de>
 endef
 
 define Package/neanderfunk-port-roles/description
-  A "Ports" page in the config mode's Advanced settings: one role per network
-  port (uplink, mesh, client, none) on DSA switches and separate network
-  interfaces, plus VLANs per port. Nothing changes until someone sets a port
-  to a role other than its group's; then that port gets its own section
-  gluon.iface_<port> (the same scheme as the portrole command), and setting
-  it back puts it into the group again. Ports behind swconfig keep one role
-  per group.
-  gluon.port_roles.mesh_mode chooses how LAN ports with the mesh role are
-  joined: isolate (Gluon's own way, the default), bridge, separate (one bridge
-  and one batman-adv interface per port) or auto (isolate where the switch can
-  do it in hardware - mt7530/qca8k on kernel 6.6 - otherwise separate).
-  Written for Gluon 2025.1.
+  Eine Seite "Ports" in den erweiterten Einstellungen des Config-Mode: eine
+  Rolle pro Netzwerk-Port (Uplink, Mesh, Client, keine) bei DSA-Switches und
+  getrennten Netzwerk-Interfaces, dazu VLANs pro Port. Es aendert sich
+  nichts, bis jemand einen Port auf eine andere Rolle als die seiner Gruppe
+  setzt; dann bekommt dieser Port eine eigene Section gluon.iface_<port>
+  (dasselbe Schema wie der Befehl portrole), und zurueckgesetzt kommt er
+  wieder in die Gruppe. Ports hinter swconfig behalten eine Rolle pro
+  Gruppe.
+  gluon.port_roles.mesh_mode waehlt, wie LAN-Ports mit der Rolle Mesh
+  verbunden werden: isolate (Gluons eigener Weg, der Default), bridge,
+  separate (eine Bridge und ein batman-adv-Interface pro Port) oder auto
+  (isolate, wo der Switch das in Hardware kann, also mt7530/qca8k auf
+  Kernel 6.6, sonst separate).
+  Geschrieben fuer Gluon 2025.1.
 endef
 
 $(eval $(call BuildPackageGluon,neanderfunk-port-roles))

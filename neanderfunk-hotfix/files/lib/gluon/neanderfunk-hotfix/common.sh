@@ -3,19 +3,21 @@
 # Aus neanderfunk-common, siehe dort die Begruendung.
 . /lib/gluon/neanderfunk/proc.sh
 . /lib/gluon/neanderfunk/reboot.sh
-# Shared helpers for the neanderfunk-hotfix checks. Sourced, not executed.
+# Gemeinsame Hilfsfunktionen der neanderfunk-hotfix-Checks. Wird per source
+# eingebunden, nicht ausgefuehrt.
 #
-# Every single check can be switched off on a node:
+# Jeder einzelne Check laesst sich auf einem Knoten abschalten:
 #     uci set hotfix.<check>.disabled='1' ; uci commit hotfix
-# The <check> name is part of the reason logged before a reboot or a wifi
-# restart, so whoever watches a node with `logread -f` can read straight off
-# the syslog which key to set if a check produces false positives for them.
-# `uci show hotfix` lists all available check names.
+# Der Name <check> steht im Grund, der vor einem Reboot oder WLAN-Neustart
+# geloggt wird. Wer einen Knoten mit `logread -f` beobachtet, kann also
+# direkt im Syslog ablesen, welchen Key er setzen muss, wenn ein Check bei
+# ihm False Positives liefert. `uci show hotfix` listet alle Check-Namen.
 #
-# How long after a boot no check may reboot the node (minutes, default 60):
+# Wie lange nach einem Boot kein Check den Knoten rebooten darf (Minuten,
+# Default 60):
 #     uci set hotfix.settings.reboot_uptime_min='90' ; uci commit hotfix
-# It can be preset for the whole community from the site.conf, see
-# /lib/gluon/upgrade/500-neanderfunk-hotfix and the package README.
+# Fuer die ganze Community vorbelegbar aus der site.conf, siehe
+# /lib/gluon/upgrade/500-neanderfunk-hotfix und die README des Pakets.
 
 # --- Konfiguration einmal je Lauf -------------------------------------------
 #
@@ -68,9 +70,9 @@ nf_uptime() {
 	NF_UP="${NF_UP%.*}"
 }
 
-# uci booleans like OpenWrt's get_bool (/lib/functions.sh) and netifd:
-# nf_true/nf_false <value> accept 1/true/yes/on/enabled and
-# 0/false/no/off/disabled. Anything else is neither.
+# uci-Booleans wie get_bool in OpenWrt (/lib/functions.sh) und netifd:
+# nf_true/nf_false <wert> akzeptieren 1/true/yes/on/enabled und
+# 0/false/no/off/disabled. Alles andere ist keins von beiden.
 nf_true() {
 	case "$1" in 1|true|yes|on|enabled) return 0 ;; esac
 	return 1
@@ -80,79 +82,85 @@ nf_false() {
 	return 1
 }
 
-# true when the named check is switched off on this node
+# wahr, wenn der genannte Check auf diesem Knoten abgeschaltet ist
 check_disabled() {
 	nf_uci_get "$NF_UCI_hotfix" "hotfix.$1.disabled" && nf_true "$NF_VAL"
 }
 
-# minimum uptime in seconds before any check may reboot; anything unset or
-# not a plain number falls back to the 60 minutes this used to be hardcoded to
+# Mindest-Uptime in Sekunden, bevor ein Check rebooten darf; nicht gesetzt
+# oder keine einfache Zahl ergibt die 60 Minuten, die hier frueher
+# hardcodiert waren
 reboot_uptime_limit() {
 	nf_minutes reboot_uptime_min 60
 	echo $((NF_VAL * 60))
 }
 
-# true once the node is old enough for a check to ACT on what it found -
-# reboot, wifi restart, any network reinit. A check below this limit still
-# runs and still logs; see no_action_yet().
+# wahr, sobald der Knoten alt genug ist, dass ein Check auf seinen Befund
+# HANDELN darf: Reboot, WLAN-Neustart, jede Neuinitialisierung des Netzes.
+# Ein Check unter diesem Limit laeuft trotzdem und loggt; siehe
+# no_action_yet().
 uptime_ok() {
 	nf_minutes reboot_uptime_min 60
 	nf_uptime
 	[ "$NF_UP" -gt "$((NF_VAL * 60))" ]
 }
 
-# Minimum uptime in seconds before a check may even run (minutes, default 5):
+# Mindest-Uptime in Sekunden, bevor ein Check ueberhaupt laufen darf
+# (Minuten, Default 5):
 #     uci set hotfix.settings.check_uptime_min='10' ; uci commit hotfix
-# Right after a boot the network is often not up yet, and a check firing then
-# would only report a problem that is not one. Below this limit nothing runs
-# and nothing is logged.
+# Direkt nach einem Boot ist das Netz oft noch nicht oben, und ein Check,
+# der dann feuert, meldete nur ein Problem, das keins ist. Unter diesem
+# Limit laeuft nichts und wird nichts geloggt.
 check_uptime_limit() {
 	nf_minutes check_uptime_min 5
 	echo $((NF_VAL * 60))
 }
 
-# true once the node is old enough for the checks to run at all
+# wahr, sobald der Knoten alt genug ist, dass die Checks ueberhaupt laufen
 checks_ok() {
 	nf_minutes check_uptime_min 5
 	nf_uptime
 	[ "$NF_UP" -gt "$((NF_VAL * 60))" ]
 }
 
-# Log that a check found something but is not acting on it yet. Between
-# check_uptime_min and reboot_uptime_min the checks run and report, they just
-# do not reboot, restart wifi or otherwise touch the network - so whoever
-# watches `logread -f` right after a boot sees the finding without the node
-# acting on a network that is still settling.
+# Loggen, dass ein Check etwas gefunden hat, aber noch nicht darauf
+# handelt. Zwischen check_uptime_min und reboot_uptime_min laufen die Checks
+# und melden, sie rebooten nur nicht, starten kein WLAN neu und fassen das
+# Netz auch sonst nicht an. Wer direkt nach einem Boot `logread -f` liest,
+# sieht den Befund also, ohne dass der Knoten in ein Netz eingreift, das
+# sich noch sortiert.
 no_action_yet() {
-	# $1: the finding, already carrying its [check] tag
+	# $1: der Befund, schon mit seinem [check]-Tag
 	logger -s -t "neanderfunk-hotfix" -p 5 "$1 - no action taken, uptime below hotfix.settings.reboot_uptime_min ($(($(reboot_uptime_limit) / 60))min)"
 }
 
-# Some faults must not wait out reboot_uptime_min. A check listed here acts as
-# soon as it fires, whatever the uptime:
+# Manche Fehler duerfen reboot_uptime_min nicht abwarten. Ein hier
+# aufgefuehrter Check handelt, sobald er feuert, egal bei welcher Uptime:
 #
-#   kernel_bug  "Kernel bug detected" is a BUG()/oops. gluon#680 reports that
-#               afterwards "any invocation of ip, ifconfig, brctl, batctl etc
-#               will result in a stuck system" - there is no self-recovery and
-#               no remedy short of a reboot. Worse for us: our own other checks
-#               shell out to exactly those tools, so a node in this state may
-#               not even manage to report anything. Holding it for an hour buys
-#               nothing and costs an hour of a dead node.
+#   kernel_bug  "Kernel bug detected" ist ein BUG()/Oops. Laut gluon#680
+#               fuehrt danach "any invocation of ip, ifconfig, brctl, batctl
+#               etc will result in a stuck system"; es gibt keine
+#               Selbstheilung und kein Mittel ausser einem Reboot. Schlimmer
+#               fuer uns: Unsere anderen Checks rufen genau diese Tools auf,
+#               ein Knoten in diesem Zustand schafft es also vielleicht nicht
+#               einmal, etwas zu melden. Ihn eine Stunde festzuhalten bringt
+#               nichts und kostet eine Stunde toten Knoten.
 #
-# Everything else deliberately keeps the hold-off:
-#   ath_malloc, ksoftirqd_malloc  can be a transient OOM *during boot* on small
-#               devices (openwrt forum on "ath: skbuff alloc of size ... failed":
-#               "could be OOM during peak mem consumption while booting, but it
-#               may look ok later on"). Acting at once would reboot-loop a
-#               32 MiB node at every boot. Both also recur - the freifunk forum
-#               reports page allocation failures every 5 to 10 seconds - so a
-#               delayed reaction still fires, and the node limps rather than
-#               dying outright.
-#   load        right after a boot the load is legitimately high, and the 5
-#               minute average is not meaningful before the node has been up
-#               5 minutes at all.
+# Alles andere behaelt absichtlich die Sperre:
+#   ath_malloc, ksoftirqd_malloc  kann auf kleinen Geraeten ein voruebergehendes
+#               OOM *beim Boot* sein (OpenWrt-Forum zu "ath: skbuff alloc of
+#               size ... failed": "could be OOM during peak mem consumption
+#               while booting, but it may look ok later on"). Sofort zu
+#               handeln braechte einen 32-MiB-Knoten bei jedem Boot in einen
+#               Boot-Loop. Beides kommt auch wieder (das Freifunk-Forum
+#               berichtet Page Allocation Failures alle 5 bis 10 Sekunden),
+#               eine verzoegerte Reaktion feuert also trotzdem, und der Knoten
+#               humpelt eher, als dass er gleich stirbt.
+#   load        direkt nach einem Boot ist die Load zu Recht hoch, und der
+#               5-Minuten-Durchschnitt sagt nichts, bevor der Knoten
+#               ueberhaupt 5 Minuten laeuft.
 #
-# Per node this can be changed in either direction:
+# Pro Knoten in beide Richtungen aenderbar:
 #     uci set hotfix.load.immediate='1'      ; uci commit hotfix
 #     uci set hotfix.kernel_bug.immediate='0' ; uci commit hotfix
 acts_immediately() {
@@ -167,16 +175,16 @@ acts_immediately() {
 	return 1
 }
 
-# Count consecutive failures. strike <prefix> records one more and prints how
-# many there are now, so a check reads as
+# Aufeinanderfolgende Fehlschlaege zaehlen. strike <praefix> vermerkt einen
+# weiteren und gibt aus, wie viele es jetzt sind; ein Check liest sich also
 #     [ "$(strike /tmp/hotfix.gw-gone)" -ge 4 ] && reboot
-# instead of a hand-written if/elif ladder over .1/.2/.3 marker files.
+# statt einer handgeschriebenen if/elif-Leiter ueber Marker-Dateien .1/.2/.3.
 #
-# One marker file per strike rather than a single counter file, on purpose: a
-# counter file is truncated on every write, so being killed in that window
-# resets the count to zero - exactly the failure that used to leave nodes stuck
-# on the offline SSID in neanderfunk-ssid-changer. Losing one marker here only
-# costs one round.
+# Absichtlich eine Marker-Datei pro Strike statt einer Zaehler-Datei: Eine
+# Zaehler-Datei wird bei jedem Schreiben gekuerzt, ein Kill in diesem Fenster
+# setzt den Zaehler also auf null. Genau dieser Fehler liess frueher Knoten in
+# neanderfunk-ssid-changer auf der Offline-SSID haengen. Geht hier ein Marker
+# verloren, kostet das nur eine Runde.
 strike() {
 	local n=1
 	while [ -e "$1.$n" ] ; do n=$((n + 1)) ; done
@@ -192,9 +200,10 @@ unstrike() {
 	rm -f "$@" 2>/dev/null
 }
 
-# The syslog tag the functions below log under. healthcheck.sh sets it to
-# "neanderfunk-healthcheck" before sourcing this file, so the lines it has
-# always written stay unchanged; everything else logs as the package.
+# Das Syslog-Tag, unter dem die Funktionen unten loggen. healthcheck.sh
+# setzt es auf "neanderfunk-healthcheck", bevor es diese Datei einbindet,
+# damit die Zeilen, die es immer geschrieben hat, gleich bleiben; alles
+# andere loggt unter dem Paketnamen.
 : "${HOTFIX_TAG:=neanderfunk-hotfix}"
 
 safety_exit() {
@@ -202,10 +211,10 @@ safety_exit() {
 	exit 2
 }
 
-# true while the autoupdater is downloading or writing the flash.
+# wahr, solange der Autoupdater laedt oder ins Flash schreibt.
 #
-# The markers come from our own hooks in /usr/lib/autoupdater/*.d - see
-# 20neanderfunk-hotfix there.
+# Die Marker kommen aus unseren eigenen Hooks in /usr/lib/autoupdater/*.d,
+# siehe 20neanderfunk-hotfix dort.
 #
 # Zusaetzlich der Lock und die Prozessnamen, damit der Schutz auch dann traegt,
 # wenn die Hooks einmal nicht greifen: der Autoupdater nimmt
@@ -238,12 +247,13 @@ autoupdater_busy() {
 }
 
 now_reboot() {
-	# first parameter message
-	# second optional -f to force reboot even if autoupdater is running
+	# erster Parameter: Meldung
+	# zweiter, optional: -f erzwingt den Reboot, auch wenn der Autoupdater
+	# laeuft
 	#
-	# Below hotfix.settings.reboot_uptime_min the finding is still reported, it
-	# just does not lead to a reboot - see no_action_yet() above.
-	# the check name is the [tag] the caller put in front of the message
+	# Unter hotfix.settings.reboot_uptime_min wird der Befund trotzdem
+	# gemeldet, er fuehrt nur nicht zum Reboot, siehe no_action_yet() oben.
+	# der Check-Name ist das [tag], das der Aufrufer vor die Meldung setzt
 	reason_check="${1#*[}" ; reason_check="${reason_check%%]*}"
 	if ! uptime_ok && ! acts_immediately "$reason_check" ; then
 		no_action_yet "$1"
@@ -253,8 +263,9 @@ now_reboot() {
 	# Gemeinsames Reboot-Log, siehe /lib/gluon/neanderfunk/reboot.sh: die
 	# ersten sechs Reboots je Firmwarestand, ueber alle Pakete zusammen.
 	nf_reboot_log "$1"
-	# -f overrides this, but never a flash write in progress: an interrupted
-	# sysupgrade bricks the node, and no check is worth that.
+	# -f setzt das ausser Kraft, aber nie waehrend ein Flash-Schreiben laeuft:
+	# Ein unterbrochenes sysupgrade macht den Knoten zum Brick, und das ist
+	# kein Check wert.
 	if [ -f /tmp/hotfix.autoupdater-flashing ] ; then
 		safety_exit "autoupdater is writing the flash"
 	fi

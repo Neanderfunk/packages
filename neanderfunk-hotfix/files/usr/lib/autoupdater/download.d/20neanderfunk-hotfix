@@ -1,8 +1,8 @@
 #!/bin/sh
-# The autoupdater stops micrond right about now (see 10gluon-autoupdater), so
-# the hotfix watchdog stops being relieved. Leave it the uptime at which this
-# run started, so it can tell "an update is legitimately running" from "micrond
-# is dead" - and reboot anyway once the run exceeds
-# hotfix.settings.autoupdater_stale_min.
+# Der Autoupdater stoppt micrond ungefaehr jetzt (siehe 10gluon-autoupdater),
+# der hotfix-Watchdog wird also nicht mehr abgeloest. Ihm die Uptime
+# hinterlassen, zu der dieser Lauf begann, damit er "ein Update laeuft zu
+# Recht" von "micrond ist tot" unterscheiden kann und trotzdem rebootet,
+# sobald der Lauf hotfix.settings.autoupdater_stale_min ueberschreitet.
 read up rest < /proc/uptime
 echo "${up%.*}" > /tmp/hotfix.autoupdater-running

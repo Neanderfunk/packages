@@ -12,21 +12,24 @@ define Package/$(PKG_NAME)
   SECTION:=admin
   CATEGORY:=Workaround
   DEPENDS:=+gluon-core +libiwinfo-lua
-  TITLE:=Regulatory country and widest HT mode per radio, no txpower pinning
+  TITLE:=Regulatorisches Land und breitester HT-Modus pro Radio, keine feste Sendeleistung
 endef
 
 define Package/$(PKG_NAME)/description
-  Derives a regulatory country (DE/JP/TW/US) from the configured channels and
-  sets the widest HT mode the hardware offers per radio. Runs as a normal
-  gluon-reconfigure upgrade script, including the one triggered by the config
-  mode's "Save & restart", and only writes config: no wifi restart, no iwinfo
-  command, no sleep - uhttpd kills the config-mode CGI after 60 s.
-  It no longer pins txpower and removes existing pins once per node (marked in
-  sysconfig, later values are left alone): without one the kernel already uses
-  min(hardware, regulatory limit) for the current channel. To keep a txpower
-  set before that one-time cleanup:
+  Leitet aus den eingestellten Kanaelen ein regulatorisches Land
+  (DE/JP/TW/US) ab und setzt pro Radio den breitesten HT-Modus, den die
+  Hardware bietet. Laeuft als normales Upgrade-Skript von
+  gluon-reconfigure, auch bei dem, das "Speichern & Neustarten" im
+  Config-Mode ausloest, und schreibt nur Config: kein WLAN-Neustart, kein
+  iwinfo-Befehl, kein sleep, uhttpd killt das CGI des Config-Mode nach
+  60 s.
+  Es setzt keine feste txpower mehr und entfernt vorhandene einmal pro
+  Knoten (in sysconfig vermerkt, spaetere Werte bleiben unberuehrt): Ohne
+  festen Wert nutzt der Kernel schon min(Hardware, regulatorisches Limit)
+  fuer den aktuellen Kanal. Um eine vor dieser einmaligen Bereinigung
+  gesetzte txpower zu behalten:
     uci set gluon.wireless.preserve_txpower='1'
-  With gluon.wireless.preserve_channels set, htmode is left alone.
+  Mit gesetztem gluon.wireless.preserve_channels bleibt htmode unberuehrt.
 endef
 
 define Build/Prepare

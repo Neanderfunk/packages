@@ -2,9 +2,9 @@
 local timestamp = os.time()
 local uci = require('simple-uci').cursor()
 
--- uci booleans like OpenWrt's shell get_bool: 1/true/yes/on/enabled.
--- simple-uci's get_bool knows only "1"; this is our own key, typed by hand
--- as well.
+-- uci-Booleans wie get_bool in OpenWrts Shell: 1/true/yes/on/enabled.
+-- get_bool von simple-uci kennt nur "1"; das hier ist unser eigener Key,
+-- der auch von Hand eingetippt wird.
 local function uci_true(...)
 	local v = uci:get(...)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'
@@ -33,10 +33,10 @@ local function getDay()
 	end
 end
 
--- All APs of one kind, not a fixed client_radio0/1: Gluon 2025.1 supports
--- more than two radios (tri-band devices), and the numbering can have gaps.
--- kind: 'client' or 'owe' (Gluon's OWE BSS next to the client AP, hidden in
--- transition mode).
+-- Alle APs einer Art, nicht fest client_radio0/1: Gluon 2025.1 kann mehr
+-- als zwei Radios (Tri-Band-Geraete), und die Nummerierung kann Luecken haben.
+-- kind: 'client' oder 'owe' (Gluons OWE-BSS neben dem Client-AP, im
+-- Transition Mode versteckt).
 local function sections(kind)
 	local out = {}
 	uci:foreach('wireless', 'wifi-iface', function(s)
@@ -47,21 +47,23 @@ local function sections(kind)
 	return out
 end
 
--- Is the offline SSID of neanderfunk-ssid-changer on the client AP next to
--- this OWE BSS? Then the OWE BSS stays off when the timer switches on;
--- ssid-changer turns it back on once the node is online again.
+-- Liegt die Offline-SSID von neanderfunk-ssid-changer auf dem Client-AP
+-- neben dieser OWE-BSS? Dann bleibt die OWE-BSS aus, wenn der Timer
+-- einschaltet; ssid-changer schaltet sie wieder an, sobald der Knoten
+-- wieder online ist.
 local function offlineSsid(owe)
 	local ssid = uci:get('wireless', (owe:gsub('^owe_', 'client_')), 'ssid')
 	local prefix = uci:get('ssid-changer', 'settings', 'prefix') or 'FF_Offline_'
 	return ssid ~= nil and ssid:sub(1, #prefix) == prefix
 end
 
--- "wifi reconf" instead of a plain "wifi": under OpenWrt 24.10 that takes
--- every radio down and up again, mesh included, while reconf only reloads
--- what changed. Under the wifi lock shared with ssid-changer, hotfix and
--- linkcheck. This runs once in its minute, so a busy lock is waited for
--- (busybox flock has no -w); should it stay busy, the change is in the uci
--- delta already and the next wifi reconf by anyone applies it.
+-- "wifi reconf" statt eines einfachen "wifi": Das nimmt unter OpenWrt 24.10
+-- jedes Radio herunter und wieder hoch, Mesh eingeschlossen, waehrend reconf
+-- nur neu laedt, was sich geaendert hat. Unter dem WLAN-Lock, den
+-- ssid-changer, hotfix und linkcheck mitbenutzen. Das laeuft einmal in seiner
+-- Minute, also wird auf einen belegten Lock gewartet (busybox flock hat kein
+-- -w); bleibt er belegt, steht die Aenderung schon im uci-Delta, und das
+-- naechste wifi reconf, egal von wem, wendet sie an.
 local function wifiReconf()
 	for _ = 1, 10 do
 		if os.execute("flock -n /var/lock/neanderfunk-wifi.lock -c 'wifi reconf'") == 0 then
@@ -78,10 +80,11 @@ local function apSet(enable)
 		uci:set('wireless', section, 'disabled', not enable)
 		changed = true
 	end
-	-- The OWE BSS goes with its client AP, otherwise clients would stay
-	-- connected over OWE all through the off time. Switching on reverts the
-	-- delta instead of writing disabled=0, so the OWE BSS is back to what the
-	-- config says (Gluon creates it enabled) - unless the offline SSID is on.
+	-- Die OWE-BSS folgt ihrem Client-AP, sonst blieben Clients die ganze
+	-- Aus-Zeit ueber OWE verbunden. Beim Einschalten wird das Delta
+	-- zurueckgenommen statt disabled=0 zu schreiben, damit die OWE-BSS wieder
+	-- so ist, wie die Config sagt (Gluon legt sie eingeschaltet an), ausser
+	-- die Offline-SSID ist aktiv.
 	for _, section in ipairs(sections('owe')) do
 		if not enable then
 			uci:set('wireless', section, 'disabled', true)

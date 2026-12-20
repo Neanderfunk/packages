@@ -1,17 +1,17 @@
 #!/usr/bin/lua
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- Writes /etc/config/nodeplacer from site.conf and installs the cron job.
--- Runs after 500-autoupdater because nodeplacer-fetch falls back to the
--- pubkeys of the configured autoupdater branch.
+-- Schreibt /etc/config/nodeplacer aus der site.conf und installiert den
+-- Cron-Job. Laeuft nach 500-autoupdater, weil nodeplacer-fetch auf die
+-- Pubkeys des eingestellten Autoupdater-Branches zurueckfaellt.
 
 local site = require 'gluon.site'
 local json = require 'jsonc'
 local uci = require('simple-uci').cursor()
 
--- The nodeplacer block of the active domain file alone, without the site
--- (D-045): what the domain sets itself, as opposed to the merged view of
--- gluon.site. Empty without domains.
+-- Der nodeplacer-Block allein aus der aktiven Domain-Datei, ohne die Site
+-- (D-045): was die Domain selbst setzt, im Gegensatz zur zusammengefuehrten
+-- Sicht von gluon.site. Ohne Domains leer.
 local function domain_nodeplacer()
 	local d = uci:get('gluon', 'core', 'domain')
 	if not d or not d:match('^[%w_%-]+$') then
@@ -31,15 +31,16 @@ end
 
 local cronfile = '/usr/lib/micron.d/nodeplacer'
 
--- Installed means active (D-042): without a nodeplacer block in site.conf,
--- or with parts of it missing, the defaults apply - the mirrors, keys and
--- threshold of the autoupdater branch the node is running, resolved at run
--- time by nodeplacer-fetch. site.nodeplacer.<key>() returns nil for a
--- missing block just like for a missing key.
+-- Installiert heisst aktiv (D-042): Ohne nodeplacer-Block in der site.conf
+-- oder wenn Teile davon fehlen, gelten die Defaults, also Mirrors, Keys und
+-- Threshold des Autoupdater-Branches, auf dem der Knoten laeuft, zur Laufzeit
+-- von nodeplacer-fetch aufgeloest. site.nodeplacer.<key>() liefert fuer einen
+-- fehlenden Block genauso nil wie fuer einen fehlenden Key.
 
--- mirrors, good_signatures and pubkeys are rewritten from site.conf on
--- every upgrade, like the autoupdater branch sections; where site.conf says
--- nothing, the option is removed so the fallback applies
+-- mirrors, good_signatures und pubkeys werden bei jedem Upgrade aus der
+-- site.conf neu geschrieben, wie die Sections der Autoupdater-Branches; wo
+-- die site.conf nichts sagt, wird die Option entfernt, damit der Fallback
+-- gilt
 uci:section('nodeplacer', 'nodeplacer', 'settings', {})
 
 local mirrors = site.nodeplacer.mirrors()
@@ -49,13 +50,14 @@ else
 	uci:delete('nodeplacer', 'settings', 'mirror')
 end
 
--- Keys and threshold are optional overrides as well (D-031).
+-- Keys und Threshold sind ebenfalls optionale Overrides (D-031).
 local good_signatures = site.nodeplacer.good_signatures()
 
--- D-045: a threshold from the domain file is an upper bound only. The
--- smaller of it and the running autoupdater branch's threshold applies, so a
--- domain can lower the bar for its own key but never raise it above the
--- branch (500-autoupdater has written the branch section by now).
+-- D-045: Ein Threshold aus der Domain-Datei ist nur eine Obergrenze. Es
+-- gilt der kleinere aus ihm und dem Threshold des laufenden
+-- Autoupdater-Branches; eine Domain kann die Huerde fuer ihren eigenen Key
+-- also senken, aber nie ueber die des Branches heben (500-autoupdater hat die
+-- Section des Branches zu diesem Zeitpunkt schon geschrieben).
 if good_signatures and domain_nodeplacer().good_signatures ~= nil then
 	local branch = uci:get('autoupdater', 'settings', 'branch')
 	local branch_gs = branch and tonumber(uci:get('autoupdater', branch, 'good_signatures'))
@@ -77,7 +79,8 @@ else
 	uci:delete('nodeplacer', 'settings', 'pubkey')
 end
 
--- 'disable' belongs to the node owner: only initialise it when unset
+-- 'disable' gehoert den Knotenbetreibenden: nur initialisieren, wenn nicht
+-- gesetzt
 if uci:get('nodeplacer', 'settings', 'disable') == nil then
 	local disable = site.nodeplacer.disable(0)
 	if disable == true or disable == 1 then
@@ -90,9 +93,9 @@ end
 
 uci:save('nodeplacer')
 
--- one check per hour at a random minute (same idea as the autoupdater
--- fallback runs); the actual switch time is controlled by publishing the
--- manifest, not by the node
+-- ein Check pro Stunde zu einer zufaelligen Minute (dieselbe Idee wie die
+-- Fallback-Laeufe des Autoupdaters); den tatsaechlichen Wechselzeitpunkt
+-- steuert das Veroeffentlichen des Manifests, nicht der Knoten
 local urandom = io.open('/dev/urandom', 'r')
 local seed1, seed2 = urandom:read(2):byte(1, 2)
 math.randomseed(seed1 * 0x100 + seed2)

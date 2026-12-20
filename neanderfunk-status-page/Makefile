@@ -10,20 +10,21 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Translations and helpers for the Neanderfunk additions to the status page
+  TITLE:=Uebersetzungen und Helfer fuer die Neanderfunk-Ergaenzungen der Statusseite
   DEPENDS:=+gluon-status-page +gluon-neighbour-info
 endef
 
 define Package/$(PKG_NAME)/description
-  Translation catalog for the lines the Neanderfunk status-page patches add
-  (gluon-patches-packages, status-page/): temperature, offline SSID and its
-  counters, extra hardware details. The patched template reads them with
-  i18n('neanderfunk-status-page'), so Gluon's own gluon-status-page catalog
-  stays untouched. Without this package the lines fall back to English.
+  Uebersetzungskatalog fuer die Zeilen, die die Statusseiten-Patches von
+  Neanderfunk hinzufuegen (gluon-patches-packages, status-page/):
+  Temperatur, Offline-SSID und ihre Zaehler, zusaetzliche Hardware-Details.
+  Das gepatchte Template liest sie mit i18n('neanderfunk-status-page'),
+  Gluons eigener Katalog gluon-status-page bleibt also unberuehrt. Ohne
+  dieses Paket fallen die Zeilen auf Englisch zurueck.
 
-  Also ships cgi-bin/dyn/gateway-name: the hostname of a batman gateway,
-  asked from the gateway itself via respondd (patch
-  statuspage-gateway-name). Without it the page shows the MAC as before.
+  Liefert ausserdem cgi-bin/dyn/gateway-name: den Hostnamen eines
+  batman-Gateways, beim Gateway selbst ueber respondd erfragt (Patch
+  statuspage-gateway-name). Ohne das zeigt die Seite wie bisher die MAC.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

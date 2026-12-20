@@ -1,5 +1,5 @@
 #!/bin/sh
-# check_disabled() - see common.sh (uci key hotfix.no_wifi_clients.disabled)
+# check_disabled(): siehe common.sh (uci-Key hotfix.no_wifi_clients.disabled)
 . /lib/gluon/neanderfunk-hotfix/common.sh
 
 # autoupdater_busy() statt der alten /tmp/autoupdate.lock: die Datei legt
@@ -8,14 +8,15 @@
 # Guard, der nichts tut, soll hier nicht stehenbleiben.
 autoupdater_busy && exit 0
 check_disabled no_wifi_clients && exit 0
-# nothing at all within the first hotfix.settings.check_uptime_min minutes
+# in den ersten hotfix.settings.check_uptime_min Minuten gar nichts
 checks_ok || exit 0
 
 cliifs=$(/usr/sbin/brctl show | sed -n -e '/^br-client[[:space:]]/,/^\S/ { /^\(br-client[[:space:]]\|\t\)/s/^.*\t//p }' | grep -v "bat0\|eth\|local-port" | tr '\n' ' ')
 
-# Is any AP serving at all? Every client_radioN and owe_radioN (Gluon's OWE
-# BSS, which ap-timer and ssid-changer switch along), not a fixed radio0-2,
-# and "disabled" in every spelling netifd accepts (nf_true, common.sh).
+# Bedient ueberhaupt ein AP? Jedes client_radioN und owe_radioN (Gluons
+# OWE-BSS, die ap-timer und ssid-changer mitschalten), nicht fest
+# radio0-2, und "disabled" in jeder Schreibweise, die netifd akzeptiert
+# (nf_true, common.sh).
 APoff=1
 for s in $(uci -q show wireless | sed -nE 's/^wireless\.((client|owe)_radio[0-9]+)=wifi-iface$/\1/p'); do
   r=$(uci -q get wireless.$s.device)
@@ -27,20 +28,23 @@ done
 [ "$APoff" -eq "1" ] && exit 0
 C_MACS=""
 for if in $cliifs; do
-  # NB: ${C_MACS}, not ${C_MACs} - with the typo this overwrote instead of
-  # appending, so only the last interface counted. A node with clients on
-  # 2.4GHz but none on 5GHz then looked client-less and got its wifi
-  # restarted (kicking the clients it did have) after 4 rounds.
+  # Achtung: ${C_MACS}, nicht ${C_MACs}. Mit dem Tippfehler wurde
+  # ueberschrieben statt angehaengt, also zaehlte nur das letzte Interface.
+  # Ein Knoten mit Clients auf 2.4 GHz, aber keinen auf 5 GHz sah dann
+  # clientlos aus und bekam nach 4 Runden sein WLAN neu gestartet (und
+  # warf die Clients raus, die er hatte).
   C_MACS=${C_MACS}$(iw dev $if station dump | grep ^Station | cut -d ' ' -f 2)
  done
 
 if [ -z "$C_MACS" ] ; then
-  # only escalate on a node that has seen clients at least once since boot
+  # nur eskalieren auf einem Knoten, der seit dem Boot mindestens einmal
+  # Clients gesehen hat
   if [ -f /tmp/hotfix.wificlients-seen ] && [ "$(strike /tmp/hotfix.wificlients-gone)" -ge 4 ] ; then
     autoupdater_busy && exit 0
     if ! uptime_ok ; then
-      # report it, but do not touch wifi yet - the strikes stay, so the restart
-      # happens on the first run past hotfix.settings.reboot_uptime_min
+      # melden, aber das WLAN noch nicht anfassen: Die Strikes bleiben, der
+      # Neustart kommt also im ersten Lauf nach
+      # hotfix.settings.reboot_uptime_min
       no_action_yet "[no_wifi_clients] wireless stations disappeared for long"
       exit 0
     fi

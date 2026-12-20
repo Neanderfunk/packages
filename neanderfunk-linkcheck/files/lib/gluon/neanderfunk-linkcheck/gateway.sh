@@ -1,17 +1,19 @@
 #!/bin/sh
-# Is this node still reaching the rest of the network?
+# Erreicht dieser Knoten noch den Rest des Netzes?
 #
-# Two independent checks, both only armed once the node has seen the thing
-# working at least once since boot - a node that never had a gateway must not
-# reboot over it. The gateway checks escalate over four runs (*/8, so roughly
-# half an hour), the anycast ping over three runs of 20 pings each, before
-# rebooting, and none reboots within the first
-# linkcheck.settings.reboot_uptime_min minutes of uptime.
+# Zwei unabhaengige Checks, beide erst scharf, wenn der Knoten das Ding seit
+# dem Boot mindestens einmal funktionieren gesehen hat: Ein Knoten, der nie
+# ein Gateway hatte, darf deswegen nicht rebooten. Die Gateway-Checks
+# eskalieren ueber vier Laeufe (*/8, also etwa eine halbe Stunde), der
+# Anycast-Ping ueber drei Laeufe zu je 20 Pings, bevor sie rebooten, und
+# keiner rebootet in den ersten linkcheck.settings.reboot_uptime_min
+# Minuten Uptime.
 #
-# This lived in neanderfunk-hotfix as rebootIfNoGw.sh. It is a "does the
-# network still work" question, not a "is this node healthy" one, so it belongs
-# here with the other link checks. It brings its own helpers rather than reusing
-# anything from hotfix: the two packages stay independent of each other.
+# Das lag frueher in neanderfunk-hotfix als rebootIfNoGw.sh. Es ist eine
+# Frage "funktioniert das Netz noch", keine "ist dieser Knoten gesund", und
+# gehoert deshalb hierher zu den anderen Link-Checks. Es bringt seine eigenen
+# Hilfsfunktionen mit, statt etwas aus hotfix zu nutzen: Die beiden Pakete
+# bleiben voneinander unabhaengig.
 
 . /lib/gluon/neanderfunk-linkcheck/common.sh
 
@@ -32,13 +34,13 @@ if command -v flock >/dev/null 2>&1 ; then
 	fi
 fi
 
-# Nothing at all within the first linkcheck.settings.check_uptime_min minutes:
-# right after a boot the anycast address is regularly not reachable yet, and
-# saying so would only cause needless alarm.
+# In den ersten linkcheck.settings.check_uptime_min Minuten gar nichts:
+# Direkt nach einem Boot ist die Anycast-Adresse regelmaessig noch nicht
+# erreichbar, und das zu melden erzeugte nur unnoetigen Alarm.
 checks_ok || exit 0
 
 reboot_if_old() {
-	# $1: check name for the log, $2: reason
+	# $1: Check-Name fuer das Log, $2: Grund
 	if ! uptime_ok ; then
 		no_action_yet "[$1] $2"
 		return 0
@@ -46,17 +48,17 @@ reboot_if_old() {
 	logger -s -t "neanderfunk-linkcheck" -p 5 "[$1] $2, rebooting"
 	nf_reboot_log "[$1] $2"
 	nf_reboot_hard
-	# nf_reboot_hard does not necessarily return, and if it does there is no
-	# point running the remaining checks - they would only log a second reboot
-	# reason for the same event.
+	# nf_reboot_hard kehrt nicht unbedingt zurueck, und wenn doch, hat es
+	# keinen Sinn, die restlichen Checks laufen zu lassen: Sie loggten nur
+	# einen zweiten Reboot-Grund fuer dasselbe Ereignis.
 	exit
 }
 
-# --- batman gateway ---------------------------------------------------------
-# `batctl gwl -H` lists the gateways without the header lines, so empty output
-# means none is in range. This used to grep batctl's output for "No gateways in
-# range", a message current batctl does not contain at all, so the check never
-# fired.
+# --- batman-Gateway ---------------------------------------------------------
+# `batctl gwl -H` listet die Gateways ohne Kopfzeilen, leere Ausgabe heisst
+# also: keins in Reichweite. Frueher wurde die Ausgabe von batctl nach "No
+# gateways in range" gegrept, eine Meldung, die das aktuelle batctl gar
+# nicht enthaelt, also feuerte der Check nie.
 if ! check_disabled no_gateway && [ -z "$(batctl gwl -H 2>/dev/null)" ] ; then
 	if [ -f /tmp/linkcheck.gw-seen ] && [ "$(strike /tmp/linkcheck.gw-gone)" -ge 4 ] ; then
 		reboot_if_old no_gateway "no batman gateway for 4 checks"

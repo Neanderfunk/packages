@@ -1,75 +1,86 @@
 #!/bin/sh
-# Reboot a node whose ethernet TX hangs after a transmit timeout and does not
-# come back (mtk_soc_eth on MT7981/MT7986, openwrt/openwrt#17505).
+# Einen Knoten rebooten, dessen Ethernet-TX nach einem Transmit-Timeout
+# haengt und nicht wiederkommt (mtk_soc_eth auf MT7981/MT7986,
+# openwrt/openwrt#17505).
 #
-# What the kernel does (5.15 with the backports 729-19..21):
-#   * dev_watchdog() finds a TX queue stopped for longer than watchdog_timeo
-#     (5 s for mtk_soc_eth), counts /sys/class/net/<dev>/queues/tx-N/tx_timeout
-#     up and calls the driver. It keeps doing that every 5 s for as long as the
-#     queue stays stuck; the "NETDEV WATCHDOG ... transmit queue N timed out"
-#     WARN only appears once per boot.
-#   * mtk_tx_timeout() only schedules a reset when mtk_hw_reset_check() finds
-#     error bits in the frame engine's interrupt status. Otherwise it returns
-#     silently and the queue may simply stay stuck.
-#   * A reset that fails logs "warm reset failed"; after that both GMACs are
-#     dead until a reboot, reportedly on some boards not even that.
+# Was der Kernel tut (5.15 mit den Backports 729-19..21):
+#   * dev_watchdog() findet eine TX-Queue, die laenger als watchdog_timeo
+#     steht (5 s bei mtk_soc_eth), zaehlt
+#     /sys/class/net/<dev>/queues/tx-N/tx_timeout hoch und ruft den Treiber.
+#     Das wiederholt er alle 5 s, solange die Queue haengt; die WARN-Meldung
+#     "NETDEV WATCHDOG ... transmit queue N timed out" kommt nur einmal pro
+#     Boot.
+#   * mtk_tx_timeout() plant nur dann einen Reset, wenn mtk_hw_reset_check()
+#     Fehlerbits im Interrupt-Status der Frame Engine findet. Sonst kehrt es
+#     stumm zurueck, und die Queue kann einfach haengen bleiben.
+#   * Ein gescheiterter Reset loggt "warm reset failed"; danach sind beide
+#     GMACs bis zum Reboot tot, auf manchen Boards angeblich nicht einmal
+#     dann wieder da.
 #
-# So the trigger is: the tx_timeout counters of a netdev keep rising - the
-# kernel re-fires every 5 s while a queue stays stuck - and its tx_packets does
-# not move, for hotfix.eth_tx_stall.strikes runs in a row (default 3, one run a
-# minute). "warm reset failed" in the dmesg makes a run count double and also
-# counts without new timeouts (a dead GMAC need not have carrier any more); it
-# speeds a reboot up, it never triggers one on its own.
+# Der Trigger ist also: Die tx_timeout-Zaehler eines Netdev steigen weiter
+# (der Kernel feuert alle 5 s erneut, solange eine Queue haengt), und
+# tx_packets bewegt sich nicht, fuer hotfix.eth_tx_stall.strikes Laeufe in
+# Folge (Default 3, ein Lauf pro Minute). "warm reset failed" im dmesg laesst
+# einen Lauf doppelt zaehlen und zaehlt auch ohne neue Timeouts (ein toter
+# GMAC muss keinen Carrier mehr haben); das beschleunigt einen Reboot, loest
+# aber nie allein einen aus.
 #
-# The episode ends without action when
-#   * TX moves again and no new timeouts came: the warm reset worked;
-#   * no new timeouts came although TX stands: the reset worked and the port is
-#     just quiet, or the carrier went away (the kernel watchdog only fires with
-#     carrier, so a pulled cable never starts an episode either).
-# Timeouts while TX keeps moving (one queue stuck while others send) are logged
-# once per episode and never acted on.
+# Die Episode endet ohne Aktion, wenn
+#   * TX sich wieder bewegt und keine neuen Timeouts kamen: Der Warm Reset
+#     hat geklappt;
+#   * keine neuen Timeouts kamen, obwohl TX steht: Der Reset hat geklappt
+#     und der Port ist nur still, oder der Carrier ist weg (der
+#     Kernel-Watchdog feuert nur mit Carrier, ein gezogenes Kabel startet
+#     also auch nie eine Episode).
+# Timeouts, waehrend TX sich weiter bewegt (eine Queue haengt, andere
+# senden), werden einmal pro Episode geloggt und nie behandelt.
 #
-# Before a reboot comes a port reset: "ethtool -r <dev>" restarts autoneg, as
-# if the cable had been pulled and put back (adorfer, 14.09.2026). On the Cudy
-# TR3000 with its RTL8221B only that ever helped; a reboot with the cable in
-# often did not. So when the strikes are reached:
-#   1. ethtool -r (if ethtool is there and hotfix.eth_tx_stall.soft_reset is not
-#      0) - also in dry run, it is harmless and tells us something. Logged to the
-#      syslog only, not to the reboot log on flash. If TX comes back: "recovered
-#      after ethtool -r", done. If ethtool fails (fixed link, driver without
-#      nway_reset), straight on to 2.
-#   2. the strikes are reached again within the hour: reboot, or in dry run
-#      "would reboot". One ethtool -r per port counts for 60 minutes, so a port
-#      that goes quiet after the reset cannot keep the check from escalating.
-# Without ethtool it is 2. straight away, as before; no "ip link down/up" as a
-# substitute, it would cut across netifd and br-wan.
+# Vor einem Reboot kommt ein Port-Reset: "ethtool -r <dev>" startet
+# Autoneg neu, als waere das Kabel gezogen und wieder gesteckt worden
+# (adorfer, 14.09.2026). Am Cudy TR3000 mit seinem RTL8221B half nur das;
+# ein Reboot mit gestecktem Kabel oft nicht. Wenn die Strikes erreicht sind:
+#   1. ethtool -r (wenn ethtool da ist und hotfix.eth_tx_stall.soft_reset
+#      nicht 0 ist), auch im Dry Run, es ist harmlos und sagt uns etwas.
+#      Nur ins Syslog geloggt, nicht ins Reboot-Log im Flash. Kommt TX
+#      zurueck: "recovered after ethtool -r", fertig. Scheitert ethtool
+#      (Fixed Link, Treiber ohne nway_reset), direkt weiter zu 2.
+#   2. die Strikes werden binnen einer Stunde wieder erreicht: Reboot, im
+#      Dry Run "would reboot". Ein ethtool -r pro Port gilt 60 Minuten,
+#      ein Port, der nach dem Reset still wird, kann das Eskalieren des
+#      Checks also nicht verhindern.
+# Ohne ethtool gleich 2., wie bisher; kein "ip link down/up" als Ersatz,
+# das kaeme netifd und br-wan in die Quere.
 #
-# Second, narrow trigger, only for ports with an RTL8221B PHY that are in br-wan
-# (Cudy TR3000, WR3000H, M3000): carrier up but rx_packets does not move for
-# hotfix.eth_tx_stall.rx_strikes runs (default 5, i.e. 5 minutes). That is the
-# "booted with the cable already in, SerDes mode wrong" case, which need not
-# produce a single tx timeout. An uplink receives something every few seconds
-# (ARP, RA, VPN keepalives), five minutes of nothing with link up is not idle.
-# Reaction: only ethtool -r, never a reboot, at most once per hour per port -
-# the same budget as step 1 above, so the two triggers never reset a port twice.
+# Zweiter, enger Trigger, nur fuer Ports mit RTL8221B-PHY in br-wan (Cudy
+# TR3000, WR3000H, M3000): Carrier steht, aber rx_packets bewegt sich nicht
+# fuer hotfix.eth_tx_stall.rx_strikes Laeufe (Default 5, also 5 Minuten). Das
+# ist der Fall "mit schon gestecktem Kabel gebootet, SerDes-Modus falsch",
+# der keinen einzigen TX-Timeout erzeugen muss. Ein Uplink empfaengt alle
+# paar Sekunden etwas (ARP, RA, VPN-Keepalives), fuenf Minuten nichts bei
+# stehendem Link ist kein Leerlauf.
+# Reaktion: nur ethtool -r, nie ein Reboot, hoechstens einmal pro Stunde und
+# Port, dasselbe Budget wie Schritt 1 oben, die beiden Trigger setzen einen
+# Port also nie zweimal zurueck.
 #
-# Only logs by default (dry run): the reaction is unproven in the field. To
-# let it reboot:
+# Im Default nur loggen (Dry Run): Die Reaktion ist im Feld unerprobt.
+# Damit er rebooten darf:
 #     uci set hotfix.eth_tx_stall.dry_run='0' ; uci commit hotfix
-# or community-wide in the site.conf: hotfix = { eth_tx_stall_dry_run = 0 }.
+# oder fuer die ganze Community in der site.conf:
+# hotfix = { eth_tx_stall_dry_run = 0 }.
 #
-# Only the netdevs the driver itself registers (the GMACs, eth0/eth1), not the
-# DSA ports behind them: /sys/bus/*/drivers/<driver>/*/net/*. mtk_soc_eth is
-# the name on filogic, MT7621, MT7622 and (OpenWrt's own ramips driver) mt76x8
-# and mt7620 - about a quarter of the fleet. More drivers:
+# Nur die Netdevs, die der Treiber selbst registriert (die GMACs,
+# eth0/eth1), nicht die DSA-Ports dahinter: /sys/bus/*/drivers/<driver>/*/net/*.
+# mtk_soc_eth heisst er auf filogic, MT7621, MT7622 und (OpenWrts eigener
+# ramips-Treiber) mt76x8 und mt7620, etwa ein Viertel der Flotte. Weitere
+# Treiber:
 #     uci add_list hotfix.eth_tx_stall.driver='<name>' ; uci commit hotfix
 #
-# Testing without a reboot (see the README):
-#     HOTFIX_DRYRUN=1 / =0                      dry run on / off for one run
-#     HOTFIX_SYSFS=/tmp/fake                    sysfs root to read from
-#     HOTFIX_DMESG=/tmp/fake.dmesg              file instead of dmesg
-#     HOTFIX_STATE=/tmp/x                       state prefix instead of /tmp/hotfix.eth_tx_stall
-#     HOTFIX_ETHTOOL='echo ethtool'             command instead of ethtool
+# Testen ohne Reboot (siehe README):
+#     HOTFIX_DRYRUN=1 / =0                      Dry Run an / aus fuer einen Lauf
+#     HOTFIX_SYSFS=/tmp/fake                    sysfs-Wurzel zum Lesen
+#     HOTFIX_DMESG=/tmp/fake.dmesg              Datei statt dmesg
+#     HOTFIX_STATE=/tmp/x                       State-Praefix statt /tmp/hotfix.eth_tx_stall
+#     HOTFIX_ETHTOOL='echo ethtool'             Befehl statt ethtool
 
 CHECK='eth_tx_stall'
 SYSFS="${HOTFIX_SYSFS:-/sys}"
@@ -242,7 +253,7 @@ for dev in $devs ; do
 	pkts=''
 	read -r pkts < "$d/statistics/tx_packets" 2>/dev/null
 	[ -n "$pkts" ] || continue
-	# carrier is unreadable (EINVAL) while the interface is down
+	# carrier ist nicht lesbar (EINVAL), solange das Interface down ist
 	carrier=0
 	read -r carrier < "$d/carrier" 2>/dev/null
 
@@ -263,7 +274,8 @@ for dev in $devs ; do
 	[ "$sum" -gt "$psum" ] && rose=1
 	[ -n "$ppkts" ] && [ "$pkts" -gt "$ppkts" ] && moved=1
 
-	# armed = this episode's timeouts have been logged; holds the count before
+	# armed = die Timeouts dieser Episode sind geloggt; haelt den Zaehlerstand
+	# von vorher
 	if [ -n "$rose" ] && [ ! -e "$st.armed" ] ; then
 		echo "$psum" > "$st.armed"
 		if [ -n "$moved" ] ; then
@@ -277,9 +289,9 @@ for dev in $devs ; do
 	read -r first < "$st.armed"
 
 	if [ -n "$moved" ] ; then
-		# TX moves. Without new timeouts that is the warm reset having worked;
-		# with new ones it is a single queue stuck while others still send, not
-		# what this check is about - stay armed, but start counting over.
+		# TX bewegt sich. Ohne neue Timeouts hat der Warm Reset geklappt; mit
+		# neuen haengt eine einzelne Queue, waehrend andere noch senden, das ist
+		# nicht der Fall dieses Checks: armed bleiben, aber neu zaehlen.
 		if [ -z "$rose" ] ; then
 			if [ -e "$st.soft" ] ; then
 				log "$dev: tx moves again after tx timeout (count $first -> $sum), recovered after ethtool -r"
@@ -295,8 +307,9 @@ for dev in $devs ; do
 
 	read_dmesg
 	if [ -z "$rose" ] && [ -z "$DMESG_FAILED" ] ; then
-		# TX stands, but the kernel counted no new timeout: the reset worked and
-		# the port is just quiet, or the carrier went away. Neither is the hang.
+		# TX steht, aber der Kernel zaehlte keinen neuen Timeout: Der Reset hat
+		# geklappt und der Port ist nur still, oder der Carrier ist weg. Beides
+		# ist nicht der Haenger.
 		log "$dev: no further tx timeouts (count $first -> $sum, carrier $carrier), tx idle or cable out, episode closed, no action"
 		rm -f "$st.armed"
 		unstrike "$st.s"

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2016, Matthias Schiffer <mschiffer@universe-factory.net> */
 /* SPDX-FileCopyrightText: 2026 Neanderfunk / Eulenfunk */
 /* SPDX-License-Identifier: BSD-2-Clause */
-/* Derived from gluon-autoupdater/src/respondd.c */
+/* Abgeleitet von gluon-autoupdater/src/respondd.c */
 
 #include <respondd.h>
 
@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-/* uci boolean like OpenWrt's shell get_bool: 1/true/yes/on/enabled */
+/* uci-Boolean wie get_bool in OpenWrts Shell: 1/true/yes/on/enabled */
 static bool uci_true(const char *v)
 {
 	return v && (!strcmp(v, "1") || !strcmp(v, "true") || !strcmp(v, "yes") ||

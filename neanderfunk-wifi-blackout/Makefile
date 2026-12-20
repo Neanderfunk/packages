@@ -11,21 +11,22 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=neanderfunk
   CATEGORY:=Workarounds
-  TITLE:=Wifi blackout workaround (Eulenfunk, FreifunkHochstift)
+  TITLE:=Workaround fuer WLAN-Blackouts (Eulenfunk, FreifunkHochstift)
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
   CONFLICTS:=neanderfunk-ath9kblackout eulenfunk-ath9kblackout gluon-ath9kblackout
   MAINTAINER:=Freifunk im Neanderland <projekt@neanderfunk.de>
 endef
 
 define Package/$(PKG_NAME)/description
-	Detects a wifi blackout - the radios are up, but not a single station is
-	associated anywhere on the node, neither client nor mesh peer, and none
-	has been for hours - and restarts the wifi, rebooting if that does not
-	help. Unlike the other checks in this feed it deliberately has no
-	"arm once the healthy state was seen" rule, which is what makes it the
-	only one that catches a radio broken from the moment it came up. Not
-	restricted to any chipset. Can be switched off per node
-	(uci set wifi_blackout.settings.disabled=1). See README.md.
+	Erkennt einen WLAN-Blackout (die Radios sind an, aber nirgends auf dem
+	Knoten ist eine einzige Station assoziiert, weder Client noch
+	Mesh-Peer, und das seit Stunden) und startet das WLAN neu, und rebootet,
+	wenn das nicht hilft. Anders als die anderen Checks in diesem Feed hat
+	er absichtlich keine Regel "erst scharf, wenn der gesunde Zustand gesehen
+	wurde"; deshalb ist er der einzige, der ein Radio erwischt, das von
+	Anfang an kaputt ist. Auf keinen Chipsatz beschraenkt. Pro Knoten
+	abschaltbar (uci set wifi_blackout.settings.disabled=1). Siehe
+	README.md.
 endef
 
 define Build/Prepare

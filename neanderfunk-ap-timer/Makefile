@@ -10,12 +10,12 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Timer for the client wifi, with its config-mode page
+  TITLE:=Timer fuer das Client-WLAN, mit Seite im Config-Mode
   DEPENDS:=+gluon-core +gluon-web-admin +micrond
-  # Fork of ff-ap-timer and ff-web-ap-timer (community-packages 91e5fa8), merged
-  # into one package. Same paths (/etc/config/ap-timer, micron.d, the worker,
-  # both config-mode files) and the same uci config - either original together
-  # with this one would run the timer twice.
+  # Fork von ff-ap-timer und ff-web-ap-timer (community-packages 91e5fa8),
+  # zu einem Paket zusammengelegt. Gleiche Pfade (/etc/config/ap-timer,
+  # micron.d, der Worker, beide Config-Mode-Dateien) und dieselbe uci-Config:
+  # Ein Original zusammen mit diesem Paket liesse den Timer doppelt laufen.
   CONFLICTS:=ff-ap-timer ff-web-ap-timer
 endef
 
@@ -24,9 +24,9 @@ define Package/$(PKG_NAME)/conffiles
 endef
 
 define Package/$(PKG_NAME)/description
-  Turns the client wifi on and off on a set schedule (daily, weekly, monthly),
-  with a config-mode page for the daily schedule. Mesh and private wifi are
-  not touched.
+  Schaltet das Client-WLAN nach festem Zeitplan ein und aus (taeglich,
+  woechentlich, monatlich), mit einer Config-Mode-Seite fuer den taeglichen
+  Plan. Mesh und privates WLAN bleiben unberuehrt.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

@@ -10,7 +10,7 @@
 bool parsehex(void *output, const char *input, size_t len) {
 	unsigned char *buffer = output;
 
-	// number of digits must be 2 * len
+	// Anzahl der Ziffern muss 2 * len sein
 	if ((strspn(input, "0123456789abcdefABCDEF") != 2*len) || input[2*len])
 		return false;
 

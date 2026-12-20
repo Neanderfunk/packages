@@ -1,41 +1,44 @@
 #!/usr/bin/lua
--- Wifi blackout: the radios are up, but not a single station is associated
--- anywhere on this node - no client, no mesh peer - and none has been for
--- hours. From the driver's side everything looks fine, so nothing recovers by
--- itself. Restart the wifi, and if that does not help, reboot.
+-- WLAN-Blackout: Die Radios sind an, aber nirgends auf diesem Knoten ist
+-- eine einzige Station assoziiert, kein Client, kein Mesh-Peer, und das seit
+-- Stunden. Von der Treiberseite sieht alles gut aus, also erholt sich nichts
+-- von selbst. Das WLAN neu starten und, wenn das nicht hilft, rebooten.
 --
--- WHY THIS EXISTS NEXT TO THE OTHER CHECKS
+-- WARUM ES DAS NEBEN DEN ANDEREN CHECKS GIBT
 --
--- Every other check in this feed arms only once it has seen the healthy state
--- at least once since boot: no_wifi_clients after the first client,
--- mesh_neighbours and bsses after two neighbours or networks. That "no island"
--- rule is deliberate and keeps a legitimately lonely node from escalating - but
--- it makes all of them blind to a radio that is broken from the moment it comes
--- up, because the healthy state never happens and they never arm.
+-- Jeder andere Check in diesem Feed wird erst scharf, wenn er den gesunden
+-- Zustand seit dem Boot mindestens einmal gesehen hat: no_wifi_clients nach
+-- dem ersten Client, mesh_neighbours und bsses nach zwei Nachbarn bzw.
+-- Netzen. Diese "keine Insel"-Regel ist Absicht und haelt einen zu Recht
+-- einsamen Knoten vom Eskalieren ab, macht sie aber alle blind fuer ein
+-- Radio, das ab dem Hochkommen kaputt ist: Der gesunde Zustand tritt nie
+-- ein, sie werden nie scharf.
 --
--- That case is real: adorfer reports nodes that had no clients at all since
--- booting, inexplicably, where only a reboot helped. One of them was an Aruba
--- AP-303 (ipq40xx), so this is not an ath9k matter and the check is not gated
--- on any driver - the previous version was called ath9kblackout and restricted
--- itself to ath9k, which would have missed exactly that node.
+-- Diesen Fall gibt es wirklich: adorfer berichtet von Knoten, die seit dem
+-- Boot unerklaerlich gar keine Clients hatten und wo nur ein Reboot half.
+-- Einer davon war ein Aruba AP-303 (ipq40xx), das ist also keine
+-- ath9k-Sache, und der Check haengt an keinem Treiber. Die vorige Fassung
+-- hiess ath9kblackout und beschraenkte sich auf ath9k, sie haette genau diesen
+-- Knoten verpasst.
 --
--- Deliberately NO arming rule here, therefore. The price is that a node which
--- genuinely has no users and no neighbours is restarted every few hours; the
--- long blackoutwait from the site.conf is what keeps that tolerable.
+-- Deshalb absichtlich KEINE Scharf-Regel hier. Der Preis: Ein Knoten, der
+-- wirklich keine Nutzer und keine Nachbarn hat, wird alle paar Stunden neu
+-- gestartet; das lange blackoutwait aus der site.conf macht das ertraeglich.
 --
--- The node is judged as a whole, not per radio: any interface with a station
--- makes the node healthy. Per radio, a 5 GHz radio without clients - entirely
--- normal, plenty of clients are 2.4 GHz only - would be a permanent false
--- positive.
+-- Beurteilt wird der Knoten als Ganzes, nicht pro Radio: Ein Interface mit
+-- einer Station macht den Knoten gesund. Pro Radio waere ein 5-GHz-Radio ohne
+-- Clients (voellig normal, viele Clients koennen nur 2.4 GHz) ein dauerhaftes
+-- False Positive.
 --
--- Forked from FreifunkHochstift's ffho-ath9k-blackout-workaround, see README.
+-- Fork von ffho-ath9k-blackout-workaround des FreifunkHochstift, siehe
+-- README.
 
 local site = require 'gluon.site'
 local util = require 'gluon.util'
 local uci = require('simple-uci').cursor()
 
--- uci booleans like OpenWrt's shell get_bool / netifd: 1/true/yes/on/enabled.
--- simple-uci's get_bool knows only "1".
+-- uci-Booleans wie get_bool in OpenWrts Shell / netifd:
+-- 1/true/yes/on/enabled. get_bool von simple-uci kennt nur "1".
 local function uci_true(...)
 	local v = uci:get(...)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'
@@ -73,8 +76,9 @@ local function time2file(file)
 	writefile(file, string.format('%i', uptime()))
 end
 
--- One marker file per strike, as in the shell checks: a single counter file is
--- truncated on every write, and being killed in that window resets the count.
+-- Eine Marker-Datei pro Strike, wie in den Shell-Checks: Eine einzelne
+-- Zaehler-Datei wird bei jedem Schreiben gekuerzt, und ein Kill in diesem
+-- Fenster setzt den Zaehler zurueck.
 local function strike(prefix)
 	local n = 1
 	while util.readfile(prefix .. '.' .. n) do
@@ -104,22 +108,24 @@ local function unstrike(prefix)
 	end
 end
 
--- NB the extra parentheses. simple-uci's get() returns TWO values when the key
--- is missing (nil plus an error string) and one when it is set, and an
--- unparenthesised call expands to all of them - so tonumber() got the error
--- string as its base argument and raised "bad argument #2 to 'tonumber'".
--- It therefore worked whenever a value was configured and crashed in exactly
--- the default case. Caught by a dry run on a real node; the test harness stubs
--- simple-uci with a single-return function and could never reproduce it.
+-- Achtung, die zusaetzlichen Klammern. get() von simple-uci liefert ZWEI
+-- Werte, wenn der Key fehlt (nil plus eine Fehlermeldung), und einen, wenn er
+-- gesetzt ist, und ein Aufruf ohne Klammern expandiert zu allen. tonumber()
+-- bekam also die Fehlermeldung als Basis-Argument und warf "bad argument #2
+-- to 'tonumber'". Es lief also, solange ein Wert eingestellt war, und
+-- stuerzte genau im Default-Fall ab. Bei einem Dry Run an einem echten Knoten
+-- aufgefallen; der Test-Harness ersetzt simple-uci durch eine Funktion mit
+-- einem Rueckgabewert und konnte es nie nachstellen.
 local function setting(name, default)
 	local v = tonumber((uci:get('wifi_blackout', 'settings', name)))
 	return v or default
 end
 
--- site.conf: wifi_blackout is the current spelling, ath9kblackout the one this
--- package used to have. Both are accepted so a site.conf does not have to be
--- changed in the same step as the firmware. gluon.site yields nil for a missing
--- key rather than raising, verified on a node, so this needs no guarding.
+-- site.conf: wifi_blackout ist die aktuelle Schreibweise, ath9kblackout die,
+-- die dieses Paket frueher hatte. Beide werden akzeptiert, damit eine
+-- site.conf nicht im selben Schritt wie die Firmware geaendert werden muss.
+-- gluon.site liefert fuer einen fehlenden Key nil, statt einen Fehler zu
+-- werfen (an einem Knoten geprueft), das braucht also keinen Guard.
 local function site_setting(name, default)
 	local v = site.wifi_blackout[name]()
 	if v == nil then
@@ -128,21 +134,23 @@ local function site_setting(name, default)
 	return tonumber(v) or default
 end
 
--- Is this interface actually serving, so that a lack of stations on it means
--- something? Three conditions, and the uci flags alone are not enough:
+-- Bedient dieses Interface wirklich, sodass fehlende Stationen darauf etwas
+-- bedeuten? Drei Bedingungen, und die uci-Flags allein reichen nicht:
 --
---   * uci must not have the interface or its radio disabled. Gluon has separate
---     switches for client and mesh per radio, and a node with both off would
---     never see an association - restarting its wifi every few hours forever.
---   * the netdev must exist and be operationally up. Measured on a COVR-X1860:
---     mesh_radio1 has disabled='0' and its netdev exists, but operstate is
---     "down" because radio1 is on channel "auto" and a mesh interface needs a
---     fixed channel. uci calls it enabled; it never comes up.
+--   * uci darf das Interface oder sein Radio nicht abgeschaltet haben. Gluon
+--     hat pro Radio getrennte Schalter fuer Client und Mesh, und ein Knoten
+--     mit beiden aus saehe nie eine Assoziierung und bekaeme sein WLAN fuer
+--     immer alle paar Stunden neu gestartet.
+--   * das Netdev muss existieren und operationally up sein. An einem
+--     COVR-X1860 gemessen: mesh_radio1 hat disabled='0' und sein Netdev
+--     existiert, aber operstate ist "down", weil radio1 auf Kanal "auto" steht
+--     und ein Mesh-Interface einen festen Kanal braucht. uci nennt es
+--     eingeschaltet; es kommt nie hoch.
 --
--- A blackout is by definition a radio that is UP and deaf, so requiring
--- operstate up does not hide the case this check is for. A radio whose netdev
--- is down or gone is a different fault and belongs to bsses / mesh_neighbours /
--- the hostapd checks.
+-- Ein Blackout ist per Definition ein Radio, das UP und taub ist; operstate
+-- up zu verlangen, verdeckt also nicht den Fall, fuer den dieser Check da ist.
+-- Ein Radio, dessen Netdev down oder weg ist, ist ein anderer Fehler und
+-- gehoert zu bsses / mesh_neighbours / den hostapd-Checks.
 local function is_candidate(iface)
 	local radio = uci:get('wireless', iface, 'device')
 	if not radio then
@@ -163,9 +171,9 @@ local function is_candidate(iface)
 	return oper:match('^%s*(%S+)') == 'up'
 end
 
--- true when a station is associated on this interface. A radio that cannot be
--- queried at all certainly has none, so that counts as "no station" rather
--- than as "not applicable".
+-- wahr, wenn auf diesem Interface eine Station assoziiert ist. Ein Radio,
+-- das sich gar nicht abfragen laesst, hat sicher keine, das zaehlt also als
+-- "keine Station" statt als "trifft nicht zu".
 local function has_station(iface)
 	local radio = uci:get('wireless', iface, 'device')
 	local ifname = uci:get('wireless', iface, 'ifname')
@@ -180,8 +188,8 @@ local function has_station(iface)
 	return next(assoclist) ~= nil
 end
 
--- how many interfaces the node is supposed to serve on, and whether any of
--- them has a station
+-- auf wie vielen Interfaces der Knoten bedienen soll und ob eins davon eine
+-- Station hat
 local function check_wifi()
 	local candidates = 0
 	local ok = false
@@ -214,9 +222,9 @@ if uci_true('wifi_blackout', 'settings', 'disabled') then
 	os.exit(0)
 end
 
--- Below check_uptime_min nothing runs; the radios are still coming up and
--- having no stations yet says nothing. The action threshold is not applied
--- separately: blackoutwait is far longer than it anyway.
+-- Unter check_uptime_min laeuft nichts; die Radios kommen noch hoch, und
+-- noch keine Stationen zu haben sagt nichts. Der Action-Threshold wird nicht
+-- extra angewandt: blackoutwait ist ohnehin weit laenger.
 local up = uptime()
 if up <= setting('check_uptime_min', 5) * 60 then
 	os.exit(0)
@@ -224,15 +232,16 @@ end
 
 local candidates, wifi_ok = check_wifi()
 if candidates == 0 then
-	-- No interface that is up and serving: an x86 node without radios, a node
-	-- with client and mesh switched off, or one whose wifi is down altogether.
-	-- Nothing here can be judged as a blackout.
+	-- Kein Interface, das up ist und bedient: ein x86-Knoten ohne Radios, ein
+	-- Knoten mit abgeschaltetem Client und Mesh oder einer, dessen WLAN ganz
+	-- down ist. Hier laesst sich nichts als Blackout beurteilen.
 	os.exit(0)
 end
 
 if not util.readfile(fileReset) then
-	-- normally written by the ifup hotplug handler; this is the fallback for a
-	-- node where no ifup has happened since the package was installed
+	-- normalerweise vom ifup-Hotplug-Handler geschrieben; das hier ist der
+	-- Fallback fuer einen Knoten, auf dem seit der Installation des Pakets
+	-- kein ifup passiert ist
 	if not util.readfile(fileWificonfig) then
 		os.exit(0)
 	end
@@ -268,9 +277,9 @@ if age(fileOk) <= blackout_wait_secs then
 	os.exit(0)
 end
 
--- Escalate. A wifi restart is the cheap remedy and fixes some cases; where it
--- does not, only a reboot has helped in the field, so the second time round
--- this reboots rather than restarting the wifi again for hours on end.
+-- Eskalieren. Ein WLAN-Neustart ist das billige Mittel und behebt manche
+-- Faelle; wo nicht, hat im Feld nur ein Reboot geholfen, beim zweiten Mal
+-- wird also rebootet, statt das WLAN stundenlang weiter neu zu starten.
 local n = peek_strikes(fileStrike) + 1
 
 if n <= setting('restarts_before_reboot', 1) then

@@ -1,18 +1,19 @@
 #!/usr/bin/lua
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- Runs before 001-reset-uci (D-041). A "firmware" move overrides the
--- autoupdater branch section for one autoupdater run, in the uci delta
--- only (D-012/D-033). gluon-reconfigure starts with a "uci commit" of
--- everything, so a reconfigure during that run - by hand, via reconf, or
--- the config mode - would store the override on flash. Branches defined in
--- site.conf are rewritten by 500-autoupdater anyway; a branch known only
--- from the manifest would stay, with its mirrors, keys and threshold, and
--- show up in the config mode's autoupdater page.
+-- Laeuft vor 001-reset-uci (D-041). Ein Umzug per "firmware" ueberschreibt
+-- die Section des Autoupdater-Branches fuer einen Autoupdater-Lauf, nur im
+-- uci-Delta (D-012/D-033). gluon-reconfigure beginnt mit einem "uci commit"
+-- von allem, ein Reconfigure waehrend dieses Laufs (von Hand, ueber reconf
+-- oder aus dem Config-Mode) schriebe den Override also ins Flash. In der
+-- site.conf definierte Branches schreibt 500-autoupdater ohnehin neu; ein
+-- Branch, der nur aus dem Manifest bekannt ist, bliebe mit seinen Mirrors,
+-- Keys und dem Threshold stehen und tauchte auf der Autoupdater-Seite des
+-- Config-Mode auf.
 --
--- nodeplacer names the section it overrides in the marker; drop that
--- section's delta here. The autoupdater already running has read its
--- configuration and is not affected.
+-- nodeplacer nennt im Marker die Section, die es ueberschreibt; hier das
+-- Delta dieser Section verwerfen. Der schon laufende Autoupdater hat seine
+-- Konfiguration gelesen und ist nicht betroffen.
 
 local MARKER = '/tmp/nodeplacer.autoupdater-override'
 

@@ -4,7 +4,7 @@
 # die im gluon-reconfigure-Log als vermeintlicher Fehler auftaucht
 UPDATE_BRANCH=$(uci -q get autoupdater.settings.branch)
 
-# shifting from beta/experimental/broken back to stable systematically
+# systematisch von beta/experimental/broken zurueck auf stable
 
 if [ "$UPDATE_BRANCH" = "experimental" ] || [ "$UPDATE_BRANCH" = "broken" ] || [ "$UPDATE_BRANCH" = "experimentall2tp" ] || [ "$UPDATE_BRANCH" = "stablel2tp" ] || [ "$UPDATE_BRANCH" = "beta" ]; then
   uci set autoupdater.settings.branch='stable'

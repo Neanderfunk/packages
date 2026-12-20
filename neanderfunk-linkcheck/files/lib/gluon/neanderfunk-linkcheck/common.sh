@@ -3,22 +3,23 @@
 # Aus neanderfunk-common, siehe dort die Begruendung.
 . /lib/gluon/neanderfunk/proc.sh
 . /lib/gluon/neanderfunk/reboot.sh
-# Shared helpers for the neanderfunk-linkcheck checks. Sourced, not executed.
+# Gemeinsame Hilfsfunktionen der neanderfunk-linkcheck-Checks. Wird per
+# source eingebunden, nicht ausgefuehrt.
 #
-# Every single check can be switched off on a node:
+# Jeder einzelne Check laesst sich auf einem Knoten abschalten:
 #     uci set linkcheck.<check>.disabled='1' ; uci commit linkcheck
-# The <check> name is part of the reason logged before a wifi restart or a
-# reboot, so it can be read off `logread -f` while watching a node.
-# `uci show linkcheck` lists the available names.
+# Der Name <check> steht im Grund, der vor einem WLAN-Neustart oder Reboot
+# geloggt wird, und laesst sich so in `logread -f` ablesen.
+# `uci show linkcheck` listet die vorhandenen Namen.
 #
-# How long after a boot no check may reboot (minutes, default 60):
+# Wie lange nach einem Boot kein Check rebooten darf (Minuten, Default 60):
 #     uci set linkcheck.settings.reboot_uptime_min='90' ; uci commit linkcheck
-# Presettable community-wide from the site.conf, see
-# /lib/gluon/upgrade/500-neanderfunk-linkcheck and the README.
+# Fuer die ganze Community vorbelegbar aus der site.conf, siehe
+# /lib/gluon/upgrade/500-neanderfunk-linkcheck und die README.
 #
-# These helpers are deliberately duplicated from neanderfunk-hotfix rather than
-# shared: the two packages are independent and neither may need the other
-# installed.
+# Diese Hilfsfunktionen sind absichtlich aus neanderfunk-hotfix dupliziert
+# statt gemeinsam genutzt: Die beiden Pakete sind unabhaengig, keins darf das
+# andere installiert brauchen.
 
 # --- Konfiguration einmal je Lauf -------------------------------------------
 #
@@ -73,9 +74,9 @@ nf_uptime() {
 	NF_UP="${NF_UP%.*}"
 }
 
-# uci booleans like OpenWrt's get_bool (/lib/functions.sh) and netifd:
-# nf_true/nf_false <value> accept 1/true/yes/on/enabled and
-# 0/false/no/off/disabled. Anything else is neither.
+# uci-Booleans wie get_bool in OpenWrt (/lib/functions.sh) und netifd:
+# nf_true/nf_false <wert> akzeptieren 1/true/yes/on/enabled und
+# 0/false/no/off/disabled. Alles andere ist keins von beiden.
 nf_true() {
 	case "$1" in 1|true|yes|on|enabled) return 0 ;; esac
 	return 1
@@ -85,55 +86,59 @@ nf_false() {
 	return 1
 }
 
-# true when the named check is switched off on this node
+# wahr, wenn der genannte Check auf diesem Knoten abgeschaltet ist
 check_disabled() {
 	nf_uci_get "$NF_UCI_linkcheck" "linkcheck.$1.disabled" && nf_true "$NF_VAL"
 }
 
-# true once the node is old enough for a check to ACT on what it found -
-# reboot, wifi restart, any network reinit. Below this limit a check still
-# runs and still logs; see no_action_yet(). Unset or non-numeric falls back to
-# the 60 minutes this used to be hardcoded to.
+# wahr, sobald der Knoten alt genug ist, dass ein Check auf seinen Befund
+# HANDELN darf: Reboot, WLAN-Neustart, jede Neuinitialisierung des Netzes.
+# Unter diesem Limit laeuft ein Check trotzdem und loggt; siehe
+# no_action_yet(). Nicht gesetzt oder nicht numerisch ergibt die 60
+# Minuten, die hier frueher hardcodiert waren.
 uptime_ok() {
 	nf_minutes reboot_uptime_min 60
 	nf_uptime
 	[ "$NF_UP" -gt "$((NF_VAL * 60))" ]
 }
 
-# Minimum uptime in seconds before a check may even run (minutes, default 5):
+# Mindest-Uptime in Sekunden, bevor ein Check ueberhaupt laufen darf
+# (Minuten, Default 5):
 #     uci set linkcheck.settings.check_uptime_min='10' ; uci commit linkcheck
-# Right after a boot the network is often not up yet; an anycast ping failing
-# then is not a fault worth reporting. Below this limit nothing runs at all.
+# Direkt nach einem Boot ist das Netz oft noch nicht oben; ein Anycast-Ping,
+# der dann scheitert, ist kein meldenswerter Fehler. Unter diesem Limit
+# laeuft gar nichts.
 check_uptime_limit() {
 	nf_minutes check_uptime_min 5
 	echo $((NF_VAL * 60))
 }
 
-# true once the node is old enough for the checks to run at all
+# wahr, sobald der Knoten alt genug ist, dass die Checks ueberhaupt laufen
 checks_ok() {
 	nf_minutes check_uptime_min 5
 	nf_uptime
 	[ "$NF_UP" -gt "$((NF_VAL * 60))" ]
 }
 
-# reboot_uptime_limit in minutes, for log messages
+# reboot_uptime_limit in Minuten, fuer Log-Meldungen
 reboot_uptime_min() {
 	nf_minutes reboot_uptime_min 60
 	echo "$NF_VAL"
 }
 
-# Log that a check found something but is not acting on it yet. Between
-# check_uptime_min and reboot_uptime_min the checks run and report, they just
-# do not reboot or restart wifi.
+# Loggen, dass ein Check etwas gefunden hat, aber noch nicht darauf
+# handelt. Zwischen check_uptime_min und reboot_uptime_min laufen die Checks
+# und melden, sie rebooten nur nicht und starten kein WLAN neu.
 no_action_yet() {
-	# $1: the finding, already carrying its [check] tag
+	# $1: der Befund, schon mit seinem [check]-Tag
 	logger -s -t "neanderfunk-linkcheck" -p 5 "$1 - no action taken, uptime below linkcheck.settings.reboot_uptime_min ($(reboot_uptime_min)min)"
 }
 
-# Count consecutive failures: strike <prefix> records one more and prints how
-# many there are now. One marker file per strike rather than a single counter
-# file on purpose - a counter file is truncated on every write, so being killed
-# in that window resets the count to zero.
+# Aufeinanderfolgende Fehlschlaege zaehlen: strike <praefix> vermerkt einen
+# weiteren und gibt aus, wie viele es jetzt sind. Absichtlich eine
+# Marker-Datei pro Strike statt einer Zaehler-Datei: Eine Zaehler-Datei wird
+# bei jedem Schreiben gekuerzt, ein Kill in diesem Fenster setzt den Zaehler
+# also auf null.
 strike() {
 	local n=1
 	while [ -e "$1.$n" ] ; do n=$((n + 1)) ; done
@@ -149,7 +154,7 @@ unstrike() {
 	rm -f "$@" 2>/dev/null
 }
 
-# true while the autoupdater is downloading or flashing.
+# wahr, solange der Autoupdater laedt oder flasht.
 #
 # Beide Skripte dieses Pakets haben sich bisher allein mit /tmp/autoupdate.lock
 # geschuetzt - der Datei, die niemand anlegt (kein Gluon-Paket, kein Patch

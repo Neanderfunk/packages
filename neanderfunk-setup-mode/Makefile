@@ -10,22 +10,25 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Config mode on one page: wizard and advanced settings, one save
+  TITLE:=Config-Mode auf einer Seite: Wizard und erweiterte Einstellungen, einmal speichern
   DEPENDS:=+gluon-config-mode-core +gluon-web-model +neanderfunk-config-mode-theme
 endef
 
 define Package/$(PKG_NAME)/description
-  Replaces the wizard page of the config mode by one page holding the wizard
-  and every form of "Advanced settings", saved together by a single
-  "Save & restart": all forms valid or nothing is written, only changed
-  forms are written, the wizard last. The forms themselves are Gluon's and
-  the packages' own; information and firmware upgrade stay pages of their
-  own. Needs neanderfunk-config-mode-theme (and so -gluon-config-mode-theme).
-  Without this package the regular wizard is back.
+  Ersetzt die Wizard-Seite des Config-Mode durch eine Seite mit dem Wizard
+  und allen Formularen der "Erweiterten Einstellungen", gemeinsam
+  gespeichert mit einem einzigen "Speichern & Neustarten": Alle Formulare
+  gueltig, oder es wird nichts geschrieben; nur geaenderte Formulare werden
+  geschrieben, der Wizard zuletzt. Die Formulare selbst sind die von Gluon
+  und den Paketen; Informationen und Firmware-Upgrade bleiben eigene
+  Seiten. Braucht neanderfunk-config-mode-theme (und damit
+  -gluon-config-mode-theme). Ohne dieses Paket ist der normale Wizard
+  zurueck.
 
-  Also ends a forgotten setup mode by itself after 24 h (save and restart,
-  same lock as the wizard), switchable by site.conf setup_mode.autoexit and
-  uci gluon-setup-mode.@setup_mode[0].autoexit(_timeout).
+  Beendet ausserdem einen vergessenen Setup-Mode nach 24 h von selbst
+  (speichern und neu starten, derselbe Lock wie beim Wizard), schaltbar
+  ueber site.conf setup_mode.autoexit und uci
+  gluon-setup-mode.@setup_mode[0].autoexit(_timeout).
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))
