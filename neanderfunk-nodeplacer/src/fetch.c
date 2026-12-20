@@ -553,11 +553,13 @@ int main(int argc, char *argv[]) {
 
 	uloop_done();
 
-	/* The one line a fruitless run is allowed to cost. Everything that led
-	 * here - unreachable mirrors, 404s, catch-all HTML pages - is the normal
-	 * state while nodeplacer is not in use and stays behind -v; this says
-	 * that the search ran and found nothing, which is worth one line an hour
-	 * because it also proves the mechanism is alive. */
+	/* Die eine Zeile, die ein ergebnisloser Lauf kosten darf. Alles, was
+	 * hierher fuehrte (unerreichbare Mirrors, 404, Catch-all-HTML-Seiten), ist
+	 * der normale Zustand, solange nodeplacer nicht benutzt wird, und bleibt
+	 * hinter -v; das hier sagt, dass die Suche lief und nichts fand. Das ist
+	 * eine Zeile pro Stunde wert, weil es auch belegt, dass der Mechanismus
+	 * lebt. Sie geht nach stderr; /usr/sbin/nodeplacer gibt sie bei Exit 2
+	 * als info ins Syslog weiter, nicht als Fehler (20.12.2026). */
 	fprintf(stderr, "nodeplacer-fetch: no manifest on any of the %zu mirrors (-v says which and why)\n",
 		s.n_mirrors);
 	return EXIT_NO_MANIFEST;
