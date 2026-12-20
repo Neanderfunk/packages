@@ -11,7 +11,7 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=gluon
   CATEGORY:=Gluon
-  TITLE:=WIFI-Neighborcheck
+  TITLE:=WLAN-Nachbarcheck
   DEPENDS:=+gluon-core +micrond
 endef
 

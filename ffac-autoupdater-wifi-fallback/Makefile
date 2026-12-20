@@ -13,7 +13,7 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Implements switching to fallback mode if we are cut off from the mesh
+  TITLE:=Fallback-Modus, wenn der Knoten vom Mesh abgeschnitten ist
   DEPENDS:=+gluon-autoupdater +gluon-site +iw +libgluonutil +libiwinfo-lua +libubus-lua +luabitop +luaposix +micrond
   MAINTAINER:=Freifunk Aachen <kontakt@freifunk-aachen.de>
 endef

@@ -11,7 +11,7 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=gluon
   CATEGORY:=Gluon
-  TITLE:=weekly reboot scheduled on thursdays
+  TITLE:=wöchentlicher Reboot donnerstags
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
   # ffac-weeklyreboot installs the same two paths (the worker and the micron.d
   # entry) and does the same job; gluon-weeklyreboot is what this package was
@@ -21,11 +21,12 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	Reboots the node once a week, Thursday morning between 3:15 and 6:00 at a
-	random time, to clear up long-running memory/state issues before they
-	become a problem. Skips the reboot if the autoupdater is mid-run.
-	Schedule is fixed (files/usr/lib/micron.d/weeklyreboot), not configurable
-	via site.conf.
+	Rebootet den Knoten einmal pro Woche, donnerstags früh zu einer
+	zufälligen Zeit zwischen 3:15 und 6:00, um lang laufende Speicher- und
+	State-Probleme abzuräumen, bevor sie zum Problem werden. Fällt aus, wenn der
+	Autoupdater gerade läuft. Der Zeitplan steht fest
+	(files/usr/lib/micron.d/weeklyreboot) und ist nicht über die site.conf
+	einstellbar.
 endef
 
 define Build/Prepare

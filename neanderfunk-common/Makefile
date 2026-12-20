@@ -15,7 +15,7 @@ include ../neanderfunk.mk
 define Package/neanderfunk-common
   SECTION:=gluon
   CATEGORY:=Workaround
-  TITLE:=Shared helpers for the neanderfunk packages
+  TITLE:=Gemeinsame Hilfen für die neanderfunk-Pakete
   DEPENDS:=+gluon-core
   MAINTAINER:=Neanderfunk <technik@neanderfunk.de>
 endef

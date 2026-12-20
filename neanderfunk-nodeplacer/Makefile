@@ -13,7 +13,7 @@ include $(TOPDIR)/../package/gluon.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 define Package/neanderfunk-nodeplacer
-  TITLE:=Move individual nodes to another domain, controlled by a signed manifest
+  TITLE:=Einzelne Knoten in eine andere Domain verschieben, gesteuert über ein signiertes Manifest
   DEPENDS:=+gluon-core +autoupdater +micrond +gluon-web-admin \
 	+libgluonutil +libjson-c +libubox +libuclient +libuci +libecdsautil +luabitop
   CONFLICTS:=gluon-hoodselector
@@ -21,16 +21,18 @@ define Package/neanderfunk-nodeplacer
 endef
 
 define Package/neanderfunk-nodeplacer/description
-	Nodes periodically fetch a signed manifest (same signing tools and keys
-	as the autoupdater manifest) from the community's servers. A node that
-	finds its own node id listed switches to the requested domain: either
-	locally (multi-domain firmware, gluon-switch-domain) or by installing
-	the target domain's firmware via the regular autoupdater. Adds a tab
-	to the config-mode "Advanced settings" page so node owners can opt out
-	(nodeplacer.settings.disable); set nodeplacer.config_mode = false in
-	site.conf to not register that tab at all. Without a nodeplacer block
-	in site.conf the package is active with defaults: mirrors, keys and
-	threshold of the autoupdater branch the node is running.
+	Die Knoten holen regelmäßig ein signiertes Manifest (dieselben
+	Signier-Tools und Keys wie beim Autoupdater-Manifest) von den Servern der
+	Community. Ein Knoten, der seine eigene Node-ID darin findet, wechselt in
+	die angeforderte Domain: entweder lokal (Multi-Domain-Firmware,
+	gluon-switch-domain) oder, indem er die Firmware der Ziel-Domain über den
+	regulären Autoupdater installiert. Fügt der Seite "Erweiterte
+	Einstellungen" im Config-Mode einen Tab hinzu, über den Betreibende
+	widersprechen können (nodeplacer.settings.disable); mit
+	nodeplacer.config_mode = false in der site.conf wird der Tab gar nicht
+	erst angelegt. Ohne nodeplacer-Block in der site.conf ist das Paket mit
+	Vorgaben aktiv: Mirrors, Keys und Threshold des Autoupdater-Branches, auf
+	dem der Knoten läuft.
 endef
 
 define Package/neanderfunk-nodeplacer/conffiles

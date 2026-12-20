@@ -7,18 +7,18 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=changes the SSID to an Offline-SSID so clients don't connect to an offline WiFi
+  TITLE:=schaltet die SSID auf eine Offline-SSID, damit Clients sich nicht mit einem WLAN ohne Netz verbinden
   DEPENDS:=+gluon-web-admin +micrond
   CONFLICTS:=gluon-ssid-changer
 endef
 
 define Package/$(PKG_NAME)/description
-  Script to change the SSID to an Offline-SSID when there is no connection to
-  any gateway. This SSID can be generated from the node's hostname with the
-  first and last part of the nodename or the mac address, to allow observers to 
-  recognise which node is down. The script is called once a minute by micrond
-  and it will change from online to Offline-SSID once per definable timeframe at
-  most.
+  Skript, das die SSID auf eine Offline-SSID umschaltet, wenn keine
+  Verbindung zu einem Gateway besteht. Diese SSID lässt sich aus dem
+  Hostnamen des Knotens (erster und letzter Teil des Namens) oder der
+  MAC-Adresse bilden, damit Beobachtende erkennen, welcher Knoten ausgefallen
+  ist. micrond ruft das Skript einmal pro Minute auf, und es schaltet höchstens
+  einmal je einstellbarem Zeitraum von online auf die Offline-SSID.
 endef
 
 

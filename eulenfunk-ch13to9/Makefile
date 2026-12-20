@@ -12,12 +12,13 @@ define Package/$(PKG_NAME)
   SECTION:=admin
   CATEGORY:=Workaround
   DEPENDS:=+wireless-tools
-  TITLE:=pushes ch13 to ch9 on 2.4GHz once
+  TITLE:=schiebt 2.4-GHz-Kanal 13 einmalig auf Kanal 9
 endef
 
 define Package/$(PKG_NAME)/description
-  due to compatiblity issues with certain clients (apple, microsoft) struggeling to connect to 2.4-ch13 APs,
-  push those nodes to ch9, even if keepradiochannels is set. 
+  Manche Clients (Apple, Microsoft) verbinden sich schlecht mit APs auf
+  2.4-GHz-Kanal 13. Solche Knoten werden auf Kanal 9 geschoben, auch wenn
+  keepradiochannels gesetzt ist.
 endef
 
 define Build/Prepare

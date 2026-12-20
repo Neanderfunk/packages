@@ -10,19 +10,20 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=respondd module: hardware, radios, offline SSID, ethernet links, memory pressure, temperatures
+  TITLE:=respondd-Modul: Hardware, Radios, Offline-SSID, Ethernet-Links, Speicherdruck, Temperaturen
   DEPENDS:=+gluon-respondd +libiwinfo +libjson-c +libnl-tiny
 endef
 
 define Package/$(PKG_NAME)/description
-  Adds "neanderfunk" to respondd nodeinfo (CPU model, flash size, BIOS,
-  preserve_channels) and statistics (per radio the live channel, HT mode,
-  SSID, tx power, country and mesh state; the offline-SSID counters of
-  neanderfunk-ssid-changer; link, speed, duplex and a damaged-cable hint per
-  ethernet port; memory pressure: MemAvailable, page-cache refaults, forks
-  and zram, cached for 60 s; SoC and wifi chip temperatures where the
-  hardware has sensors, cached for 10 s). Written in C to stay cheap: the
-  status page polls statistics every 3 seconds.
+  Ergänzt in respondd "neanderfunk" in nodeinfo (CPU-Modell, Flash-Größe,
+  BIOS, preserve_channels) und statistics (je Radio Kanal live, HT-Mode, SSID,
+  Sendeleistung, Country und Mesh-State; die Zähler der Offline-SSID von
+  neanderfunk-ssid-changer; Link, Geschwindigkeit, Duplex und ein Hinweis auf
+  ein beschädigtes Kabel je Ethernet-Port; Speicherdruck: MemAvailable,
+  Refaults des Page Cache, Forks und zram, 60 s gecacht; Temperaturen von SoC
+  und WLAN-Chip, wo die Hardware Sensoren hat, 10 s gecacht). In C
+  geschrieben, damit es billig bleibt: Die Statusseite fragt statistics alle
+  3 Sekunden ab.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

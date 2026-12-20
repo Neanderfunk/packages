@@ -13,25 +13,28 @@ define Package/$(PKG_NAME)
   CATEGORY:=Workaround
   DEPENDS:=+gluon-core
   CONFLICTS:=ffffm-keep-radio-channel
-  TITLE:=Keep wifi channels across updates, reapply them once after a site/domain switch
+  TITLE:=WLAN-Kanäle über Updates halten, nach einem Wechsel von Site oder Domain einmal neu setzen
 endef
 
 define Package/$(PKG_NAME)/description
-  Gluon resets channel, channel list and width to the site's values on every
-  update unless the uci option gluon.wireless.preserve_channels is set. Gluon
-  does not read "wifi24.preserve_channels" from the site.conf; this package
-  makes that key the default for the uci option:
-  - key missing on a node: set it from the site (on a fresh install only once
-    the first configuration is done, so the config mode wizard still shows its
-    outdoor step and a domain chosen there gets its channels)
-  - key present (0 or 1): left alone
-  - site or domain changed (nodeplacer, gluon-switch-domain): the site's
-    channels are applied once, gluon.wireless.preserve_channels stays as it is
-  - outdoor mode (or an outdoor channel width) changed: the 5 GHz channels are
-    applied once, the other bands and gluon.wireless.preserve_channels stay
-  - per band, in addition to the global switch: gluon.wireless.
-    preserve_channels_2g / _5g keep channel, channel list and width of that
-    band only (set by the "channel" command of neanderfunk-banner)
+  Gluon setzt Kanal, Kanalliste und Breite bei jedem Update auf die Werte
+  der Site zurück, außer der Schalter preserve_channels ist gesetzt (in Gluon
+  2021.1 gluon-core.@wireless[0].preserve_channels). Gluon liest
+  "wifi24.preserve_channels" nicht aus der site.conf; dieses Paket macht den
+  Schlüssel zur Vorgabe für den Schalter:
+  - Schalter wurde am Knoten noch nie aus der Site gesetzt: aus der Site
+    setzen (bei einer Neuinstallation erst nach der ersten Konfiguration, damit
+    der Wizard des Config-Mode seinen Outdoor-Schritt noch zeigt und eine dort
+    gewählte Domain ihre Kanäle bekommt)
+  - schon einmal gesetzt: bleibt, wie er ist, auch absichtlich entfernt
+  - Site oder Domain gewechselt (nodeplacer, gluon-switch-domain): Die Kanäle
+    der Site werden einmal angewendet, der Schalter bleibt, wie er ist
+  - Outdoor-Mode (oder eine Outdoor-Kanalbreite) geändert: Die 5-GHz-Kanäle
+    werden einmal angewendet, die anderen Bänder und der Schalter bleiben
+  - je Band, zusätzlich zum globalen Schalter: gluon.wireless.
+    preserve_channels_2g / _5g halten Kanal, Kanalliste und Breite nur dieses
+    Bandes (in v2025.1.x setzt sie der Befehl "channel" von
+    neanderfunk-banner; den gibt es in der Sackgasse nicht)
 endef
 
 define Build/Prepare

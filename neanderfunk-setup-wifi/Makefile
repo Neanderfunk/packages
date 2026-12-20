@@ -10,19 +10,19 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Setup WLAN setup.gluon_<MAC> in config mode, configurable by site.conf
+  TITLE:=Setup-WLAN setup.gluon_<MAC> im Config-Mode, über die site.conf einstellbar
   DEPENDS:=+gluon-setup-mode
 endef
 
 define Package/$(PKG_NAME)/description
-  In config mode, an AP setup.gluon_<last 4 hex digits of the primary MAC>
-  in a bridge of its own (198.51.100.1/24) with a dnsmasq that answers every
-  name with the node, so phones open the setup page as a captive portal.
-  site.conf setup_mode.wifi: start 'off' | 'boot' | 'button' (short press),
-  security 'wpa2' | 'open' (open only with 'button'), key (WPA2: key plus
-  the first MAC byte), timeout in seconds. Without the block: at boot, WPA2
-  freifunk_<byte>, off after 1200 s. Needs the firmware patch that binds the
-  first dnsmasq of the config mode to br-setup.
+  Im Config-Mode ein AP setup.gluon_<letzte 4 Hex-Ziffern der primären MAC>
+  in einer eigenen Bridge (198.51.100.1/24) mit einem dnsmasq, der jeden
+  Namen mit dem Knoten beantwortet, damit Handys die Setup-Seite als Captive
+  Portal öffnen. site.conf setup_mode.wifi: start 'off' | 'boot' | 'button'
+  (kurzer Druck), security 'wpa2' | 'open' (open nur mit 'button'), key
+  (WPA2: Key plus das erste Byte der MAC), timeout in Sekunden. Ohne den
+  Block: beim Boot, WPA2 freifunk_<byte>, nach 1200 s aus. Braucht den
+  Firmware-Patch, der den ersten dnsmasq des Config-Mode an br-setup bindet.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

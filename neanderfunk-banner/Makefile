@@ -12,7 +12,7 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=neanderfunk
   CATEGORY:=Customization
-  TITLE:=Banner file replacement
+  TITLE:=Ersatz für die Banner-Datei
   DEPENDS:=+gluon-core +gluon-neighbour-info +busybox
   # ffmuc-custom-banner also owns /etc/banner.gluon and also replaces the login
   # banner, just by templating it from an upgrade script instead of symlinking.
@@ -24,15 +24,15 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	Sackgasse 2021.1 (OpenWrt 19.07, swconfig): core of neanderfunk-banner
-	from v2025.1.x. Replaces /etc/banner and /etc/profile (as reversible
-	symlinks) with a Gluon login banner; the profile runs OpenWrt's own
-	profile and then, in interactive shells, nodestatus: an 80-column
-	overview of what is actually running - node, firmware, ports, VPN,
-	gateway, clients, radios (live channel and tx power from iwinfo) and mesh
-	neighbours - followed by warnings. Commands: nodestatus, nodeinfo,
+	Sackgasse 2021.1 (OpenWrt 19.07, swconfig): Kern von neanderfunk-banner
+	aus v2025.1.x. Ersetzt /etc/banner und /etc/profile (als umkehrbare
+	Symlinks) durch ein Gluon-Login-Banner; das Profil führt das Profil von
+	OpenWrt aus und danach, in interaktiven Shells, nodestatus: eine Übersicht
+	in 80 Spalten über das, was wirklich läuft (Knoten, Firmware, Ports, VPN,
+	Gateway, Clients, Radios mit Kanal und Sendeleistung live aus iwinfo und
+	Mesh-Nachbarn), gefolgt von Warnungen. Befehle: nodestatus, nodeinfo,
 	switch0/switchstatus, reconf, v4up, vpn, routername, kontakt, help.
-	Without portrole, channel, offlinescan and flash (4/32 flash).
+	Ohne portrole, channel, offlinescan und flash (4/32-Flash).
 endef
 
 define Build/Prepare

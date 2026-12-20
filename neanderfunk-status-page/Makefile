@@ -10,16 +10,16 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Gateway hostname for the Neanderfunk status page
+  TITLE:=Hostname des Gateways für die Neanderfunk-Statusseite
   DEPENDS:=+gluon-status-page +gluon-neighbour-info
 endef
 
 define Package/$(PKG_NAME)/description
-  Ships cgi-bin/dyn/gateway-name: the hostname of a batman gateway, asked
-  from the gateway itself via respondd (patch status-page/
-  statuspage-neanderfunk in gluon-patches-packages v2021.1.x). Without it
-  the page shows the MAC as before. Unlike v2025.1.x no translation
-  catalog: the Sackgasse image is English only.
+  Liefert cgi-bin/dyn/gateway-name: den Hostnamen eines batman-Gateways,
+  per respondd beim Gateway selbst erfragt (Patch status-page/
+  statuspage-neanderfunk in gluon-patches-packages v2021.1.x). Ohne ihn zeigt
+  die Seite wie bisher die MAC. Anders als in v2025.1.x kein
+  Übersetzungskatalog: Das Image der Sackgasse ist nur englisch.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

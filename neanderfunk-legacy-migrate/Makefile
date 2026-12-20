@@ -10,15 +10,15 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Migrate configs of old Gluon versions (2015.1 to 2020.x) on the jump to 2021.1
+  TITLE:=Konfigurationen alter Gluon-Versionen (2015.1 bis 2020.x) beim Sprung auf 2021.1 migrieren
   DEPENDS:=+gluon-core
 endef
 
 define Package/$(PKG_NAME)/description
-  Upgrade script that redoes the config migrations Gluon removed before
-  2021.1 (gluon-simple-tc, old firewall zones, sysctl.conf) and moves a
-  foreign autoupdater branch to the site default. Backport of the v2025.1.x
-  package.
+  Upgrade-Skript, das die Migrationen der Konfiguration nachholt, die Gluon
+  vor 2021.1 entfernt hat (gluon-simple-tc, alte Firewall-Zonen, sysctl.conf),
+  und eine fremde Autoupdater-Branch auf den Default der Site setzt. Backport
+  des Pakets aus v2025.1.x.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

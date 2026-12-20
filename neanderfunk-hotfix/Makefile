@@ -11,27 +11,27 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=gluon
   CATEGORY:=Workaround
-  TITLE:=Hotfix collection: reinit wifi or reboot on various failure conditions (Ruben Kelevra & Eulenfunk)
+  TITLE:=Hotfix-Sammlung: WLAN neu aufsetzen oder Reboot bei verschiedenen Fehlerzuständen (Ruben Kelevra & Eulenfunk)
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
   CONFLICTS:=ffac-mt7915-hotfix eulenfunk-hotfix
 endef
 
 define Package/$(PKG_NAME)/description
-	Micrond jobs that detect and work around conditions a node otherwise
-	wouldn't recover from on its own, all of them about the health of this box
-	rather than the network around it: batman-adv/atheros driver "deadly
-	wounded" states, too many stray tunneldigger instances, hostapd processes
-	with stale pid files, an AP whose clients have all disappeared, br-client
-	without an address from the site prefix, respondd or dropbear gone,
-	ethernet TX hung after a transmit timeout (mtk_soc_eth, only logged
-	unless switched on), and a
-	deadman watchdog for micrond itself. Checks about the network - gateway,
-	anycast, mesh neighbours, bridge ports - live in neanderfunk-linkcheck.
-	Each check can be switched off per node (uci set hotfix.<check>.disabled=1)
-	and the reboot hold-off after a boot is adjustable
-	(hotfix.settings.reboot_uptime_min, default 60 minutes); both can be
-	preset from the site.conf. The check name is part of the logged reboot
-	reason, so it can be read off `logread -f`. See README.md.
+	Micrond-Jobs, die Zustände erkennen und umgehen, aus denen ein Knoten
+	sonst nicht von selbst herauskommt, alle zum Zustand dieses Geräts, nicht
+	zum Netz drumherum: tödlich verletzte Zustände von batman-adv und
+	atheros-Treiber, zu viele verirrte tunneldigger-Instanzen, AP-Interfaces,
+	die hostapd nicht bedient, ein AP, dessen Clients alle verschwunden sind,
+	br-client ohne Adresse aus dem Prefix der Site, respondd oder dropbear weg,
+	ath10k hängt, Remote-Syslog-Socket mit veralteter Absenderadresse, und ein
+	Deadman-Watchdog für micrond selbst. Checks zum Netz (Gateway, Anycast,
+	Mesh-Nachbarn, Bridge-Ports) liegen in neanderfunk-linkcheck.
+	Jeder Check lässt sich je Knoten abschalten (uci set
+	hotfix.<check>.disabled=1), und der Reboot-Hold-off nach dem Boot ist
+	einstellbar (hotfix.settings.reboot_uptime_min, Vorgabe 60 Minuten); beides
+	lässt sich aus der site.conf vorgeben. Der Name des Checks steht im
+	geloggten Reboot-Grund, man kann ihn also in `logread -f` ablesen. Siehe
+	README.md.
 
 endef
 

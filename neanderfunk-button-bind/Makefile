@@ -12,7 +12,7 @@ include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
-  TITLE:=Button feature set binding
+  TITLE:=Funktion für die WLAN-Taste
   DEPENDS:=+gluon-web-admin
   # Ported from ffffm-button-bind (Freifunk Frankfurt am Main, MIT, see
   # LICENSE and README.md). Installs the same paths and takes over the same
@@ -22,11 +22,11 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	Lets the node owner pick what the router's wifi button does, in config
-	mode: wifi on/off, nothing at all (the default), a wifi reset, or a night
-	mode that keeps the LEDs dark and only lights them while the button is
-	held. Takes over /etc/rc.button/rfkill and keeps OpenWrt's original
-	handler as rfkill.owrt for the default case.
+	Lässt die Betreibenden im Config-Mode wählen, was die WLAN-Taste des
+	Routers tut: WLAN an/aus, gar nichts (die Vorgabe), ein WLAN-Reset oder ein
+	Nachtmodus, der die LEDs dunkel hält und nur leuchten lässt, solange die
+	Taste gedrückt ist. Übernimmt /etc/rc.button/rfkill und behält den
+	ursprünglichen Handler von OpenWrt als rfkill.owrt für den Default-Fall.
 endef
 
 $(eval $(call BuildPackageGluon,$(PKG_NAME)))

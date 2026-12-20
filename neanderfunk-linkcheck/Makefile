@@ -11,25 +11,27 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   SECTION:=gluon
   CATEGORY:=Gluon
-  TITLE:=WIFI and batman Neighborcheck
+  TITLE:=Nachbarcheck für WLAN und batman
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
   CONFLICTS:=gluon-linkcheck
 endef
 
 define Package/$(PKG_NAME)/description
-	Watches everything about the network around the node: wifi/lan mesh links,
-	batman interfaces, bridges and their ports for neighbours or members going
-	missing after having been seen before, plus the batman gateway and the
-	IPv6 anycast address. A link that stays an "island" escalates from a wifi
-	restart to a reboot, which recovers crashed or wedged drivers that a plain
-	wifi restart wouldn't fix. A check only ever arms once it has seen the
-	thing working, so a node that is legitimately alone never escalates.
-	See README.md for the exact trigger logic and a sample log.
-	Each check can be switched off per node (uci set linkcheck.<check>.disabled=1)
-	and the reboot hold-off after a boot is adjustable
-	(linkcheck.settings.reboot_uptime_min, default 60 minutes); both can be
-	preset from the site.conf. The check name is part of the logged reboot
-	reason, so it can be read off `logread -f`. See README.md.
+	Überwacht alles am Netz um den Knoten: WLAN/LAN-Mesh-Links,
+	batman-Interfaces, Bridges und ihre Ports darauf, ob Nachbarn oder Mitglieder
+	verschwinden, nachdem sie schon gesehen wurden, dazu das batman-Gateway und
+	die IPv6-Anycast-Adresse. Ein Link, der eine "Insel" bleibt, eskaliert von
+	einem WLAN-Restart zum Reboot; das holt abgestürzte oder festgefahrene
+	Treiber zurück, die ein bloßer WLAN-Restart nicht repariert. Ein Check wird
+	erst scharf, wenn er das Überwachte einmal funktionieren gesehen hat, ein
+	berechtigt allein stehender Knoten eskaliert also nie. Die genaue
+	Trigger-Logik und ein Beispiel-Log stehen in README.md.
+	Jeder Check lässt sich je Knoten abschalten (uci set
+	linkcheck.<check>.disabled=1), und der Reboot-Hold-off nach dem Boot ist
+	einstellbar (linkcheck.settings.reboot_uptime_min, Vorgabe 60 Minuten);
+	beides lässt sich aus der site.conf vorgeben. Der Name des Checks steht im
+	geloggten Reboot-Grund, man kann ihn also in `logread -f` ablesen. Siehe
+	README.md.
 
 endef
 
