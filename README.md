@@ -105,11 +105,3 @@ Einzelheiten in der README des jeweiligen Pakets.
 - **neanderfunk-button-bind**: Funktion der WLAN-Taste im Config-Mode
   wählbar.
 
-### Altpakete aus dem Eulenfunk-Feed
-
-Beide stehen in keiner Site der Sackgasse.
-
-- **eulenfunk-ch13to9**: schiebt Radios beim Firmware-Update einmalig von
-  Kanal 13 auf 9, auch wenn die Kanäle gehalten werden sollen.
-- **gluon-wificheck**: WLAN-Nachbarcheck für IBSS/Ad-hoc; von
-  neanderfunk-linkcheck abgelöst.
