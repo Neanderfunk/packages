@@ -68,9 +68,10 @@
 #include <json-c/json_c_version.h>
 
 /*
- * Sackgasse 2021.1 (OpenWrt 19.07): json-c 0.12 has no
- * json_object_deep_copy; copy via a plain serialisation instead. The caches
- * are a few hundred bytes, so the round trip costs nothing worth measuring.
+ * Sackgasse 2021.1 (OpenWrt 19.07): json-c 0.12 hat kein
+ * json_object_deep_copy; stattdessen per schlichtem Serialisieren kopieren.
+ * Die Caches sind ein paar hundert Bytes, der Umweg kostet nichts, was sich zu
+ * messen lohnt.
  */
 #if JSON_C_MAJOR_VERSION == 0 && JSON_C_MINOR_VERSION < 13
 static int nf_deep_copy(struct json_object *src, struct json_object **dst, void *unused) {
@@ -392,10 +393,10 @@ static long long get_flash_bytes(void) {
  */
 static bool get_preserve_channels(void) {
 	char v[8] = "";
-	/* Sackgasse 2021.1: the switch lives in gluon-core (moved to
-	 * gluon.wireless only later), and Gluon 2021.1 reads it with
-	 * uci:get_first() and tests for nil - any value set counts as true
-	 * (gluon.wireless.preserve_channels(), 200-wireless). */
+	/* Sackgasse 2021.1: Der Schalter liegt in gluon-core (erst spaeter nach
+	 * gluon.wireless verschoben), und Gluon 2021.1 liest ihn mit
+	 * uci:get_first() und prueft auf nil: Jeder gesetzte Wert zaehlt als
+	 * wahr (gluon.wireless.preserve_channels(), 200-wireless). */
 	FILE *f = popen("uci -q get gluon-core.@wireless[0].preserve_channels", "r");
 	if (!f)
 		return false;
@@ -448,9 +449,9 @@ static struct json_object * respondd_provider_nodeinfo(void) {
 /* --- statistics: Radios ---------------------------------------------------- */
 
 /*
- * Sackgasse 2021.1: iwinfo 2019-10-16 (OpenWrt 19.07) has no htmode
- * operation for the running mode. Gluon 2021.1 sets a fixed htmode per radio
- * (no ACS), so the configured one from /etc/config/wireless is what runs:
+ * Sackgasse 2021.1: iwinfo 2019-10-16 (OpenWrt 19.07) hat keine
+ * htmode-Operation fuer den laufenden Mode. Gluon 2021.1 setzt je Radio einen
+ * festen htmode (kein ACS), es laeuft also der aus /etc/config/wireless:
  * "config wifi-device 'radioN'" ... "option htmode 'HT20'".
  */
 static void uci_htmode(const char *radio, char *out, size_t len) {

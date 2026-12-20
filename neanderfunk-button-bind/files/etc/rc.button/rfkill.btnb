@@ -32,17 +32,18 @@ fi
 ;;
 
 *) # Default, WLAN on/off - hand over to OpenWrt's own handler.
-# Guarded: 888-neanderfunk-button-bind only saves it if the target shipped one,
-# so on a target without an rfkill handler this would otherwise call a
-# non-existent file on every button press.
+# Abgesichert: 888-neanderfunk-button-bind sichert ihn nur, wenn das Target
+# einen mitbrachte; auf einem Target ohne rfkill-Handler riefe das hier sonst
+# bei jedem Tastendruck eine Datei auf, die es nicht gibt.
 #
-# OpenWrt's handler ends in "uci commit wireless", which would also write the
-# runtime-only changes other packages keep in the uci delta: the offline SSID
-# of neanderfunk-ssid-changer (client_radioN.ssid, owe_radioN.disabled) and the
-# client APs switched off by neanderfunk-ap-timer (client_radioN.disabled).
-# Stored like that they stick after every reboot. So drop exactly those before
-# handing over; if the node is still offline, the ssid-changer puts the
-# offline SSID back within a minute.
+# Der Handler von OpenWrt endet mit "uci commit wireless", das auch die
+# Aenderungen schreiben wuerde, die andere Pakete nur zur Laufzeit im
+# uci-Delta halten: die Offline-SSID von neanderfunk-ssid-changer
+# (client_radioN.ssid, owe_radioN.disabled) und die von neanderfunk-ap-timer
+# abgeschalteten Client-APs (client_radioN.disabled; ap-timer gibt es nur in
+# v2025.1.x). So gespeichert, hingen sie nach jedem Reboot fest. Deshalb genau
+# diese vor der Uebergabe verwerfen; ist der Knoten noch offline, setzt der
+# ssid-changer die Offline-SSID binnen einer Minute wieder.
 if [ -x /etc/rc.button/rfkill.owrt ]; then
 	uci -q changes wireless | sed -n "s/^\(wireless\.\(client_radio[0-9]*\.\(ssid\|disabled\)\|owe_radio[0-9]*\.disabled\)\)=.*/\1/p" |
 		sort -u | while read -r opt; do uci -q revert "$opt"; done

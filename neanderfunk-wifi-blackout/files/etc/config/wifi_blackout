@@ -1,13 +1,14 @@
 # neanderfunk-wifi-blackout
 #
-# Switch the check off on this node:
+# Den Check auf diesem Knoten abschalten:
 #   uci set wifi_blackout.settings.disabled='1' ; uci commit wifi_blackout
 #
-# The timings (blackoutwait, resetwait, stepsize) come from the site.conf.
+# Die Zeiten (blackoutwait, resetwait, stepsize) kommen aus der site.conf.
 
 config settings 'settings'
-	# Minutes after a boot before anything is looked at. Default 5.
+	# Minuten nach dem Boot, bevor irgendetwas angesehen wird. Vorgabe 5.
 	#option check_uptime_min '5'
-	# How many wifi restarts to try before rebooting instead. Default 1.
+	# Wie viele WLAN-Restarts versucht werden, bevor stattdessen rebootet
+	# wird. Vorgabe 1.
 	#option restarts_before_reboot '1'
 	#option disabled '0'

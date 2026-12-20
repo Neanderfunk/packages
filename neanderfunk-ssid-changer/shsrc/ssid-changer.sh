@@ -27,28 +27,28 @@ UT=$(cut -d. -f1 /proc/uptime)
 [ $UT -gt 60 ] || safety_exit 'less than one minute'
 ls /var/run/hostapd-phy*.conf >/dev/null 2>&1 || safety_exit 'no hostapd-phy*'
 
-# only once every timeframe minutes the SSID will change to the Offline-SSID
-# (set to 1 minute to change immediately every time the router gets offline)
+# nur einmal je timeframe Minuten wechselt die SSID auf die Offline-SSID
+# (auf 1 Minute setzen, um bei jedem Offline-Gehen sofort zu wechseln)
 MINUTES="$(uci -q get ssid-changer.settings.switch_timeframe)"
 : ${MINUTES:=30}
 
-# the first few minutes directly after reboot within which an Offline-SSID always may be activated
-# (must be <= switch_timeframe)
+# die ersten Minuten direkt nach dem Reboot, in denen eine Offline-SSID immer
+# aktiviert werden darf (muss <= switch_timeframe sein)
 FIRST="$(uci -q get ssid-changer.settings.first)"
 : ${FIRST:=5}
 
-# the Offline-SSID will start with this prefix use something short to leave space for the nodename
-# (no '~' allowed!)
+# die Offline-SSID beginnt mit diesem Praefix; etwas Kurzes nehmen, damit Platz
+# fuer den Knotennamen bleibt (kein '~' erlaubt!)
 PREFIX="$(uci -q get ssid-changer.settings.prefix)"
 : ${PREFIX:='FF_Offline_'}
 
-# every OpenWrt spelling of false/true (backport of v2025.1.x 45f6829)
+# jede Schreibweise von false/true in OpenWrt (Backport aus v2025.1.x 45f6829)
 case "$(uci -q get ssid-changer.settings.enabled)" in
 	0|false|no|off|disabled) DISABLED='1' ;;
 	*) DISABLED='0' ;;
 esac
 
-# generate the ssid with either 'nodename', 'mac' or to use only the prefix set to 'none'
+# die SSID aus 'nodename' oder 'mac' bilden; nur das Praefix: 'none'
 SETTINGS_SUFFIX="$(uci -q get ssid-changer.settings.suffix)"
 : ${SETTINGS_SUFFIX:='nodename'}
 
@@ -56,11 +56,11 @@ if [ $SETTINGS_SUFFIX = 'nodename' ]; then
 	SUFFIX="$(uname -n)"
 	# 32 would be possible as well
 	if [ ${#SUFFIX} -gt $((30 - ${#PREFIX})) ]; then
-		# calculate the length of the first part of the node identifier in the offline-ssid
+		# Laenge des ersten Teils der Knotenkennung in der Offline-SSID
 		HALF=$(( (28 - ${#PREFIX} ) / 2 ))
-		# jump to this charakter for the last part of the name
+		# ab diesem Zeichen kommt der letzte Teil des Namens
 		SKIP=$(( ${#SUFFIX} - $HALF ))
-		# use the first and last part of the nodename for nodes with long name
+		# bei langen Namen den ersten und letzten Teil des Knotennamens nehmen
 		SUFFIX=${SUFFIX:0:$HALF}...${SUFFIX:$SKIP:${#SUFFIX}}
 	fi
 elif [ $SETTINGS_SUFFIX = 'mac' ]; then
@@ -82,8 +82,9 @@ committed_ssid() {
 		}' /etc/config/wireless
 }
 
-# Counters since boot for respondd (backport of v2025.1.x 4f48c2d, same files
-# as the Lua version): offline state, switches to the offline SSID, gateway losses
+# Zaehler seit dem Boot fuer respondd (Backport aus v2025.1.x 4f48c2d,
+# dieselben Dateien wie die Lua-Fassung): Offline-State, Wechsel auf die
+# Offline-SSID, Gateway-Verluste
 C_OFF=/tmp/ssid-changer-offline
 C_SW=/tmp/ssid-changer-offline-switches
 C_GW=/tmp/ssid-changer-gateway-losses
@@ -94,22 +95,22 @@ count_event() {
 	echo $((n + 1)) > $1
 }
 
-# temp file to count the offline incidents during switch_timeframe
+# temporaere Datei, die die Offline-Faelle innerhalb von switch_timeframe zaehlt
 TMP=/tmp/ssid-changer-count
 [ -f $TMP ] || echo 0 > $TMP
 OFF_COUNT=$(cat $TMP)
 # an empty or broken counter file (killed while writing) counts as 0
 case "$OFF_COUNT" in ''|*[!0-9]*) OFF_COUNT=0 ;; esac
 
-# every OpenWrt spelling of true (backport of v2025.1.x 45f6829)
+# jede Schreibweise von true in OpenWrt (Backport aus v2025.1.x 45f6829)
 case "$(uci -q get ssid-changer.settings.tq_limit_enabled)" in
 	1|true|yes|on|enabled) TQ_LIMIT_ENABLED=1 ;;
 	*) TQ_LIMIT_ENABLED=0 ;;
 esac
 
 if [ $TQ_LIMIT_ENABLED = 1 ]; then
-	# upper limit, above that the online SSID will be used; lower limit, below
-	# that the offline SSID; in between nothing changes (no toggling)
+	# oberes Limit, darueber gilt die Online-SSID; unteres Limit, darunter die
+	# Offline-SSID; dazwischen aendert sich nichts (kein Hin und Her)
 	TQ_LIMIT_MAX="$(uci -q get ssid-changer.settings.tq_limit_max)"
 	: ${TQ_LIMIT_MAX:='45'}
 	TQ_LIMIT_MIN="$(uci -q get ssid-changer.settings.tq_limit_min)"
@@ -130,7 +131,7 @@ else
 	CHECK="$(batctl gwl -H | grep -v "gateways in range" | wc -l)"
 fi
 
-# gateway loss = had a gateway on the last run, has none now
+# Gateway-Verlust = beim letzten Run ein Gateway gehabt, jetzt keins
 GWNOW=0; [ "$CHECK" -gt 0 ] && GWNOW=1
 [ "$(cat /tmp/ssid-changer-gwstate 2>/dev/null)" = 1 ] && [ $GWNOW = 0 ] && count_event $C_GW
 echo $GWNOW > /tmp/ssid-changer-gwstate
@@ -212,8 +213,9 @@ if [ "$CHECK" -gt 0 ] || [ "$DISABLED" = '1' ]; then
 	echo 0 > $C_OFF
 elif [ "$CHECK" -eq 0 ]; then
 	echo "node is considered offline"
-	# set SSID offline only if uptime is less than FIRST or exactly a multiple
-	# of switch_timeframe, and only if offline more than half the time
+	# SSID nur dann auf offline setzen, wenn die Uptime unter FIRST oder genau
+	# ein Vielfaches von switch_timeframe ist, und nur, wenn mehr als die
+	# Haelfte der Zeit offline
 	if [ $UP -lt $FIRST ] || [ $M -eq 0 ]; then
 		if [ $UP -lt $FIRST ]; then T=$FIRST; else T=$MINUTES; fi
 		if [ $OFF_COUNT -ge $(($T / 2)) ]; then
@@ -228,8 +230,8 @@ elif [ "$CHECK" -eq 0 ]; then
 fi
 
 if [ -n "$CHANGED" ]; then
-	# send HUP to all hostapd to load the new SSID, then check whether it
-	# took - hostapd often ignores the HUP
+	# allen hostapd ein HUP schicken, damit sie die neue SSID laden, dann
+	# pruefen, ob es gewirkt hat; hostapd ignoriert das HUP oft
 	killall -HUP hostapd
 	sleep 5
 	ssid_live_ok || restart_wifi "hostapd ignored the HUP"
@@ -250,6 +252,6 @@ else
 fi
 
 if [ $M -eq 0 ]; then
-	# set counter to 0 if the timeframe is over
+	# Zaehler auf 0 setzen, wenn der Zeitraum vorbei ist
 	echo 0 > $TMP
 fi

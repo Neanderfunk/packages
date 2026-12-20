@@ -1,24 +1,24 @@
 #!/bin/sh
-# Reset the blackout clock whenever a radio comes up: right after a
-# (re)configuration there are legitimately no associated stations yet, and
-# counting that as a blackout would restart the wifi that has just come up.
+# Die Blackout-Uhr zuruecksetzen, sobald ein Radio hochkommt: Direkt nach einer
+# (Neu-)Konfiguration sind berechtigt noch keine Stationen verbunden, und das
+# als Blackout zu zaehlen, wuerde das gerade hochgekommene WLAN neu starten.
 #
-# The previous version of this file never ran. It declared "local RADIO" at file
-# scope, and busybox ash rejects that outright ("local: not in a function").
-# hotplug-call sources these scripts, so the error aborted the whole file before
-# it got to writing the marker - verified on three nodes, where neither marker
-# file existed, on one of them after 22 hours of uptime. Together with a typo in
-# the main script ('/etc/config/wireles') that meant the workaround did nothing
-# at all, on any node, for years.
+# Die vorige Fassung dieser Datei lief nie. Sie deklarierte "local RADIO" auf
+# Dateiebene, und busybox ash lehnt das rundweg ab ("local: not in a
+# function"). hotplug-call sourct diese Skripte, der Fehler brach also die
+# ganze Datei ab, bevor sie den Marker schrieb. An drei Knoten geprueft: Keine
+# der Marker-Dateien existierte, auf einem nach 22 Stunden Uptime. Zusammen
+# mit einem Tippfehler im Hauptskript ('/etc/config/wireles') hiess das: Der
+# Workaround tat jahrelang auf keinem Knoten irgendetwas.
 #
-# It also went through uci to find the radio behind $INTERFACE, which in an
-# iface hotplug is the *network* name, not a wifi-iface section. $DEVICE is the
-# netdev and is what is actually needed.
+# Ausserdem suchte sie per uci das Radio hinter $INTERFACE; das ist in einem
+# iface-Hotplug aber der Name des *Netzes*, keine wifi-iface-Sektion. $DEVICE
+# ist das Netdev, und das wird tatsaechlich gebraucht.
 
 [ "$ACTION" = "ifup" ] || exit 0
 [ -n "$DEVICE" ] || exit 0
 
-# a wireless netdev has a phy80211 link, ethernet does not
+# ein WLAN-Netdev hat einen Link phy80211, Ethernet nicht
 [ -e "/sys/class/net/$DEVICE/phy80211" ] || exit 0
 
 # Sekunden seit dem Boot, nicht die Uhrzeit (siehe wifi-blackout, time2file).

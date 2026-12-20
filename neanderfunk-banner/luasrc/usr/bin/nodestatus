@@ -66,11 +66,12 @@ local function radio_band(radio)
 	return nil
 end
 
--- uci booleans. Gluon's own keys (gluon.wireless.preserve_channels, outdoor,
--- mesh_vpn.*) and autoupdater.enabled are read by Gluon and the autoupdater
--- as exactly "1" (simple-uci get_bool, strcmp) - those stay get_bool / == '1',
--- or we would show a state the node does not have. Our own keys and
--- wireless.*.disabled (netifd) accept every OpenWrt spelling.
+-- uci-Booleans. Gluons eigene Schluessel (preserve_channels, outdoor,
+-- mesh_vpn.*) und autoupdater.enabled lesen Gluon und der Autoupdater als
+-- genau "1" (get_bool von simple-uci, strcmp). Die bleiben bei get_bool /
+-- == '1', sonst zeigten wir einen State, den der Knoten nicht hat. Unsere
+-- eigenen Schluessel und wireless.*.disabled (netifd) nehmen jede
+-- Schreibweise von OpenWrt an.
 local function is_true(v)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'
 end

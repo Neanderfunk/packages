@@ -11,7 +11,7 @@ function cmd(_command)
         return l
 end
 
---- first of all, get the right 2.4GHz wifi interface
+--- zuerst das richtige 2.4-GHz-WLAN-Interface finden
 local interface24 = false
 local interface50 = false
 if uci:get('wireless', 'radio0', 'hwmode') then

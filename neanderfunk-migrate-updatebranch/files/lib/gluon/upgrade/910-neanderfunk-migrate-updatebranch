@@ -1,11 +1,11 @@
 #!/bin/sh
-# Sackgasse 2021.1: neanderfunk-migrate-updatebranch with the Sackgasse target
-# branch - v2025.1.x maps old branches to 'stable', here everything goes to
-# 'sackgasse' (the 4/32 devices have no newer release).
+# Sackgasse 2021.1: neanderfunk-migrate-updatebranch mit dem Ziel-Branch der
+# Sackgasse. v2025.1.x setzt alte Branches auf 'stable', hier geht alles auf
+# 'sackgasse' (die 4/32-Geraete haben kein neueres Release).
 
 UPDATE_BRANCH=$(uci -q get autoupdater.settings.branch)
 
-# shifting remaining gluon2021.x (32MB RAM/4MB Flash devices) from stable/beta/experimental/broken back to sackgasse systematically
+# verbliebene gluon-2021.x-Knoten (32 MB RAM/4 MB Flash) systematisch von stable/beta/experimental/broken zurueck auf sackgasse setzen
 
 if [ "$UPDATE_BRANCH" = "experimental" ] || [ "$UPDATE_BRANCH" = "broken" ] || [ "$UPDATE_BRANCH" = "experimentall2tp" ] || [ "$UPDATE_BRANCH" = "stablel2tp" ] || [ "$UPDATE_BRANCH" = "beta" ] || [ "$UPDATE_BRANCH" = "stable" ]; then
   UPDATE_BRANCH=sackgasse

@@ -9,10 +9,11 @@ local s = f:section(Section, nil, pkg_i18n.translate(
 
 -- Sollen mehrere Taster konfiguriert werden, dann einfach folgendes Schemata vervielfaeltigen:
 
--- Without a configured function the page shows "no function" (1). The
--- section is created in this cursor only and written by f:write() - merely
--- showing the page must not write the flash (on the one-page setup of
--- neanderfunk-setup-mode every form is loaded on every visit).
+-- Ohne eingestellte Funktion zeigt die Seite "keine Funktion" (1). Die
+-- Sektion wird nur in diesem Cursor angelegt und von f:write() geschrieben:
+-- Die Seite nur anzuzeigen, darf den Flash nicht beschreiben (im
+-- Einseiten-Setup von neanderfunk-setup-mode wird bei jedem Besuch jedes
+-- Formular geladen).
 local fct = uci:get('button-bind', 'wifi', 'function')
 if not fct then
 	fct='1'

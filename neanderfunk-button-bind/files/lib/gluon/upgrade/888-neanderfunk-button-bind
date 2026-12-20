@@ -2,16 +2,18 @@
 
 cd /etc/rc.button || exit 0
 
-# Save OpenWrt's own rfkill handler exactly once, then put ours in its place.
+# Den eigenen rfkill-Handler von OpenWrt genau einmal sichern, dann unseren an
+# seine Stelle setzen.
 #
-# Both guards matter. This runs on every gluon-reconfigure - so on every
-# firmware upgrade, but also on setup-mode completion and on a domain switch,
-# without a sysupgrade in between. Upstream did an unguarded
+# Beide Schutzpruefungen sind noetig. Das laeuft bei jedem gluon-reconfigure,
+# also bei jedem Firmware-Upgrade, aber auch am Ende des Setup-Mode und bei
+# einem Domainwechsel, ohne sysupgrade dazwischen. Upstream machte ein
+# ungeschuetztes
 #     mv rfkill rfkill.owrt
-# which on the second such run moves *our own symlink* over the saved original.
-# rfkill.btnb's default case calls rfkill.owrt, so from then on rfkill.owrt
-# points back at rfkill.btnb and a button press in the default mode recurses
-# endlessly. Verified on a node before fixing it.
+# das beim zweiten solchen Run *unseren eigenen Symlink* ueber das gesicherte
+# Original schiebt. Der Default-Fall von rfkill.btnb ruft rfkill.owrt auf, ab
+# dann zeigt rfkill.owrt also zurueck auf rfkill.btnb, und ein Tastendruck im
+# Default-Mode rekursiert endlos. Vor der Korrektur an einem Knoten geprueft.
 if [ ! -e rfkill.owrt ] && [ -f rfkill ] && [ ! -h rfkill ] ; then
 	mv rfkill rfkill.owrt
 fi
