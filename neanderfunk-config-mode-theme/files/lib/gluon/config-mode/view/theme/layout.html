@@ -105,7 +105,7 @@ Kategorie als Tabs.
 %>
 <link rel="icon" type="image/svg+xml" href="/static/neanderfunk-logo.svg<%=v%>">
 <% if reboot and reboot_config then %>
-<%# Nach 240 s zurueck in den Config-Mode: Upgrade und Neustart dauern ein paar Minuten (adorfer, 19.11.2026). %>
+<%# Nach 240 s zurueck in den Config-Mode: Upgrade und Neustart dauern ein paar Minuten (19.11.2026). %>
 <meta http-equiv="refresh" content="240; url=<%|reboot_url%>">
 <% end %>
 <title><%| hostname .. ((rnode and rnode.title) and ' - ' .. title(rnode) or '') %></title>
@@ -185,7 +185,7 @@ Kategorie als Tabs.
 	// Standortwahl (gluon-config-mode-geo-location): Sobald Koordinaten
 	// eingetragen sind (getippt oder per Klick in die Karte, der die Felder
 	// setzt und "gluon-revalidate" feuert), auch "Knotenposition
-	// veröffentlichen" einschalten (adorfer, 30.09.2026). Nur bei einer Aenderung, nie
+	// veröffentlichen" einschalten (30.09.2026). Nur bei einer Aenderung, nie
 	// beim Laden: Ein Knoten, der seine Position privat haelt, bleibt so, und
 	// ein spaeteres Abwaehlen bleibt bestehen.
 	// gluon-web nimmt Felder, deren Dependency nicht erfuellt ist, aus dem

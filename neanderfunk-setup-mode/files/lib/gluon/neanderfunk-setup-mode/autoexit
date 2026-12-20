@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Setup-Mode nach einer Frist von selbst beenden, wie "Speichern & Neustarten"
-# (adorfer, 04.10.2026): Ein Knoten, der im Setup-Mode vergessen wurde (Cudy
+# (04.10.2026): Ein Knoten, der im Setup-Mode vergessen wurde (Cudy
 # in der Schulstrasse, gut 25 h), kommt so von allein zurueck ins Netz.
 #
 #   autoexit conf                 Einstellung ausgeben: "<an 0|1> <sekunden>"

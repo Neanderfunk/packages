@@ -9,13 +9,13 @@
 # verschmelzen die batman-Wolken am Kabel; ein Knoten ohne VPN nutzt dann
 # Gateways und Praefix der anderen Domain und bleibt selbst in seiner
 # (Mischbetrieb). Zwei Regeln, beide nur ohne eigenes VPN, beide erst nach
-# FO_WAIT (60 min, adorfer 22.11.) am Stueck:
+# FO_WAIT (60 min, 22.11.) am Stueck:
 #
 #   R1 Kabel: Ein Nachbar am Kabel steht in einer fremden Domain D und hat
 #      dort ein eigenes VPN (in seinen respondd-Statistiken ist das Gateway
 #      sein eigener Nexthop), und ein Gateway der eigenen Domain kommt
 #      hoechstens ueber WLAN. Dann nach D, auch wenn ueber WLAN ein eigenes
-#      Gateway da ist: LAN-Mesh schlaegt WLAN-Mesh (adorfer 22.11.). Der
+#      Gateway da ist: LAN-Mesh schlaegt WLAN-Mesh (22.11.). Der
 #      Nachbar mit VPN trennt das Kabel per bridge nach 80 s (fuer ihn
 #      haben wir ueber WLAN einen Uplink); abgefragt wird trotzdem, respondd
 #      laeuft ueber IPv6 und die Trennung verwirft nur batman. Nach unserem
@@ -39,7 +39,7 @@
 #     Firmware steht, oder wenn mehrere fremde Domains in Frage kommen;
 #   - "Fall 3": Nachbar am Kabel in fremder Domain ohne eigenes VPN, und
 #     wir sehen ein eigenes Gateway. Beide Seiten sind versorgt, das wird
-#     nur gemeldet (adorfer 22.11.).
+#     nur gemeldet (22.11.).
 #
 # Der Zeitpunkt, seit dem die Lage gilt, bleibt stehen, wenn zwischendurch
 # gar kein Gateway zu sehen ist (etwa weil der R1-Knoten vor uns gewechselt

@@ -389,7 +389,7 @@ local overlay_ro = (readfile('/proc/mounts') or ''):find('/ overlay ro,', 1, tru
 -- SoC-Temperatur aus neanderfunk-respondd (statistics.neanderfunk.temperature,
 -- dort gefiltert und 10 s gecacht) - dieselbe Zahl wie auf der Statusseite.
 -- Ohne Sensor oder mit aelterer Firmware steht nichts da. Mit Gradzeichen
--- (adorfer 13.10.2026); vlen() zaehlt das UTF-8-Zeichen als eine Spalte.
+-- (13.10.2026); vlen() zaehlt das UTF-8-Zeichen als eine Spalte.
 local soc = stats.neanderfunk and stats.neanderfunk.temperature
 	and tonumber(stats.neanderfunk.temperature.soc)
 local soctxt = soc and string.format('SoC %.1f°C', soc) or ''

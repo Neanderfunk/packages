@@ -470,7 +470,7 @@ dh_revert_all() {
 # Beim naechsten Domainwechsel nach <domain> die WLAN-Kanaele behalten,
 # soweit preserve_channels gesetzt ist (neanderfunk-preserve-wifichannel
 # setzt sonst einmal die Kanaele der neuen Domain). Fuer Wechsel ueber das
-# LAN-Mesh (adorfer 22.11.).
+# LAN-Mesh (22.11.).
 dh_keep_channels_on_switch() {
 	local sc
 	sc="$(jsonfilter -i /lib/gluon/site.json -e '@.site_code' 2>/dev/null)"

@@ -6,7 +6,7 @@
 -- aus einem Image, das das Paket noch hatte) mitschleppt, obwohl das
 -- Programm dazu fehlt: weg, bei jedem Upgrade. Auf 4/32-Geraeten zaehlt jedes
 -- KB Overlay. Geloescht wird nur, wenn das Programm nicht im Image ist.
--- fastd bleibt bewusst (alter Schluessel, adorfer 05.10.2026), ebenso
+-- fastd bleibt bewusst (alter Schluessel, 05.10.2026), ebenso
 -- dhcp.local_client (legt Gluon selbst an).
 
 local function exists(path)

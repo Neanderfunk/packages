@@ -37,7 +37,7 @@
 #
 # Vor einem Reboot kommt ein Port-Reset: "ethtool -r <dev>" startet
 # Autoneg neu, als waere das Kabel gezogen und wieder gesteckt worden
-# (adorfer, 14.09.2026). Am Cudy TR3000 mit seinem RTL8221B half nur das;
+# (14.09.2026). Am Cudy TR3000 mit seinem RTL8221B half nur das;
 # ein Reboot mit gestecktem Kabel oft nicht. Wenn die Strikes erreicht sind:
 #   1. ethtool -r (wenn ethtool da ist und hotfix.eth_tx_stall.soft_reset
 #      nicht 0 ist), auch im Dry Run, es ist harmlos und sagt uns etwas.

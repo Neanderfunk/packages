@@ -2,7 +2,7 @@
 -- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
 --
 -- Hostname-Praefix der gewaehlten Domain, nur bei der Ersteinrichtung
--- (gluon-setup-mode configured nicht 1; adorfer 18.10.2026). Wer den
+-- (gluon-setup-mode configured nicht 1; 18.10.2026). Wer den
 -- vorgeschlagenen Namen uebernimmt und nur in die Mitte etwas schreibt, soll
 -- das Kuerzel der gewaehlten Domain vorn haben, nicht das der default_domain,
 -- mit der der Name beim ersten Start entstand.

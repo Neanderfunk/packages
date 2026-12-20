@@ -106,7 +106,7 @@ site_ula() {
 
 # --- oeffentliches Prefix ueberhaupt vorhanden? ---------------------------
 #
-# Ansage adorfer: faellt das oeffentliche Prefix weg, nachdem es einmal da war,
+# Vorgabe: faellt das oeffentliche Prefix weg, nachdem es einmal da war,
 # ist das ebenfalls ein Reboot-Grund. Eigener Check, damit im Log steht, welche
 # der beiden Bedingungen gegriffen hat - ohne oeffentliches Prefix schlaegt
 # naemlich auch der Anycast unten fehl.
@@ -132,7 +132,7 @@ ipv6_subnet=""
 returnval=1
 for pfx in $prefixes $(site_ula) ; do
 	[ -z "$ipv6_subnet" ] && ipv6_subnet="$pfx"   # nur fuer die Logmeldung
-	# 20 Pings, eine Antwort genuegt (adorfer 14.10.2026: 3 Strikes statt 4,
+	# 20 Pings, eine Antwort genuegt (14.10.2026: 3 Strikes statt 4,
 	# dafuer 20 statt 10 Pings). Ein Lauf deckt so rund 20 s ab statt 10.
 	if ping6 "${pfx}::ac1" -c 20 -w 25 >/dev/null 2>&1 ; then
 		ipv6_subnet="$pfx"

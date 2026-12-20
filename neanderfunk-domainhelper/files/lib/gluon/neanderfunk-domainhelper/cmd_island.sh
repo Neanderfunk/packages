@@ -18,7 +18,7 @@
 # Dazu je Knoten ein fester Versatz von 0 bis 15 min aus der MAC: Fallen
 # mehrere Knoten einer Wolke gleichzeitig aus, wechselt einer zuerst, die
 # anderen sehen danach ueber das LAN-Mesh wieder ein Gateway. Ausserhalb von
-# 25_hvb soll nichts hastig wechseln (adorfer 22.11.).
+# 25_hvb soll nichts hastig wechseln (22.11.).
 #
 # In einer Domain mit Ortung (25_hvb, "Halteverbot") so bald wie moeglich:
 # Fall a und b nach ISL_WAIT_HVB (5 min, Zeit fuer VPN und Gateway-Wahl nach
@@ -29,7 +29,7 @@
 # <radio>"). Ist er der Standardkanal der (neuen) Domain, mit --no-keep:
 # preserve_channels_<band>=0, der Knoten folgt dann weiter der Domain; sonst
 # preserve_channels_<band>=1, egal was vorher stand, damit ein Update ihn
-# nicht zuruecksetzt (adorfer 22.11.).
+# nicht zuruecksetzt (22.11.).
 #
 # Nicht gewechselt wird:
 #   - zu einem Mesh-Punkt, dessen Knoten selbst offline ist: Ein AP auf
@@ -54,13 +54,13 @@
 # Mesh, das nicht ans Netz fuehrt, nicht stuendlich den Kanal kippt.
 #
 # Ein aktives LAN-Mesh oder weitere Knoten in der Wolke verhindern den
-# Wechsel nicht (adorfer 21.11.); massgeblich ist nur: kein Gateway.
+# Wechsel nicht (21.11.); massgeblich ist nur: kein Gateway.
 #
 # Scan: passiv (dh_scan), damit ath11k bei laufendem AP alle Kanaele sieht.
 # Bis 0.14 schaltete island dafuer auf 2.4 GHz kurz die APs ab, wenn der
 # (damals aktive) Scan nur den eigenen Kanal sah; mit dem passiven Scan
 # entfaellt das (25.11.2026, MR80X v2). Ohne Gateway gehen "richtige Domain
-# und runter von der Insel" vor (adorfer 24.11.).
+# und runter von der Insel" vor (24.11.).
 #
 # Abschalten: uci neanderfunk-domainhelper.island.enabled=0.
 # -n: Wartezeiten uebergehen, scannen und zeigen, was passieren wuerde.

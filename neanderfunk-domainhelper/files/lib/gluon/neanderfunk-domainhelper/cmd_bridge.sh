@@ -35,10 +35,10 @@
 #        haengt. Sonst nur melden (mit Switch-Port aus arl_table, wo der
 #        Switch ihn kennt): Trennen kappte nur unsere eigenen Links, die
 #        fremden Knoten blieben ueber unseren Switch mit den eigenen
-#        verbunden (adorfer 22.11.).
+#        verbunden (22.11.).
 #      Getrennt wird nur zur Laufzeit, kein uci commit. Wieder verbunden
 #      wird nur, wenn der getrennte Nachbar inzwischen selbst in unserer
-#      Domain steht (er ist per follow herueber gewechselt, adorfer 22.11.),
+#      Domain steht (er ist per follow herueber gewechselt, 22.11.),
 #      sonst bleibt es getrennt bis zum naechsten Neustart: kein erneutes
 #      Zusammenwachsen zweier Domains. Faellt danach ein VPN weg und die
 #      Wolke steht ohne Gateway da, startet ein Waechter (linkcheck

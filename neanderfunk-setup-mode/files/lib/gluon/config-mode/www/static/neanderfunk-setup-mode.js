@@ -210,7 +210,7 @@
 	// der Zeile, und unser Zeilen-Template legt die Karte eine Ebene tiefer
 	// in .ctl, es kam also nie an: Eine Karte, die angelegt wurde, solange
 	// "Knotenposition setzen" aus war, blieb nach dem Einschalten ohne
-	// Kacheln, bis das Fenster seine Groesse aenderte (adorfer, Firefox,
+	// Kacheln, bis das Fenster seine Groesse aenderte (Firefox,
 	// 30.09.2026). Das Event an den Parent der Karte weitergeben.
 	document.addEventListener('gluon-show', function (e) {
 		if (!e.target.querySelectorAll) return;

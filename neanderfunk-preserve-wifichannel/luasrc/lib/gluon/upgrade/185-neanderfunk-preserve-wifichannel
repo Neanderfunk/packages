@@ -167,7 +167,7 @@ local keep_once = sysconfig[KEEP_ONCE]
 sysconfig[KEEP_ONCE] = nil
 if last and last ~= now then
 	if keep_once == now then
-		-- Wechsel ueber das LAN-Mesh (adorfer 22.11.): Die WLAN-Kanaele
+		-- Wechsel ueber das LAN-Mesh (22.11.): Die WLAN-Kanaele
 		-- bleiben, wie preserve_channels es ohne Wechsel auch taete.
 		log('site/domain ' .. last .. ' -> ' .. now .. ' over the LAN mesh (neanderfunk-domainhelper):'
 			.. ' channels stay where preserve_channels is set')

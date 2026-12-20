@@ -8,7 +8,7 @@
 -- unten), also nach der Reihenfolge, in der die Treiber laden. Die aendert
 -- sich zwischen Kernel-Versionen (Gluon 2025.1 hat dafuer
 -- 019-migrate-interface-order); im Feld sind die Ports bei groesseren
--- Spruengen mehrfach zwischen LAN und WAN gesprungen (adorfer).
+-- Spruengen mehrfach zwischen LAN und WAN gesprungen.
 --
 -- Gebunden wird je Rolle (lan, wan) an zwei Merkmale, gespeichert in
 -- sysconfig neanderfunk_bind_lan / _wan als "<mac> <pci>":
@@ -18,7 +18,7 @@
 --   - den Geraetepfad (PCI-Adresse), immer lesbar und unabhaengig von ethN.
 --
 -- Gluon 2026 (main ab PR #3832, Merge 183bb794): Das Paket bleibt drin
--- (adorfer 29.10.2026), es beisst sich nicht mit den neuen Skripten, sondern
+-- (29.10.2026), es beisst sich nicht mit den neuen Skripten, sondern
 -- ergaenzt sie. Gluon benennt die Karten in 001-reset-uci um (PCI enpXsY,
 -- USB mit echter MAC enx<6 Hex>); 020-interfaces behaelt Rollen nur, wenn die
 -- bisherigen Namen schon stabil sind (keep_roles). Beim ersten Sprung auf

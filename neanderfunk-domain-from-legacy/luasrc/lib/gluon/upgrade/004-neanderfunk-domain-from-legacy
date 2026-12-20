@@ -11,7 +11,7 @@
 -- network_gluon-old verschoben und wireless nach wireless_gluon-old kopiert;
 -- 998-commit loescht beide erst am Ende.
 --
--- Merkmale (Entscheidung adorfer 18.10.2026), das erste eindeutige gewinnt:
+-- Merkmale (Entscheidung 18.10.2026), das erste eindeutige gewinnt:
 --   1. Mesh-ID         wireless.*.mesh_id          <-> wifi24/wifi5.mesh.id
 --      (2023.2 legt mesh_radioN mit mesh_id auch bei abgeschaltetem Mesh an)
 --   2. next_node IPv4  network.local_node.ipaddr   <-> next_node.ip4
@@ -31,7 +31,7 @@
 -- Umnummerierung 04-05/2023 je Domain eindeutig, aeltere Werte gehoeren nicht
 -- in neanderfunk_legacy (Auswertung Buildsystem, Simulation 18.10.2026).
 --
--- Feste Zuordnung (adorfer 14.11.2026): Mit dem Adressplan 10.NN.0.1 sind
+-- Feste Zuordnung (14.11.2026): Mit dem Adressplan 10.NN.0.1 sind
 -- zwei alte next_node-Adressen heute die einer anderen Domain (10.31.0.1:
 -- frueher 17_wip, heute 31_lvrno; 10.40.0.1: frueher 01_vel, heute 40_sim).
 -- Eine Adresse in neanderfunk_legacy.next_node_ip4_fest gehoert genau dieser

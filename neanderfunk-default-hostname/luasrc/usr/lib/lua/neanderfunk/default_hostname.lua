@@ -14,7 +14,7 @@
 -- und kurze Teile gross, sonst mit grossem Anfangsbuchstaben.
 --
 -- Praefix: neanderfunk_hostname_prefix der Domain, sonst das site-weite
--- hostname_prefix (Multi-Domain, adorfer 18.10.2026).
+-- hostname_prefix (Multi-Domain, 18.10.2026).
 
 local M = {}
 
