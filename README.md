@@ -1,89 +1,115 @@
-# Eulenfunk Packages
+# Neanderfunk Packages, Branch v2021.1.x (Sackgasse)
 
-This branch works for gluon 2020.1.x.
+Dieser Branch gehört zu **Gluon 2021.1** (OpenWrt 19.07), der "Sackgasse" für
+Geräte mit 4 MB Flash oder 32 MB RAM, für die es kein neueres Gluon gibt. Die
+übrigen Knoten laufen auf Gluon 2025.1 aus Branch `v2025.1.x`.
 
-Branch `v2021.1.x` (Neanderfunk, since 2026-10-04): based on `v2020.1.x`
-`cd24c70` (what the 2021.1 "sackgasse" build pins), plus
-`neanderfunk-legacy-migrate` for pulling 2015.1/2016.x nodes onto 2021.1.
+Entstanden am 04.10.2026 aus `v2020.1.x` des Eulenfunk-Feeds, Stand `cd24c70`
+(den pinnte der Build der Sackgasse bis dahin). Seitdem sind die meisten
+Pakete Ports der Fassungen aus `v2025.1.x`, angepasst an OpenWrt 19.07 und
+swconfig; die Unterschiede stehen jeweils oben in der README des Pakets.
 
-Comments in shell scripts: Gluon minifies only Lua below `luasrc/`
-(luasrcdiet). Everything below `files/` would otherwise go into the image
-with its comments, and on the 4/32 devices of this branch every KB of flash
-counts. Every package Makefile includes [neanderfunk.mk](neanderfunk.mk)
-right after `gluon.mk`; after installation it runs
-[scripts/strip-shell-comments](scripts/strip-shell-comments), which drops
-whole comment lines and blank lines from all shell files of the package. It
-tracks quotes, `$( ... )` and heredocs, keeps the shebang and SPDX lines,
-leaves `etc/config/` alone and falls back to the original if `sh -n` fails
-afterwards. A package with its own `define Package/<name>/install` ends it
-with `$(call NfStripShell,$(1))`. Same script as on v2025.1.x; it replaces
-the former per-package `gluonShellDiet.sh`, which only knew explicit file
-lists and missed five packages entirely. neanderfunk-nodeplacer is
-generated and has no shell files, it is left out.
+<a id="using-this-feed"></a>
 
-### eulenfunk-ch13to9 ###
+## Feed einbinden
 
-moves radios from ch13 to 9 during firmwareupdate, even if "keep-wifichannels" is set. 
-This is done for compatblity issues with certain android(tm) devices, refusing to work on ch13 in EU region. 
+Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
 
-### eulenfunk-hotfix
+```
+GLUON_SITE_FEEDS="neanderfunk"
+PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
+PACKAGES_NEANDERFUNK_BRANCH=v2021.1.x
+PACKAGES_NEANDERFUNK_COMMIT=<commit>
+```
 
-Hotfix-collection-VFN: Reboot if no Wifi clients or if no Gateway connection, 
-looking for 
-- disappeared batman-gw (failing batman transglobal tables) 
-- disappeared:ac1/64 anycast (failing iv6<>batman binding)
-- divers kernel/malloc issues if device is on the way down to freeze
-- frozen wifi driver 
-- ap with disappeared clients for long time
-- dfs-scan pannics 
-- hostapd with non matching pid-files, rendered disfunctional
-- illogical high number of tunneldigger clients active at the same time
+`<commit>` durch einen Commit des Branches `v2021.1.x` ersetzen. Nutzt die
+Site schon andere Feeds, `neanderfunk` an das vorhandene `GLUON_SITE_FEEDS`
+anhängen, statt es zu ersetzen. Danach die gewünschten Pakete in `site.mk`
+oder `image-customization.lua` eintragen.
 
-### eulenfunk-migrate-upgradebranch ###
+## Kommentare in Shell-Skripten
 
-moving upgradebranch from experimental to stable systematically
-and removing l2tp from branches
+Gluon verkleinert nur Lua unter `luasrc/` (luasrcdiet). Alles unter `files/`
+käme sonst samt Kommentaren ins Image, und auf den 4/32-Geräten dieses
+Branches zählt jedes KB Flash. Jedes Makefile eines Pakets bindet direkt nach
+`gluon.mk` die Datei [neanderfunk.mk](neanderfunk.mk) ein; die lässt nach der
+Installation [scripts/strip-shell-comments](scripts/strip-shell-comments)
+laufen, das ganze Kommentar- und Leerzeilen aus allen Shell-Dateien des
+Pakets entfernt. Es achtet auf Quotes, `$( ... )` und Heredocs, behält
+Shebang und SPDX-Zeilen, lässt `etc/config/` in Ruhe und nimmt das Original,
+wenn danach `sh -n` scheitert. Ein Paket mit eigenem
+`define Package/<name>/install` beendet es mit `$(call NfStripShell,$(1))`.
+Dasselbe Skript wie auf v2025.1.x; es ersetzt das frühere `gluonShellDiet.sh`
+je Paket, das nur feste Dateilisten kannte und fünf Pakete ganz übersah.
+neanderfunk-nodeplacer wird generiert und hat keine Shell-Dateien, es bleibt
+außen vor.
 
-### neanderfunk-banner
+## Pakete
 
-Core of neanderfunk-banner from v2025.1.x for 19.07/swconfig: nodestatus
-overview at login, nodeinfo, switch0/switchstatus, reconf, v4up, vpn,
-routername, kontakt, help. See neanderfunk-banner/README.md.
+Einzelheiten in der README des jeweiligen Pakets.
 
-### neanderfunk-status-page
+### Betrieb und Selbstheilung
 
-`cgi-bin/dyn/gateway-name` for the status page: the batman gateway's
-hostname, asked from the gateway via respondd. The page itself is patched in
-gluon-patches-packages v2021.1.x (`status-page/statuspage-neanderfunk`).
+- **neanderfunk-hotfix**: Checks für den Zustand des Geräts selbst
+  (Treiberfehler, tunneldigger-Instanzen, hostapd, respondd/dropbear weg,
+  ath10k, Remote-Syslog) und ein Deadman-Watchdog für micrond; WLAN-Restart
+  oder Reboot.
+- **neanderfunk-linkcheck**: Checks für das Netz um den Knoten (Mesh-Nachbarn
+  auf WLAN und LAN, Bridges, Gateway, IPv6-Anycast); seit Version 3 auch die
+  Abhilfe für den Block-Ack-Fehler im Mesh von mac80211.
+- **neanderfunk-wifi-blackout**: WLAN-Restart und danach Reboot, wenn stundenlang
+  auf dem ganzen Knoten keine einzige Station verbunden ist.
+- **neanderfunk-weeklyreboot**: wöchentlicher Reboot donnerstags früh zwischen
+  3:15 und 6:00 Uhr.
+- **neanderfunk-common**: gemeinsame Hilfen (Prozesssuche ohne die eigene
+  Prozesskette, gemeinsames Reboot-Log) für hotfix und linkcheck.
 
-### gluon-linkcheck
+### Updates und Migration
 
-WIFI-Neighborcheck. check if interfaces with previously 2 and more neighbors have lost all neigbors for longer, see [](gluon-linkcheck/README.md)
+- **ffac-autoupdater-wifi-fallback**: Kopie aus community-packages; ein Knoten
+  ohne Mesh holt sich sein Update als WLAN-Client über ein anderes
+  Freifunknetz.
+- **neanderfunk-migrate-updatebranch**: setzt alte Autoupdater-Branches auf
+  `sackgasse` und räumt verwaiste Branch-Sektionen weg.
+- **neanderfunk-legacy-migrate**: holt Konfigurationen alter Gluon-Versionen
+  (2015.1 bis 2020.x) beim Sprung auf 2021.1 nach.
+- **neanderfunk-nodeplacer**: verschiebt einzelne Knoten per signiertem
+  Manifest in eine andere Domain (in der Sackgasse über die Firmware der
+  Ziel-Domain).
 
-### gluon-ssid-changer
+### WLAN
 
-Changes the SSID to an Offline-SSID so clients don't connect to an offline WiFi.
+- **neanderfunk-ssid-changer**: schaltet die SSID auf eine Offline-SSID, damit
+  Clients sich nicht mit einem Knoten ohne Netz verbinden.
+- **neanderfunk-preserve-wifichannel**: hält die WLAN-Kanäle über Updates und
+  setzt sie nach einem Wechsel von Site oder Domain einmal neu.
+- **neanderfunk-txpowerfix**: Country je Radio aus den Kanälen, htmode,
+  entfernt einmal festgepinnte txpower-Werte.
 
-This is a direct copy of https://github.com/Freifunk-Nord/gluon-ssid-changer 
-branch 2018.1.x 
+### Anzeige und Config-Mode
 
-### gluon-txpowerfix
+- **neanderfunk-banner**: Login-Banner mit `nodestatus` und Befehle wie
+  `nodeinfo`, `switch0`, `vpn`, `reconf`.
+- **neanderfunk-respondd**: respondd-Modul für Hardware, Radios,
+  Offline-SSID, Ethernet-Links, Speicherdruck und Temperaturen.
+- **neanderfunk-status-page**: `cgi-bin/dyn/gateway-name` für die Statusseite,
+  der Hostname des batman-Gateways, per respondd beim Gateway erfragt. Die
+  Seite selbst patcht gluon-patches-packages v2021.1.x
+  (`status-page/statuspage-neanderfunk`).
+- **neanderfunk-config-mode-theme**: Theme für den Config-Mode, responsiv,
+  mit Dark Mode; ersetzt `gluon-config-mode-theme`.
+- **neanderfunk-setup-mode**: Config-Mode auf einer Seite, Wizard und
+  erweiterte Einstellungen mit einem Speichern.
+- **neanderfunk-setup-wifi**: Setup-WLAN `setup.gluon_<MAC>` im Config-Mode,
+  über die site.conf einstellbar.
+- **neanderfunk-button-bind**: Funktion der WLAN-Taste im Config-Mode
+  wählbar.
 
-Fixes txpower on some wifi nodes since OpenWrt chaos calmer by setting the 
-country code to 00/BO so it can be set to higher values than the incorrectly
-configured german code allows. See [](gluon-txpowerfix/README.md)
+### Altpakete aus dem Eulenfunk-Feed
 
+Beide stehen in keiner Site der Sackgasse.
 
-### gluon-weeklyreboot
-
-weekly reboot sheduled on thursday morning. See [](gluon-weeklyreboot/README.md)
-
-### gluon-wificheck
-
-WIFI-Neighborcheck. restarts wifi no wifi mesh neighbours are seen after
-initially there were at lease two neighbours. See [](gluon-wificheck/README.md)
-
-### neanderfunk-legacy-migrate
-
-Migrates configs of old Gluon versions (2015.1 to 2020.x) on the jump to 2021.1.
-See neanderfunk-legacy-migrate/README.md.
+- **eulenfunk-ch13to9**: schiebt Radios beim Firmware-Update einmalig von
+  Kanal 13 auf 9, auch wenn die Kanäle gehalten werden sollen.
+- **gluon-wificheck**: WLAN-Nachbarcheck für IBSS/Ad-hoc; von
+  neanderfunk-linkcheck abgelöst.

@@ -32,7 +32,7 @@ und das Skript läuft nicht noch einmal.
    (`/lib/gluon/autoupdater/default_branch`, sonst `site.autoupdater.branch`,
    sonst der alphabetisch erste). Das ist nötig, weil `500-autoupdater` in
    2021.1 `settings.branch` nicht anfasst, sobald `settings` existiert; der
-   Knoten hinge sonst an einem Zweig ohne Sektion. Branch-Sektionen, die unsere
+   Knoten hinge sonst an einem Branch ohne Sektion. Branch-Sektionen, die unsere
    Site nicht kennt, werden gelöscht. Sektionen mit unseren Namen schreibt
    `500-autoupdater` ohnehin neu. Das vorhandene
    `910-eulenfunk-migrate-updatebranch` biegt danach unsere alten Namen auf
@@ -117,7 +117,7 @@ darin seinen Modellnamen finden. Dafür gibt es die Werkzeuge in
 [Neanderfunk/gluon-manifest-tools](https://github.com/Neanderfunk/gluon-manifest-tools)
 (`manifest-altformat.sh`, `manifeste-zusammenfuehren.sh`, `manifest-pruefen.sh`,
 für jede Gluon-Community nutzbar; dort auch die Formate je Gluon-Version und
-der Weg für x86-Altknoten). Dieser Zweig ist die Sackgasse für 4/32-Geräte (letztes Gluon dafür: 2021.1); alle anderen Geräte gehen nach 2025.1 (Zweig `v2025.1.x`), ein zusammengeführtes Manifest bietet jedem Modell die passende Linie an.
+der Weg für x86-Altknoten). Dieser Branch ist die Sackgasse für 4/32-Geräte (letztes Gluon dafür: 2021.1); alle anderen Geräte gehen nach 2025.1 (Branch `v2025.1.x`), ein zusammengeführtes Manifest bietet jedem Modell die passende Linie an.
 
 Welche Zeilen ein Knoten liest:
 
@@ -156,7 +156,7 @@ Ohne Weg per Autoupdater (bewusst nicht im Manifest, von Hand umstellen):
   (paravirtualisiert gegen GRUB). Ungetestet, daher kein Alias.
 - **Netgear WNDR3700 v4:** Upgrade-Pfad nie gegangen (Kernelpartition
   gewachsen, Gluon e1437781).
-- x86: Ziel ist 2025.1 (Zweig `v2025.1.x`), dort steht, was x86 braucht.
+- x86: Ziel ist 2025.1 (Branch `v2025.1.x`), dort steht, was x86 braucht.
 
 Offen: ob der Autoupdater sehr alter Firmwares (ecdsautils 0.3.x) heutige
 Signaturen annimmt, ist noch nicht im Labor geprüft.

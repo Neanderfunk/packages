@@ -1,26 +1,28 @@
 # ffac-autoupdater-wifi-fallback
 
-**Neanderfunk feed, branch v2021.1.x (Sackgasse, OpenWrt 19.07):** copy of
-freifunk-gluon/community-packages 1493e17 (BSD-2-Clause, see LICENSE). Only change:
-no dependency on gluon-state-check (not in Gluon 2021.1); its has_default_gw4
-check (batman gateways listed, or gw_mode server) is done inline. Tested on a
-TL-WR841N v9: Lua modules present, scan via radio name, update hosts, gateway
-check, respondd module (built with the 19.07 SDK) loads. The fallback itself
-(-f) was not run on the test node, it would flash.
+**Neanderfunk-Feed, Branch v2021.1.x (Sackgasse, OpenWrt 19.07):** Kopie von
+freifunk-gluon/community-packages 1493e17 (BSD-2-Clause, siehe LICENSE).
+Einzige Änderung: keine Dependency auf gluon-state-check (gibt es in Gluon
+2021.1 nicht); dessen Prüfung `has_default_gw4` (batman-Gateways gelistet oder
+gw_mode server) steht direkt im Code. Getestet auf einem TL-WR841N v9:
+Lua-Module vorhanden, Scan über den Namen des Radios, Update-Hosts,
+Gateway-Prüfung, respondd-Modul (mit dem SDK von 19.07 gebaut) lädt. Den
+Fallback selbst (-f) hat der Testknoten nicht ausgeführt, er hätte geflasht.
 
-If a node has no connection to the mesh, neither via wlan-mesh nor via
-mesh-vpn, it ist not possible to update this node via `autoupdater`. Therefor
-the *wifi-fallback* was developed. It checks hourly whether the node is part of
-a fully operative mesh or not. Else the node connects to a visible "Freifunknetz"
-and tries downloads an update as wlan-client via executing `autoupdater -f`.
+Hat ein Knoten keine Verbindung zum Mesh, weder über WLAN-Mesh noch über das
+Mesh-VPN, lässt er sich nicht per `autoupdater` aktualisieren. Dafür wurde der
+*wifi-fallback* entwickelt. Er prüft stündlich, ob der Knoten Teil eines voll
+funktionierenden Mesh ist. Wenn nicht, verbindet sich der Knoten mit einem
+sichtbaren "Freifunknetz" und versucht als WLAN-Client ein Update zu laden,
+indem er `autoupdater -f` ausführt.
 
-This is compatible with gluon/openwrt versions >= v2022.x (upstream statement;
-this copy runs on Gluon 2021.1, see above).
+Laut upstream läuft das ab Gluon/OpenWrt v2022.x (diese Kopie läuft auf
+Gluon 2021.1, siehe oben).
 
 ## Verhalten laut Code (Neanderfunk, 07.10.2026)
 
 Ausführlich, mit Praxistest und Zeitablauf:
-[docs/autoupdater-wifi-fallback.md im Zweig v2025.1.x](https://github.com/Neanderfunk/packages/blob/v2025.1.x/docs/autoupdater-wifi-fallback.md).
+[docs/autoupdater-wifi-fallback.md im Branch v2025.1.x](https://github.com/Neanderfunk/packages/blob/v2025.1.x/docs/autoupdater-wifi-fallback.md).
 Der Code dieser Kopie ist bis auf die eingebaute Gateway-Prüfung derselbe.
 
 Kurz, und wo die Beschreibung oben ungenau ist:
@@ -30,7 +32,7 @@ Kurz, und wo die Beschreibung oben ungenau ist:
   Nur mit `enabled=1` **und** eingeschaltetem Autoupdater, und erst ab 1 h
   Uptime.
 - **„Offline“** heißt: kein Gateway (`has_default_gw4`) **und** kein Mirror-Host
-  des Zweigs antwortet auf `ping`. Ein Mesh-Nachbar ohne Gateway zählt nicht.
+  des Branches antwortet auf `ping`. Ein Mesh-Nachbar ohne Gateway zählt nicht.
 - **Zeitgrenze:** Der erste Offline-Lauf merkt sich die Uhrzeit
   (`unreachable_since`, nur `uci save`, also im RAM; ein Neustart setzt sie
   zurück). Fallback, wenn **mehr als** 2 h vergangen sind. Weil der Lauf
@@ -39,7 +41,7 @@ Kurz, und wo die Beschreibung oben ungenau ist:
 - **Fallback:** `wifi down`, Scan je Radio nach SSIDs mit „freifunk“ (Groß/klein
   egal, also auch „Freifunk verschluesselt“, nicht aber `FF_Offline_...`), je
   Treffer offener `iw connect`, DHCP/DHCPv6 auf `fallback_if`, dann
-  `autoupdater -f -b <zweig>`. Der Rückgabewert wird nicht ausgewertet: ohne
+  `autoupdater -f -b <branch>`. Der Rückgabewert wird nicht ausgewertet: ohne
   Update werden alle Treffer nacheinander versucht, danach `wifi up`, und das
   wiederholt sich jede Stunde.
 - `network.fallback`/`fallback6` stehen dauerhaft in der Konfiguration (von
@@ -55,10 +57,10 @@ ausgelöst.
 ## /etc/config/autoupdater-wifi-fallback
 
 **autoupdater-wifi-fallback.settings.enabled:**
-- `0` disables the fallback mode
-- `1` enables the fallback mode
+- `0` schaltet den Fallback ab
+- `1` schaltet den Fallback ein
 
-### example
+### Beispiel
 ```
 config autoupdater-wifi-fallback 'settings'
 	option enabled '1'
@@ -66,6 +68,8 @@ config autoupdater-wifi-fallback 'settings'
 
 ## Credits
 
-This includes gluon-state-check from tecff to be mesh protocol independent.
-As well as using upstream wpa-supplicant-mini to support new version.
-It was formerly created by ffho as `ffho-autoupdater-wifi-fallback`
+Upstream enthält gluon-state-check von tecff, um unabhängig vom
+Mesh-Protokoll zu sein (in dieser Kopie durch die eingebaute Prüfung
+ersetzt), und nutzt das wpa-supplicant-mini von upstream, um die neue Version zu
+unterstützen. Ursprünglich von ffho als `ffho-autoupdater-wifi-fallback`
+geschrieben.

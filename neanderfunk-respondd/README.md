@@ -1,20 +1,21 @@
 neanderfunk-respondd
 ====================
 
-**Branch v2021.1.x (Sackgasse, OpenWrt 19.07):** port of the v2025.1.x
-module (wish adorfer, 2026-10-04). Differences: json-c 0.12 has no
-`json_object_deep_copy` (replaced by a serialise/parse copy), iwinfo
-2019-10-16 has no `htmode` operation (the configured htmode is read from
-`/etc/config/wireless`; Gluon 2021.1 has no ACS, so that is what runs), and
-`preserve_channels` is read from `gluon-core` the way Gluon 2021.1 does (any
-value set counts). SSIDs (`ssid`, `owe_ssid`) come from the kernel via
-nl80211 `GET_INTERFACE` (libnl-tiny): iwinfo of that age reads an AP's SSID
-from the hostapd config file, which the ssid-changer rewrites before its HUP
-even when hostapd ignores the HUP. Checked on the WR841N v9 by editing the
-config file without HUP: iwinfo showed the edited SSID, the module the one
-on air. Built with the OpenWrt 19.07.10 SDK (mips_24kc, musl
-1.1.24): 24 KB stripped, ~8.7 KB xz; tested on a TL-WR841N v9 (24111111sta)
-with a second respondd on port 1101, RSS 920 kB.
+**Branch v2021.1.x (Sackgasse, OpenWrt 19.07):** Port des Moduls aus
+v2025.1.x (Wunsch adorfer, 04.10.2026). Unterschiede: json-c 0.12 hat kein
+`json_object_deep_copy` (ersetzt durch eine Kopie per Serialisieren und
+Parsen), iwinfo 2019-10-16 hat keine Operation `htmode` (der konfigurierte
+htmode wird aus `/etc/config/wireless` gelesen; Gluon 2021.1 hat kein ACS,
+also läuft genau der), und `preserve_channels` wird aus `gluon-core` gelesen,
+so wie Gluon 2021.1 es tut (jeder gesetzte Wert zählt). Die SSIDs (`ssid`,
+`owe_ssid`) kommen vom Kernel über nl80211 `GET_INTERFACE` (libnl-tiny):
+iwinfo in diesem Alter liest die SSID eines AP aus der Konfigdatei von
+hostapd, und die schreibt der ssid-changer vor seinem HUP um, auch wenn
+hostapd den HUP ignoriert. Geprüft auf dem WR841N v9, indem die Konfigdatei
+ohne HUP geändert wurde: iwinfo zeigte die geänderte SSID, das Modul die
+gesendete. Gebaut mit dem SDK von OpenWrt 19.07.10 (mips_24kc, musl 1.1.24):
+24 KB gestrippt, ~8,7 KB xz; getestet auf einem TL-WR841N v9 (24111111sta)
+mit einem zweiten respondd auf Port 1101, RSS 920 kB.
 
 respondd-Modul (`/usr/lib/respondd/neanderfunk-respondd.so`) für die Werte,
 die die Neanderfunk-Statusseite und `nodestatus` zusätzlich zu Gluons eigenem
@@ -205,7 +206,7 @@ Welche Hardware was liefert (Testknoten, 14.09.2026):
 | Familie | Gerät | `temperature` |
 | --- | --- | --- |
 | MT7981 (filogic) | Cudy WR3000S v1, Cudy WR3000E v1 | `soc` 56–67, `mt7915_phy0/1` 46–52 |
-| MT7981 (filogic) | ZyXEL NWA50AX Pro (Schulstr7-Kiste) | `soc` 77–78; die MT7915 liefert abwechselnd 491000, 0 und ~70 °C - meist verworfen |
+| MT7981 (filogic) | ZyXEL NWA50AX Pro (Testinstallation) | `soc` 77–78; die MT7915 liefert abwechselnd 491000, 0 und ~70 °C - meist verworfen |
 | MT7986 (filogic) | MERCUSYS MR90X v1 | `soc` 42, `mt7915_phy0/1` 41/45 |
 | MT7621 + MT7915 | D-Link COVR-X1860, ZyXEL NWA55AXE | nur `mt7915_phy0/1` (55); der MT7621 hat keinen Sensor |
 | MT7621 + mt7603/mt76x2 | Xiaomi 4A Gigabit | nichts |

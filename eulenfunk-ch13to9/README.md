@@ -1,19 +1,19 @@
 eulenfunk-ch13to9
 =================
 
-this package moves nodes from channel 13 to 9 during initial upgrade.
-this is done even if "keep wifi channel" is enabled via UCI
+Das Paket schiebt Knoten beim ersten Upgrade von Kanal 13 auf Kanal 9, auch
+wenn per UCI "keep wifi channel" eingeschaltet ist.
 
-background: some clients (apple) do refuse to connect to channel13, so we
-have to move existing nodes. 
-This is a onetime-shot operation. 
+Hintergrund: Manche Clients (Apple) verbinden sich nicht mit Kanal 13,
+bestehende Knoten mussten also umziehen. Das passiert genau einmal.
 
-Not defaulting to the "site.conf" channel but to go to migrate to (static) 9 was done on purpose. 
-But having this configurable via the "new site.conf" would be an enhancement. 
-(pull requests welcome)
+Bewusst geht es nicht auf den Kanal aus der site.conf, sondern fest auf 9.
+Das über die neue site.conf einstellbar zu machen, wäre eine Verbesserung.
 
+Derzeit steht es in keiner Site der Sackgasse, nur in einer alten
+Test-Vorlage.
 
-To use the script in your firmware:
+So kommt das Skript in die eigene Firmware:
 
 ```
 GLUON_SITE_FEEDS="eulenfunk"
@@ -22,4 +22,4 @@ PACKAGES_EULENFUNK_COMMIT=*/missing/*
 PACKAGES_EULENFUNK_BRANCH=v2020.1.x
 ```
 
-With this done you can add the package `eulenfunk-ch13to9` to your `site.mk`
+Danach lässt sich das Paket `eulenfunk-ch13to9` in der `site.mk` eintragen.

@@ -1,11 +1,12 @@
 neanderfunk-config-mode-theme
 =============================
 
-**Branch v2021.1.x (Sackgasse):** unchanged from v2025.1.x. Gluon 2021.1's
-config-mode framework (gluon-web, gluon-web-model, gluon-config-mode-core)
-is the same apart from two classes this theme does not use. The layout sends
-`text/html` like 2025.1 (Gluon's own 2021.1 theme sends XHTML). The image is
-English only, so the de/fr catalogs are not installed.
+**Branch v2021.1.x (Sackgasse):** unverändert aus v2025.1.x. Das
+Config-Mode-Framework von Gluon 2021.1 (gluon-web, gluon-web-model,
+gluon-config-mode-core) ist bis auf zwei Klassen, die dieses Theme nicht
+nutzt, dasselbe. Das Layout schickt wie 2025.1 `text/html` (Gluons eigenes
+Theme in 2021.1 schickt XHTML). Das Image ist nur englisch, die Kataloge für
+de/fr werden also nicht installiert.
 
 Ersetzt `gluon-config-mode-theme`: Layout (`view/theme/layout.html`) und
 Stylesheet des Config-Mode. Das Theme ist responsiv bis Handybreite und hat

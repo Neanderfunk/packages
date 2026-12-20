@@ -1,101 +1,108 @@
 neanderfunk-wifi-blackout
 =========================
 
-**Branch v2021.1.x (Sackgasse):** port of the v2025.1.x package (decision
-adorfer, 2026-10-04), replacing the dead `eulenfunk-ath9kblackout`. Without
-`neanderfunk-common`: the reboot is done inline (sync in the background,
-`reboot -f`, sysrq as fallback), the reboot reason goes to syslog only, and
-`pgrep` replaces `nf-pgrep`. The interface type is looked up via the netdev
-name. Everything else is unchanged.
+**Branch v2021.1.x (Sackgasse):** Port des Pakets aus v2025.1.x
+(Entscheidung adorfer, 04.10.2026), ersetzt das tote
+`eulenfunk-ath9kblackout`. Ohne `neanderfunk-common`: Der Reboot läuft
+inline (sync im Hintergrund, `reboot -f`, sysrq als Fallback), der Grund des
+Reboots geht nur ins Syslog, und `pgrep` ersetzt `nf-pgrep`. Den
+Interface-Typ ermittelt es über den Namen des Netdevs. Alles andere ist
+unverändert.
 
-Forked from <https://git.ffho.net/FreifunkHochstift/ffho-packages> →
-`ffho-ath9k-blackout-workaround` (GPL, Karsten Böddeker), which came to us via
-`eulenfunk-ath9kblackout`. Renamed because the name was wrong: the failure is
-not ath9k-specific, see below.
+Fork von <https://git.ffho.net/FreifunkHochstift/ffho-packages> →
+`ffho-ath9k-blackout-workaround` (GPL, Karsten Böddeker), das über
+`eulenfunk-ath9kblackout` zu uns kam. Umbenannt, weil der Name falsch war:
+Der Fehler ist nicht ath9k-spezifisch, siehe unten.
 
-What it detects
----------------
+Was es erkennt
+--------------
 
-The radios are up and look healthy from the driver's side, but **not a single
-station is associated anywhere on the node** — no client, no mesh peer — and
-none has been for hours. Nothing recovers by itself, because nothing in the
-system considers this an error.
+Die Radios sind up und sehen aus Sicht des Treibers gesund aus, aber **auf dem
+ganzen Knoten ist keine einzige Station verbunden**, kein Client, kein
+Mesh-Peer, und das schon seit Stunden. Von selbst erholt sich nichts, weil
+nichts im System das für einen Fehler hält.
 
-The node is judged as a whole, not per radio: any interface with a station makes
-it healthy. Per radio, a 5 GHz radio without clients would be a permanent false
-positive — plenty of clients are 2.4 GHz only.
+Bewertet wird der Knoten als Ganzes, nicht je Radio: Jedes Interface mit einer
+Station macht ihn gesund. Je Radio wäre ein 5-GHz-Radio ohne Clients ein
+dauerhafter False Positive, viele Clients können nur 2.4 GHz.
 
-Why it exists next to the other checks
---------------------------------------
+Warum es neben den anderen Checks existiert
+-------------------------------------------
 
-Every other check in this feed arms only once it has seen the healthy state at
-least once since boot: `no_wifi_clients` after the first client,
-`mesh_neighbours` and `bsses` after two neighbours or networks. That "no island"
-rule is deliberate and keeps a legitimately lonely node from escalating — but it
-makes all of them **blind to a radio that is broken from the moment it comes
-up**, because the healthy state never happens and they never arm.
+Jeder andere Check in diesem Feed wird erst scharf, wenn er den gesunden State
+seit dem Boot mindestens einmal gesehen hat: `no_wifi_clients` nach dem
+ersten Client, `mesh_neighbours` und `bsses` nach zwei Nachbarn oder Netzen.
+Diese Regel "keine Insel" ist Absicht und hält einen berechtigt einsamen
+Knoten vom Eskalieren ab. Sie macht aber alle **blind für ein Radio, das vom
+ersten Moment an kaputt ist**, weil der gesunde State nie eintritt und sie nie
+scharf werden.
 
-That case is real, and it is why this check has no arming rule. The price is
-that a node which genuinely has no users and no neighbours gets restarted every
-few hours; the long `blackoutwait` is what keeps that tolerable.
+Diesen Fall gibt es wirklich, und deshalb hat dieser Check keine Regel zum
+Scharfschalten. Der Preis: Ein Knoten, der tatsächlich keine Nutzenden und
+keine Nachbarn hat, wird alle paar Stunden neu gestartet; das lange
+`blackoutwait` hält das erträglich.
 
-It is not gated on any chipset. The previous version restricted itself to ath9k
-and would have missed the Aruba AP-303 (ipq40xx) this was actually observed on.
+Es hängt an keinem Chipsatz. Die Vorgängerversion beschränkte sich auf ath9k
+und hätte den Aruba AP-303 (ipq40xx) verpasst, an dem das tatsächlich
+beobachtet wurde.
 
-What it does
-------------
+Was es tut
+----------
 
-1. Every `stepsize` minutes, ask every enabled wifi interface for its associated
-   stations. Any station anywhere → the node is healthy, timestamp refreshed.
-2. No station anywhere for longer than `blackoutwait` → restart the wifi.
-3. Still nothing after another round → reboot. In the field only a reboot has
-   helped in some of these cases.
+1. Alle `stepsize` Minuten jedes eingeschaltete WLAN-Interface nach seinen
+   verbundenen Stationen fragen. Irgendwo eine Station → der Knoten ist
+   gesund, der Zeitstempel wird erneuert.
+2. Länger als `blackoutwait` nirgends eine Station → WLAN-Restart.
+3. Nach einer weiteren Runde immer noch nichts → Reboot. Im Feld hat in
+   einigen dieser Fälle nur ein Reboot geholfen.
 
-`resetwait` is the minimum gap between two of those actions, and the clock is
-also reset whenever a radio comes up, so a freshly configured radio is never
-judged before it had a chance.
+`resetwait` ist der Mindestabstand zwischen zwei dieser Aktionen, und die Uhr
+wird auch jedes Mal zurückgesetzt, wenn ein Radio hochkommt. Ein frisch
+konfiguriertes Radio wird also nie bewertet, bevor es eine Chance hatte.
 
 site.conf
 ---------
 
-All optional; the values in brackets are the built-in defaults.
+Alles optional; die Werte in Klammern sind die eingebauten Vorgaben.
 
 ```lua
   wifi_blackout = {
-    blackoutwait = 171,  -- [171] minutes without any station before acting
-    resetwait    = 281,  -- [281] minutes minimum between two actions
-    stepsize     = 10,   -- [10]  minutes between checks (cron period)
+    blackoutwait = 171,  -- [171] Minuten ohne jede Station, bevor es handelt
+    resetwait    = 281,  -- [281] Minuten Mindestabstand zwischen zwei Aktionen
+    stepsize     = 10,   -- [10]  Minuten zwischen zwei Prüfungen (Cron-Periode)
   },
 ```
 
-The old `ath9kblackout = { ... }` block is still read at runtime, so a site that
-has not been migrated keeps working unchanged.
+Der alte Block `ath9kblackout = { ... }` wird zur Laufzeit weiter gelesen, eine
+Site, die nicht umgestellt wurde, läuft also unverändert weiter.
 
-Per node
---------
+Je Knoten
+---------
 
 ```
-uci set wifi_blackout.settings.disabled='1'             # off
-uci set wifi_blackout.settings.restarts_before_reboot='2'  # default 1
-uci set wifi_blackout.settings.check_uptime_min='10'    # default 5
+uci set wifi_blackout.settings.disabled='1'             # aus
+uci set wifi_blackout.settings.restarts_before_reboot='2'  # Vorgabe 1
+uci set wifi_blackout.settings.check_uptime_min='10'    # Vorgabe 5
 uci commit wifi_blackout
 ```
 
-The log tag is `neanderfunk-wifi-blackout` and every action names the reason, so
-`logread -f` shows what it decided.
+Das Log-Tag ist `neanderfunk-wifi-blackout`, und jede Aktion nennt den Grund,
+`logread -f` zeigt also, was es entschieden hat.
 
-History
--------
+Geschichte
+----------
 
-The package did nothing at all, on any node, for years. Three defects, each
-confirmed on real hardware:
+Das Paket hat jahrelang auf keinem Knoten irgendetwas getan. Drei Fehler, jeder
+auf echter Hardware bestätigt:
 
-* it selected radios by `hwmode == '11g'`, but OpenWrt 21.02 replaced `hwmode`
-  with `band`, so no interface ever qualified;
-* the ifup hotplug handler declared `local` at file scope, which busybox ash
-  rejects outright, so `/tmp/ath9kblackout.reset` was never written;
-* the fallback that would have created that marker tested for
-  `/etc/config/wireles` — a typo — so the script exited on every single run.
+* Es wählte die Radios nach `hwmode == '11g'` aus, aber OpenWrt 21.02 ersetzte
+  `hwmode` durch `band`, also kam nie ein Interface in Frage;
+* der ifup-Hotplug-Handler deklarierte `local` auf Dateiebene, was busybox ash
+  rundweg ablehnt, also wurde `/tmp/ath9kblackout.reset` nie geschrieben;
+* der Fallback, der diesen Marker angelegt hätte, prüfte auf
+  `/etc/config/wireles` (ein Tippfehler), also beendete sich das Skript bei
+  jedem einzelnen Run.
 
-The last two masked the first: had only the typo been fixed, every node would
-have restarted its wifi every few hours regardless of chipset.
+Die letzten beiden verdeckten den ersten: Wäre nur der Tippfehler behoben
+worden, hätte jeder Knoten sein WLAN alle paar Stunden neu gestartet, egal
+welcher Chipsatz.

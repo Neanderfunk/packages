@@ -1,14 +1,16 @@
 neanderfunk-preserve-wifichannel
 ================================
 
-**Branch v2021.1.x (Sackgasse):** port of the v2025.1.x package, replaces
-`ffffm-keep-radio-channel` (which set the switch on every update regardless of
-the site). In Gluon 2021.1 the switch is `gluon-core.@wireless[0].preserve_channels`
-and any value set counts as on, so "off" means the option is absent; whether
-the site default has been applied once is kept in
-`/lib/gluon/core/sysconfig/neanderfunk_preserve_wifichannel_seeded`, so a switch
-removed on purpose stays off. Bands come from `hwmode`. Nodes coming from the
-old Sackgasse already have the switch (set by ffffm) and keep it.
+**Branch v2021.1.x (Sackgasse):** Port des Pakets aus v2025.1.x, ersetzt
+`ffffm-keep-radio-channel` (das den Schalter bei jedem Update setzte, egal was
+die Site vorgab). In Gluon 2021.1 heißt der Schalter
+`gluon-core.@wireless[0].preserve_channels`, und jeder gesetzte Wert gilt als
+an; "aus" heißt also, die Option fehlt. Ob die Vorgabe der Site schon einmal
+angewendet wurde, steht in
+`/lib/gluon/core/sysconfig/neanderfunk_preserve_wifichannel_seeded`, ein
+absichtlich entfernter Schalter bleibt also aus. Die Bänder kommen aus
+`hwmode`. Knoten aus der alten Sackgasse haben den Schalter schon (von ffffm
+gesetzt) und behalten ihn.
 
 Macht `wifi24.preserve_channels` aus der site.conf zum Default fuer Gluons
 uci-Option `gluon.wireless.preserve_channels` - und uebernimmt nach einem Site-

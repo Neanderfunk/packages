@@ -1,13 +1,14 @@
 neanderfunk-setup-wifi
 ======================
 
-**Branch v2021.1.x (Sackgasse):** port of v2025.1.x. OpenWrt 19.07 has no
-`/etc/init.d/wpad` (netifd starts hostapd itself), so S19 does nothing;
-`gluon.setup-mode` is missing, the LED fallback ignores that. Needs
-gluon-patches-packages v2021.1.x `setup-mode-network/` (dnsmasq bound to
-br-setup). Checked on a TL-WR841N v9: site defaults, SSID/PSK from the MAC
-and the generated AP/bridge config (in a temp directory); not yet in a real
-setup mode, the node is only reachable remotely.
+**Branch v2021.1.x (Sackgasse):** Port aus v2025.1.x. OpenWrt 19.07 hat kein
+`/etc/init.d/wpad` (netifd startet hostapd selbst), S19 tut also nichts;
+`gluon.setup-mode` fehlt, der LED-Fallback übergeht das. Braucht
+gluon-patches-packages v2021.1.x `setup-mode-network/` (dnsmasq an br-setup
+gebunden). Geprüft auf einem TL-WR841N v9: Vorgaben der Site, SSID/PSK aus
+der MAC und die erzeugte Konfiguration für AP und Bridge (in einem
+temporären Verzeichnis); noch nicht in einem echten Setup-Mode, der Knoten
+ist nur aus der Ferne erreichbar.
 
 Setup-Mode per WLAN: Im Setup-Mode spannt der Knoten ein eigenes WLAN
 `setup.gluon_<letzte 4 Hexziffern der primären MAC>` auf. Wer sich verbindet,

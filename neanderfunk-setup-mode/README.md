@@ -1,15 +1,16 @@
 neanderfunk-setup-mode
 ======================
 
-**Branch v2021.1.x (Sackgasse):** port of v2025.1.x. Two changes:
-luaposix 33 has no flags argument for `glob()`, and `MultiListValue` (Gluon
-2023.1) is absent, so the check for it is guarded. Without Gluon's
-wizard-save-lock patch the lock is only taken by the auto exit; a double tap
-on "Save & restart" can still start two saves (as with Gluon's own wizard).
-Checked on a TL-WR841N v9 in normal mode (config-mode directory as a tmpfs
-copy with web-wizard and web-advanced pages, second uhttpd on localhost):
-page renders in 1.5 s, all groups present, an invalid latitude rejects the
-whole save, nothing written.
+**Branch v2021.1.x (Sackgasse):** Port aus v2025.1.x. Zwei Änderungen:
+luaposix 33 hat kein Flags-Argument für `glob()`, und `MultiListValue`
+(Gluon 2023.1) fehlt, die Prüfung darauf ist deshalb abgesichert. Ohne Gluons
+Patch für den Lock beim Speichern im Wizard nimmt nur der Auto-Exit den
+Lock; ein Doppeltipp auf "Speichern & Neustarten" kann also noch zwei
+Speichervorgänge starten (wie bei Gluons eigenem Wizard). Geprüft auf einem
+TL-WR841N v9 im Normalbetrieb (Verzeichnis des Config-Mode als tmpfs-Kopie
+mit den Seiten aus web-wizard und web-advanced, zweiter uhttpd auf
+localhost): Die Seite rendert in 1,5 s, alle Gruppen sind da, ein ungültiger
+Breitengrad weist das ganze Speichern ab, nichts wird geschrieben.
 
 Der Config-Mode auf **einer** Seite: oben der Wizard (Knoten, Standort,
 Internetverbindung, Außenbereich), darunter jedes Formular der Erweiterten
