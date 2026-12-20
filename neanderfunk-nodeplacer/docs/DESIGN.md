@@ -1,191 +1,206 @@
 # Design: nodeplacer
 
-Stand: 2026-09-04. Entscheidungen mit Begruendung stehen in
-[DECISIONS.md](DECISIONS.md); dieses Dokument beschreibt den Zielzustand.
+Dieses Dokument beschreibt den Ist-Zustand des Pakets (Stand 20.12.2026,
+Branch `v2025.1.x`). Entscheidungen mit Begründung und ihre Geschichte
+stehen in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Problem
 
-Ein Knoten laeuft in einer Layer-2-Domain, in die er nicht gehoert: falsche
-Firmware geflasht, Umzug des Besitzers, Neuzuschnitt von Domains, Besitzer
-nicht erreichbar. Die Community moechte ihn **gezielt und einzeln** in die
-richtige Domain bringen, ohne physischen Zugriff und ohne den Besitzer zu
-brauchen.
+Ein Knoten läuft in einer Domain, in die er nicht gehört: falsche Firmware
+geflasht, Umzug der Knotenbetreibenden, Neuzuschnitt von Domains,
+Knotenbetreibende nicht erreichbar. Die Community möchte ihn **gezielt und
+einzeln** in die richtige Domain bringen, ohne physischen Zugriff und ohne
+die Knotenbetreibenden zu brauchen.
 
 Bestehende Mittel greifen nicht:
 
-* hoodselector braucht Geokoordinaten und Multidomain und entscheidet
-  dezentral; er laesst sich nicht fuer einen einzelnen Knoten uebersteuern.
+* hoodselector braucht Geokoordinaten und Multi-Domain und entscheidet
+  dezentral; er lässt sich nicht für einen einzelnen Knoten übersteuern.
 * scheduled-domain-switch verschiebt ganze Domains, nicht einzelne Knoten.
 * Der Autoupdater kennt nur "gleiche Domain, neuere Version".
 
 ## 2. Grundidee
 
-Der Knoten holt regelmaessig eine **signierte Steuerdatei** (Manifest) von
-einem Server der eigenen Community, prueft die Signaturen mit den bereits
-vorhandenen Autoupdater-Schluesseln und schaut, ob er selbst darin
-adressiert ist. Wenn ja, fuehrt er den beschriebenen Wechsel aus.
+Der Knoten holt regelmäßig eine **signierte Steuerdatei**
+(`nodeplacer.manifest`) von einem Server der eigenen Community, prüft die
+Signaturen mit den schon vorhandenen Autoupdater-Keys und schaut, ob er
+selbst darin adressiert ist. Wenn ja, führt er den beschriebenen Wechsel
+aus.
 
-Die Steuerdatei uebernimmt bewusst das Autoupdater-Manifest-Format
+Die Steuerdatei übernimmt bewusst das Format des Autoupdater-Manifests
 (Kopfzeilen, Nutzdaten, `---`, Signaturen), damit Signierwerkzeuge
-(`contrib/sign.sh`, `ecdsasign`), Schluessel und Denkweise der Maintainer
-unveraendert weiterverwendet werden koennen.
+(`contrib/sign.sh`, `ecdsasign`), Keys und Denkweise der Maintainer
+unverändert weiterverwendet werden können.
 
 ## 3. Betriebsmodi
 
-Die Firmware kann Single-Domain oder Multidomain sein; das Manifest kann pro
-Knoten eine von zwei Methoden anweisen.
+Die Firmware kann Single-Domain oder Multi-Domain sein; die Steuerdatei kann
+pro Knoten eine von zwei Methoden anweisen.
 
-### 3.1 Methode `domain` (nur Multidomain-Firmware, zurueckgestellt, D-026)
+### 3.1 Methode `domain` (nur Multi-Domain-Firmware)
 
-Ziel ist eine Domain, die in der installierten Firmware enthalten ist.
+Ziel ist eine Domain, die in der installierten Firmware enthalten ist. Seit
+20.11.2026 getestet und im Feld benutzt.
 
-1. Pruefen: `/lib/gluon/domains/<ziel>.json` existiert, `<ziel>` ungleich
-   `gluon.core.domain`.
+1. Prüfen: `/lib/gluon/domains/<ziel>.json` existiert, `<ziel>` ungleich
+   `gluon.core.domain` (sonst ist nichts zu tun).
 2. `gluon-switch-domain <ziel>` aufrufen. Das setzt `switch_domain`,
    committet und rebootet; beim Boot wendet gluon-core den Wechsel an.
 3. Kein eigenes Herumschreiben an `gluon.core.domain`, kein eigenes
    `gluon-reconfigure`.
 
-Ist die Zieldomain nicht in der Firmware enthalten, ist dieser Weg
-unmoeglich; das Manifest muss dann Methode `firmware` verwenden. Der Knoten
-lehnt eine unpassende Anweisung mit Logmeldung ab.
+Ist die Ziel-Domain nicht in der Firmware enthalten, ist dieser Weg
+unmöglich; die Steuerdatei muss dann die Methode `firmware` verwenden. Der
+Knoten lehnt eine unpassende Anweisung mit Logmeldung ab.
 
-### 3.2 Methode `firmware` (Single-Domain, auch Multidomain moeglich)
+### 3.2 Methode `firmware` (Single-Domain, auch Multi-Domain möglich)
 
 Ziel ist eine andere Firmware derselben Community, deren Image auf dem
-Autoupdate-Server der Zieldomain liegt.
+Autoupdate-Server der Ziel-Domain liegt.
 
 **"Schon da"-Kurzschluss (D-035):** optionales `target=<site_code>` im
-Eintrag. Stimmt es mit `gluon.site.site_code()` des Knotens ueberein,
-endet der Lauf sofort, still bis auf eine Logzeile - noch vor dem
-UCI-Delta und dem Aufruf des Autoupdaters. Ohne `target` kann der Knoten
-"muss noch wechseln" nicht von "hat schon gewechselt" unterscheiden, weil
-`--force-version` (Punkt 3 unten) den Versionsvergleich bewusst umgeht;
-der Versuchszaehler (D-012) begrenzt dann die Wiederholungen, ersetzt aber
-kein sauberes "nichts zu tun". `target` ist deshalb dringend empfohlen,
-bleibt aber optional fuer Umzuege in eine fremde Community, deren
-site_code nicht bekannt ist (D-020).
+Eintrag. Stimmt es mit `gluon.site.site_code()` des Knotens überein, endet
+der Lauf sofort, still bis auf eine Logzeile, noch vor dem UCI-Delta und dem
+Aufruf des Autoupdaters. Ohne `target` kann der Knoten "muss noch wechseln"
+nicht von "hat schon gewechselt" unterscheiden, weil `--force-version`
+(Punkt 3 unten) den Versionsvergleich bewusst umgeht; der Versuchszähler
+(D-012) begrenzt dann die Wiederholungen, ersetzt aber kein sauberes "nichts
+zu tun". `target` ist deshalb dringend empfohlen, bleibt aber optional für
+Umzüge in eine fremde Community, deren `site_code` nicht bekannt ist (D-020).
 
-1. Mirrors der Zieldomain kommen aus dem Manifest.
-2. Branch: aus dem Manifest, sonst der aktuelle `autoupdater.settings.branch`.
-3. Aufruf des regulaeren Autoupdaters mit Kommandozeilen-Overrides, ohne
-   UCI-Aenderungen:
+1. Mirrors der Ziel-Domain kommen aus der Steuerdatei.
+2. Branch: aus der Steuerdatei, sonst der aktuelle
+   `autoupdater.settings.branch`.
+3. Keys und Threshold: aus der lokalen UCI-Branch-Section `<branch>`, soweit
+   die Steuerdatei nichts anderes angibt (Abweichungen siehe unten). Was
+   abweicht, kommt ins UCI-Delta. Existiert die Section lokal nicht, sind
+   `pubkey=`-Angaben Pflicht.
+4. Aufruf des regulären Autoupdaters mit Overrides auf der Kommandozeile:
 
    ```
    autoupdater -f --force-version -b <branch> <mirror1> [<mirror2> ...]
    ```
 
    * `-f` ignoriert `enabled=0` und die Update-Wahrscheinlichkeit.
-   * `--force-version` erlaubt gleiche oder aeltere Versionsnummer.
+   * `--force-version` erlaubt eine gleiche oder ältere Versionsnummer.
    * Mirrors auf der Kommandozeile ersetzen die konfigurierten.
-   * Pubkeys und `good_signatures` kommen aus der lokalen UCI-Branch-Section
-     `<branch>`. Sie muss existieren; bei gleicher Community ist das der
-     Normalfall.
-4. Der Autoupdater prueft das Firmware-Manifest der Zieldomain, laedt das
-   Image, prueft Hash und `sysupgrade --test`, flasht und rebootet
-   (D-032: die dafuer geltende Signaturschwelle ist das eigene aktuelle
-   Vertrauensniveau des Knotens, nicht ein zufaellig lokal unter dem
-   Zielbranch-Namen konfigurierter Wert, siehe unten).
-5. Nach dem Boot schreibt die neue Firmware ihre eigenen Mirrors und
-   Pubkeys aus ihrer site.conf nach UCI. `settings.branch` bleibt erhalten.
+5. Der Autoupdater prüft das Firmware-Manifest der Ziel-Domain, lädt das
+   Image, prüft Hash und `sysupgrade --test`, flasht und rebootet. Der dafür
+   geltende Threshold ist die eigene aktuelle Vertrauensstufe des Knotens,
+   nicht ein Wert, der zufällig lokal unter dem Namen des Ziel-Branches
+   konfiguriert ist (D-032, siehe unten).
+6. Nach dem Boot schreibt die neue Firmware ihre eigenen Mirrors und Keys aus
+   ihrer site.conf nach UCI. `settings.branch` bleibt erhalten.
 
-Abweichungen der Zieldomain (D-030): Branchname, Signaturschluessel und
-Mindestzahl Signaturen sind drei unabhaengige Eigenschaften. Das Manifest
-gibt nur an, was abweicht:
+Abweichungen der Ziel-Domain (D-030): Branch-Name, Keys und Mindestzahl
+Signaturen sind drei unabhängige Eigenschaften. Die Steuerdatei gibt nur an,
+was abweicht:
 
-| Zieldomain weicht ab in | Key im Manifest | Wirkung |
+| Ziel-Domain weicht ab in | Key in der Steuerdatei | Wirkung |
 |---|---|---|
-| nichts | keiner | Branch, Schluessel und Schwelle des Knotens gelten |
-| Branchname | `branch=` | anderer Sektionsname, Dateiname und `BRANCH=`-Wert |
-| Schluesseln | `pubkey=` | ueberschreibt `pubkey` der Branch-Section im Delta |
-| Schwelle | `good_signatures=` | ueberschreibt `good_signatures` im Delta |
+| nichts | keiner | Branch, Keys und Threshold des Knotens gelten |
+| Branch-Name | `branch=` | anderer Name der Section, Dateiname und `BRANCH=`-Wert |
+| Keys | `pubkey=` | überschreibt `pubkey` der Branch-Section im Delta |
+| Threshold | `good_signatures=` | überschreibt `good_signatures` im Delta |
 
-**Default der Schwelle (D-032):** Ohne `good_signatures=` im Eintrag ist
-die Schwelle **nicht** der Wert, der zufaellig schon lokal unter dem
-Zielbranch-Namen konfiguriert ist (der kann von einem Branch stammen, den
-der Knoten gerade gar nicht faehrt, also veraltet oder unpassend sein).
-Massgeblich ist stattdessen das eigene aktuelle Vertrauensniveau des
-Knotens: derselbe Wert, der schon `nodeplacer.manifest` selbst pruefte
-(site.conf-Override `nodeplacer.good_signatures`, sonst die Schwelle des
-**aktiven** Autoupdater-Branches, D-031). Wer eine Steuerdatei mit N
-Signaturen unterschreiben kann, darf den Knoten auch auf eine Firmware
-schicken, die nur N Signaturen traegt - unabhaengig davon, welchen
-Zielbranch-Namen die Firmware dort verwendet.
+**Default des Thresholds (D-032):** Ohne `good_signatures=` im Eintrag ist
+der Threshold **nicht** der Wert, der zufällig schon lokal unter dem Namen
+des Ziel-Branches konfiguriert ist (der kann von einem Branch stammen, auf
+dem der Knoten gerade gar nicht läuft, also veraltet oder unpassend sein).
+Maßgeblich ist stattdessen die eigene aktuelle Vertrauensstufe des Knotens:
+derselbe Wert, der schon `nodeplacer.manifest` selbst prüfte (Override
+`nodeplacer.good_signatures`, sonst der Threshold des **aktiven**
+Autoupdater-Branches, D-031). Wer eine Steuerdatei mit N Signaturen
+unterschreiben kann, darf den Knoten auch auf eine Firmware schicken, die nur
+N Signaturen trägt, unabhängig davon, welchen Branch-Namen die Firmware dort
+verwendet.
 
 Alles davon landet **nur im UCI-Delta** (`uci set` ohne `commit`, also
 `/tmp/.uci`). libuci wendet das Delta beim Laden an, der Autoupdater sieht
-die Werte, nach dem Reboot sind sie weg. Das gilt jetzt auch, wenn die
-Branch-Section lokal bereits existiert; frueher wurden mitgelieferte
-Schluessel dann stillschweigend ignoriert.
+die Werte, nach dem Reboot sind sie weg. Das gilt auch, wenn die
+Branch-Section lokal schon existiert (D-030).
 
-Sonderfaelle:
+Sonderfälle:
 
 * Branch existiert lokal nicht: `pubkey=` ist Pflicht, sonst Abbruch.
-* Schwelle groesser als die Zahl der wirksamen Schluessel: Abbruch mit
-  Logmeldung, bevor der Autoupdater startet.
-* Ein Lauf, der nicht mit einem echten Flash endet - ein `-n`-Trockenlauf
-  oder ein fehlgeschlagener echter Lauf (Mirror nicht erreichbar,
-  Firmware-Manifest ungenuegend signiert, `sysupgrade --test` scheitert) -
-  hinterlaesst **keine** Spur im UCI-Delta (D-032): der Autoupdater laeuft
-  als Kindprozess, und `uci:revert()` setzt die Branch-Section danach exakt
-  auf den Flash-Stand zurueck. Ohne das wuerde eine ueberschriebene, zu
-  niedrige Schwelle bis zum naechsten Reboot auch fuer den regulaeren,
-  per Cron laufenden Autoupdater gelten.
+* Threshold größer als die Zahl der wirksamen Keys: Abbruch mit Logmeldung,
+  bevor der Autoupdater startet.
+* Ein Lauf, der nicht mit einem echten Flash endet (ein `-n`-Trockenlauf
+  oder ein fehlgeschlagener echter Lauf: Mirror nicht erreichbar,
+  Firmware-Manifest ungenügend signiert, `sysupgrade --test` scheitert),
+  hinterlässt **keine** Spur im UCI-Delta (D-033): Der Autoupdater läuft als
+  Kindprozess, und `uci:revert()` setzt die Branch-Section danach exakt auf
+  den Stand im Flash zurück. Ohne das würde ein überschriebener, zu
+  niedriger Threshold bis zum nächsten Reboot auch für den regulären, per
+  Cron laufenden Autoupdater gelten.
+* Läuft während des Firmware-Wechsels ein `gluon-reconfigure`, verwirft
+  `000-nodeplacer` den vorübergehenden Branch-Override, bevor
+  `001-reset-uci` committet (D-041).
 * Wechsel auf eine Firmware mit anderem Major-Compat (sehr alte Knoten):
   `sysupgrade --test` scheitert, der Autoupdater bricht ab. Solche Knoten
   brauchen einen Zwischenschritt (erst Update in der alten Domain).
+* Setzt die aktive Domain-Datei eigene Keys oder einen eigenen Threshold
+  (D-045), lehnt der Knoten die Methode `firmware` ab.
 
 ### 3.3 Verhalten je Firmware-Typ
 
 | Firmware | `domain` | `firmware` |
 |---|---|---|
 | Single-Domain | abgelehnt (keine Domains) | ja |
-| Multidomain, Ziel enthalten | ja (bevorzugt, kein Flash) | moeglich, aber unnoetig |
-| Multidomain, Ziel nicht enthalten | abgelehnt | ja |
+| Multi-Domain, Ziel enthalten | ja (bevorzugt, kein Flash) | möglich, mit Hinweis im Log (D-037) |
+| Multi-Domain, Ziel nicht enthalten | abgelehnt | ja |
 
 ## 4. Steuerkanal
 
 ### 4.1 Abruf
 
-* Liste von Basis-URLs in site.conf: `nodeplacer.mirrors`.
-* Dateiname: `<basis>/nodeplacer.manifest`, eine zentrale Datei fuer die
-  ganze Community, bei Neanderfunk fuer alle 40+ Domains (D-010). Sie
-  enthaelt nur die Ausnahmefaelle und hat nie mehr als 100 Zeilen (D-021). Sie wird von Hand gepflegt und signiert (D-017);
-  eine Datei pro Quell-Domain waere fuer Menschen mehr Arbeit ohne
-  Nutzen bei einer Handvoll Eintraegen.
-* Mirrors werden zufaellig durchprobiert; erster erfolgreicher Download
-  mit gueltigen Signaturen gewinnt. Mirror ohne Datei (404) ist kein Fehler,
+* Mirrors: `nodeplacer.mirrors`, auf Multi-Domain-Firmware in jeder
+  Domain-Datei (D-044), auf Single-Domain-Firmware in der site.conf. Fehlt
+  die Angabe, nimmt der Knoten die Mirrors seines Autoupdater-Branches
+  (D-042).
+* Dateiname: `<mirror>/nodeplacer.manifest`. Gedacht ist eine Datei für die
+  ganze Community (D-010). Sie enthält nur die Ausnahmefälle und hat nie
+  mehr als 100 Zeilen (D-021). Sie wird von Hand gepflegt und signiert
+  (D-017); eine Datei pro Quell-Domain wäre für Menschen mehr Arbeit ohne
+  Nutzen bei einer Handvoll Einträgen.
+* Mirrors werden zufällig durchprobiert; der erste erfolgreiche Download mit
+  gültigen Signaturen gewinnt. Ein Mirror ohne Datei (404) ist kein Fehler,
   sondern "nichts zu tun".
-* Rhythmus: stuendlich zu einer zufaelligen Minute (wie Autoupdater-Fallback),
-  Cron-Datei `/usr/lib/micron.d/nodeplacer`, erzeugt vom Upgrade-Skript.
+* Rhythmus: stündlich zu einer zufälligen Minute (wie der
+  Autoupdater-Fallback), Cron-Datei `/usr/lib/micron.d/nodeplacer`, erzeugt
+  vom Upgrade-Skript.
 
-### 4.2 Signaturpruefung
+### 4.2 Signaturprüfung
 
-* Verfahren wie im Autoupdater: alles vor `---` zeilenweise hashen,
-  Zeilen danach sind Signaturen, n-of-m gegen Pubkeys.
-* **Vertrauensanker ist der aktive Autoupdater-Branch** (D-031). Sowohl die
-  Schluessel als auch die Mindestzahl gueltiger Signaturen kommen aus
-  `autoupdater.<settings.branch>`: wer eine Firmware fuer diesen Knoten
-  freigeben darf, darf ihn auch verschieben. Laeuft der Knoten auf
-  `stable` mit drei geforderten Signaturen, braucht auch die Steuerdatei
-  drei; laeuft er auf `broken` mit einer, genuegt eine.
-* `nodeplacer.pubkeys` und `nodeplacer.good_signatures` in site.conf sind
-  optionale Overrides und in aller Regel nicht sinnvoll. Sie sind fuer den
-  Fall gedacht, dass eine Community die Umzugs-Befugnis bewusst anders
-  fassen will als die Firmware-Freigabe.
+* Verfahren wie im Autoupdater: alles vor `---` zeilenweise hashen, Zeilen
+  danach sind Signaturen, n-of-m gegen die Keys.
+* **Keys und Threshold für die Steuerdatei kommen aus dem aktiven
+  Autoupdater-Branch** (D-031), also aus `autoupdater.<settings.branch>`:
+  Wer eine Firmware für diesen Knoten freigeben darf, darf ihn auch
+  verschieben. Läuft der Knoten auf `stable` mit drei geforderten
+  Signaturen, braucht auch die Steuerdatei drei; läuft er auf `broken` mit
+  einer, genügt eine.
+* `nodeplacer.pubkeys` und `nodeplacer.good_signatures` in der site.conf
+  sind optionale Overrides und in aller Regel nicht sinnvoll. Sie sind für
+  den Fall gedacht, dass eine Community die Befugnis zum Umzug bewusst anders
+  fassen will als die Firmware-Freigabe. Beide dürfen auch in einer
+  Domain-Datei stehen (D-045); dann ersetzt die Liste der Domain die der
+  Site, `good_signatures` der Domain ist ein oberes Limit (der kleinere Wert
+  aus ihm und dem Threshold des laufenden Autoupdater-Branches), und der
+  Knoten nimmt nur noch die Methode `domain` an.
 * Fehlt der aktive Branch in der Autoupdater-Konfiguration und ist auch
-  nichts in site.conf gesetzt, bricht der Helfer ab (fail closed).
-* Implementierung ueber **libecdsautil**, das wegen des Autoupdaters auf
-  jedem Knoten liegt. Download, Hashen und Pruefung erledigt ein kleiner
-  C-Helfer `nodeplacer-fetch`, der aus der Autoupdater-Codebasis
-  abgeleitet ist (D-015). Er gibt nur verifizierte Nutzdaten an das
-  Lua-Hauptprogramm weiter.
-* Bei zu wenigen gueltigen Signaturen: Abbruch mit Logmeldung, keine
-  Aktion, naechster Mirror wird **nicht** probiert (ein manipulierter Mirror
-  darf nicht durch Wiederholung "gewinnen"; ein defekter Mirror wird
-  ohnehin beim naechsten Lauf durch die Zufallsauswahl umgangen).
+  nichts überschrieben, bricht `nodeplacer-fetch` ab (fail closed).
+* Umsetzung über **libecdsautil**, das wegen des Autoupdaters auf jedem
+  Knoten liegt. Download, Hashen und Prüfung erledigt `nodeplacer-fetch`, ein
+  kleiner C-Helfer, der aus der Codebasis des Autoupdaters abgeleitet ist
+  (D-015). Er gibt nur verifizierte Nutzdaten an das Lua-Hauptprogramm
+  weiter.
+* Bei zu wenigen gültigen Signaturen: Abbruch mit Logmeldung, keine Aktion,
+  der nächste Mirror wird **nicht** probiert (ein manipulierter Mirror darf
+  nicht durch Wiederholung "gewinnen"; ein defekter Mirror wird ohnehin beim
+  nächsten Lauf durch die Zufallsauswahl umgangen).
 
-### 4.3 Manifest-Inhalt
+### 4.3 Inhalt der Steuerdatei
 
 Siehe [MANIFEST-FORMAT.md](MANIFEST-FORMAT.md). Kurzfassung:
 
@@ -193,8 +208,8 @@ Siehe [MANIFEST-FORMAT.md](MANIFEST-FORMAT.md). Kurzfassung:
 FORMAT=1
 DATE=2026-09-04 12:00:00+02:00
 EXPIRES=2026-10-04 12:00:00+02:00
-80afcacfc55c domain target=ffnef21dias
-80afcacfc55d firmware branch=stable mirror=http://firmware.ffnef.de/firmware/stable/10_wlf/sysupgrade mirror=http://[fd66:666e:6566:640a::733]/firmware/stable/10_wlf/sysupgrade target=nef-10_wlf
+80afcacfc55c domain target=21_dias
+80afcacfc55d firmware branch=stable mirror=http://firmware.example.org/firmware/stable/10_wlf/sysupgrade mirror=http://[2001:db8::1]/firmware/stable/10_wlf/sysupgrade target=nef-10_wlf
 ---
 <signatur>
 <signatur>
@@ -202,19 +217,19 @@ EXPIRES=2026-10-04 12:00:00+02:00
 
 ## 5. Ablauf auf dem Knoten (ein Lauf)
 
-Zweiteilung (D-015): C-Helfer holt und verifiziert, Lua entscheidet.
+Zweiteilung (D-015): Der C-Helfer holt und verifiziert, Lua entscheidet.
 
 ```
 [Lua: /usr/sbin/nodeplacer]
 lock holen (sonst exit)
 disable-Schalter pruefen (uci nodeplacer.settings.disable) -> exit
-autoupdater oder sysupgrade laeuft (/proc-Scan)? -> exit (D-024)
 setup-mode aktiv? -> exit
+autoupdater oder sysupgrade laeuft (/proc-Scan)? -> exit (D-024)
 nodeplacer-fetch aufrufen, stdout einsammeln
 
     [C: nodeplacer-fetch, aus autoupdater.c/uclient.c/manifest.c]
     UCI lesen: nodeplacer.settings.mirror, good_signatures, pubkey
-      (pubkey-Fallback: autoupdater.<settings.branch>.pubkey)
+      (Fallback: Mirrors, Keys und Threshold von autoupdater.<settings.branch>)
     mirrors mischen
     fuer mirror in mirrors:
         <mirror>/nodeplacer.manifest laden (404/fehler -> naechster mirror)
@@ -222,225 +237,219 @@ nodeplacer-fetch aufrufen, stdout einsammeln
         n-of-m pruefen (zu wenig -> exit 3, kein weiterer mirror)
         kopf pruefen (FORMAT, DATE, EXPIRES)
         verifizierten nutzdatenteil auf stdout, exit 0
-    exit 2 (kein manifest gefunden)
+    exit 2 (keine steuerdatei gefunden)
 
 kopf und zeilen parsen (manifest.lua)
 eintrag fuer eigene node_id suchen (keiner -> exit 0, "nicht adressiert")
+DATE nicht aelter als das zuletzt angewandte, sonst exit
+nicht bereits 3 Versuche fuer dieses ziel im rollenden 7-Tage-Fenster
 plausibilitaet: ziel != aktuell, methode passt zur firmware
-zustand pruefen: nicht bereits N Versuche fuer dieses ziel, cooldown, DATE neuer als zuletzt
-versuch protokollieren (uci nodeplacer.state.*, commit)
+versuch in /tmp/nodeplacer.state vermerken
 aktion ausfuehren (gluon-switch-domain | autoupdater ...)
 ```
 
-Warum der C-Helfer auch den Kopf prueft: `DATE`/`EXPIRES` liegen im
-signierten Teil; die Pruefung ist im C-Code (parse_rfc3339) vorhanden.
-Lua bekommt nur Manifeste, die formal gueltig und nicht abgelaufen sind.
+Warum der C-Helfer auch den Kopf prüft: `DATE`/`EXPIRES` liegen im
+signierten Teil; die Prüfung ist im C-Code (`parse_rfc3339`) vorhanden. Lua
+bekommt nur Steuerdateien, die formal gültig und nicht abgelaufen sind.
 
 ## 6. Sicherheit
 
-* Schutz vor fremder Steuerung: ausschliesslich signierte Manifeste,
-  Mindestsignaturen aus der Firmware (nicht aus dem Manifest). Ein Angreifer
-  mit Kontrolle ueber einen Mirror kann nur alte, echte Manifeste ausliefern.
+* Schutz vor fremder Steuerung: ausschließlich signierte Steuerdateien,
+  Mindestzahl der Signaturen aus der Firmware (nicht aus der Steuerdatei).
+  Ein Angreifer mit Kontrolle über einen Mirror kann nur alte, echte
+  Steuerdateien ausliefern.
 * Replay: `EXPIRES` (Pflicht, empfohlen Wochen, nicht Monate) begrenzt, wie
-  lange ein altes Manifest wirkt. Zusaetzlich merkt sich der Knoten das
-  `DATE` des zuletzt angewandten Manifests und wendet aeltere nicht an.
-* Rueckweg: Methode `firmware` kann nur auf Images zeigen, die vom
-  Autoupdater mit den lokalen Pubkeys akzeptiert werden. Das Manifest
-  allein kann keine fremde Firmware einschleusen.
-* Schluessel und Schwelle im Manifest (3.2) sind der Punkt, an dem das
-  Manifest Vertrauen ausweitet. Wer es unterschreiben kann, kann einen
-  Knoten auf nahezu beliebige Firmware zeigen lassen. Damit ist die
-  Signatur unter `nodeplacer.manifest` der einzige Vertrauensanker dieses
-  Eingriffs (D-030). Begrenzt wird der Schaden nur dadurch, dass die Werte
-  im RAM stehen und fuer genau einen Autoupdater-Lauf gelten, und dadurch,
-  wie hoch `nodeplacer.good_signatures` in der Firmware steht.
-* `disable`-Schalter fuer den Besitzer (UCI, optional spaeter Config-Mode).
-  Der Knoten liegt in der Verantwortung seines Besitzers; die Community
-  darf ihn verschieben, aber der Besitzer soll es unterbinden koennen.
+  lange eine alte Steuerdatei wirkt. Zusätzlich merkt sich der Knoten das
+  `DATE` der zuletzt angewandten Steuerdatei und wendet ältere nicht an.
+* Ohne `pubkey=` kann die Methode `firmware` nur auf Images zeigen, die der
+  Autoupdater mit den lokalen Keys akzeptiert.
+* Keys und Threshold in der Steuerdatei (3.2) sind der Punkt, an dem sie
+  Vertrauen ausweitet. Wer sie unterschreiben kann, kann einen Knoten auf
+  nahezu beliebige Firmware zeigen lassen. Damit ist die Signatur unter
+  `nodeplacer.manifest` der einzige Trust Anchor dieses Eingriffs (D-030).
+  Begrenzt wird der Schaden nur dadurch, dass die Werte im RAM stehen und
+  für genau einen Autoupdater-Lauf gelten, und dadurch, wie hoch der
+  Threshold für die Steuerdatei in der Firmware steht.
+* `disable`-Schalter für die Knotenbetreibenden (UCI und Config-Mode-Tab
+  "Nodeplacer", D-039). Der Knoten liegt in der Verantwortung seiner
+  Betreibenden; die Community darf ihn verschieben, aber die Betreibenden
+  sollen es unterbinden können.
 
 ## 7. Robustheit
 
-* **Ping-Pong** zwischen Domains: Nach einem Wechsel laedt der Knoten das
-  Manifest seiner **neuen** Domain. Solange dort kein Eintrag fuer ihn
-  steht, passiert nichts. Wird er dort zurueckadressiert, greift der
-  Zustandsspeicher: pro Ziel maximal N Versuche in Zeitraum T, danach
-  Stillstand mit Logmeldung (nodeinfo zeigt das an).
-* **Fehlgeschlagener Firmware-Wechsel** (Mirror down, Image fehlt, sysupgrade
-  --test scheitert): autoupdater bricht ab, abort.d-Hooks starten Dienste
-  neu, der Knoten bleibt in der alten Domain und versucht es beim naechsten
-  Lauf erneut, bis das Versuchslimit greift.
-* **Stromausfall waehrend Reboot** bei `domain`: gluon-core wendet
-  `switch_domain` beim naechsten Boot an (committed). Kein eigener Zustand
-  noetig.
-* **Zeitfenster**: Erste Version ohne Zeitfenster; der Zeitpunkt wird vom
-  Betreiber ueber das Veroeffentlichen des Manifests gesteuert. Ein
-  optionales `WINDOW=`-Kopffeld ist als Erweiterung vorgesehen.
-* **Nicht gleichzeitig mit Autoupdater**: vor jeder Aktion wird `/proc`
-  nach Prozessen `autoupdater` und `sysupgrade` durchsucht; laeuft einer,
-  bricht nodeplacer still ab (D-024). Zusaetzlich stoppt gluon-autoupdater
+* **Ping-Pong** zwischen Domains: Nach einem Wechsel lädt der Knoten die
+  Steuerdatei über die Mirrors seiner **neuen** Domain. Solange dort kein
+  Eintrag für ihn steht, passiert nichts. Wird er dort zurückadressiert,
+  greift der Zustandsspeicher: pro Ziel höchstens 3 Versuche in 7 Tagen,
+  danach Stillstand mit Logmeldung (nodeinfo zeigt das an).
+* **Fehlgeschlagener Firmware-Wechsel** (Mirror down, Image fehlt,
+  `sysupgrade --test` scheitert): Der Autoupdater bricht ab, abort.d-Hooks
+  starten Dienste neu, der Knoten bleibt in der alten Domain und versucht es
+  beim nächsten Lauf erneut, bis das Versuchslimit greift.
+* **Stromausfall während des Reboots** bei `domain`: gluon-core wendet
+  `switch_domain` beim nächsten Boot an (committet). Kein eigener Zustand
+  nötig.
+* **Zeitfenster**: keins; den Zeitpunkt steuern die Admins über das
+  Veröffentlichen der Steuerdatei. Ein optionales `WINDOW=`-Kopffeld ist als
+  Erweiterung reserviert.
+* **Nicht gleichzeitig mit dem Autoupdater**: Vor jeder Aktion wird `/proc`
+  nach Prozessen `autoupdater` und `sysupgrade` durchsucht; läuft einer,
+  bricht nodeplacer still ab (D-024). Zusätzlich stoppt gluon-autoupdater
   micrond in download.d.
-* **hoodselector**: out of scope (D-011). Nur `CONFLICTS` im Makefile,
-  damit der Build ein Zusammenbauen verhindert.
+* **hoodselector**: out of scope (D-011). Nur `CONFLICTS` im Makefile, damit
+  der Build ein Zusammenbauen verhindert.
 
-## 8. Konfiguration in site.conf
+## 8. Konfiguration
+
+Der ganze Block ist optional (D-042): Ein installiertes Paket ist aktiv, mit
+Mirrors, Keys und Threshold des Autoupdater-Branches als Defaults. Auf
+Multi-Domain-Firmware stehen die Mirrors in der Domain-Datei (D-044):
 
 ```lua
--- identisch in allen Site-Templates: zentraler Pfad, nicht das
--- domainspezifische Firmware-Verzeichnis (D-010)
+-- domains/<code>.conf
 nodeplacer = {
   mirrors = {
-    'http://firmware.ffnef.de/nodeplacer',
-    'http://[fd66:666e:6566:640a::733]/nodeplacer',
+    'http://firmware.example.org/firmware/nodeplacer',
+    'http://[2001:db8::1]/firmware/nodeplacer',
   },
+},
+```
+
+In der site.conf (für die ganze Site):
+
+```lua
+nodeplacer = {
   -- optionale Overrides, normalerweise weglassen: ohne sie gelten
-  -- Schluessel und Schwelle des aktiven Autoupdater-Branches (D-031)
+  -- Keys und Threshold des aktiven Autoupdater-Branches (D-031)
   -- pubkeys = { '<hex>', '<hex>' },
   -- good_signatures = 2,
   -- optional, Default 0:
   -- disable = 0,
+  -- optional, Default true: Config-Mode-Tab anzeigen (D-039)
+  -- config_mode = true,
 },
 ```
 
-`check_site.lua` prueft: `mirrors` Array von `^http://` (spaeter auch
-`https://`/`//` wie 2025.1), und falls die Overrides gesetzt sind,
-`good_signatures` als Zahl sowie `<= #pubkeys`. `mirrors` ist seit
-18.11.2026 `in_domain` (D-044), alles andere `in_site`.
+`pubkeys` und `good_signatures` dürfen auch in einer Domain-Datei stehen
+(D-045, siehe 4.2).
+
+`check_site.lua` prüft: `mirrors` als Array von `^http://` (`in_domain`,
+D-044; `nodeplacer-fetch` hat kein TLS, die Signaturen schützen den Inhalt),
+`good_signatures` als Zahl und, falls `pubkeys` gesetzt ist,
+`<= #pubkeys`, `disable` als 0/1 oder Boolean und `config_mode` als Boolean
+(beide `in_site`).
 
 ## 9. UCI und Zustand auf dem Knoten
 
-`/etc/config/nodeplacer` (Flash, nur vom Upgrade-Skript und vom Besitzer
-geschrieben):
+`/etc/config/nodeplacer` (Flash, nur vom Upgrade-Skript und von den
+Knotenbetreibenden geschrieben):
 
 ```
 config nodeplacer 'settings'
     option disable '0'          # aus site.conf beim Upgrade gesetzt, falls nicht vorhanden
-    list mirror 'http://...'    # aus site.conf, wird bei jedem Upgrade neu geschrieben
-    option good_signatures '2'  # nur wenn site.conf es vorgibt, sonst nicht gesetzt
+    list mirror 'http://...'    # aus Site/Domain, wird bei jedem Upgrade neu geschrieben
+    option good_signatures '2'  # nur wenn Site/Domain es vorgibt, sonst nicht gesetzt
     list pubkey '<hex>'         # dito
 ```
 
-`settings.disable` ist die einzige Option, die der Besitzer aendert und die
-ueber Upgrades hinweg erhalten bleibt (Upgrade-Skript setzt sie nur, wenn
-sie fehlt, analog zu `autoupdater.settings.enabled`).
+`settings.disable` ist die einzige Option, die die Knotenbetreibenden
+ändern und die über Upgrades hinweg erhalten bleibt (das Upgrade-Skript
+setzt sie nur, wenn sie fehlt, analog zu `autoupdater.settings.enabled`).
 
-Zustand eines Wechselversuchs liegt **ausschliesslich im RAM** (D-012):
+Der Zustand eines Wechselversuchs liegt **ausschließlich im RAM** (D-012):
 
-* UCI-Delta unter `/tmp/.uci` (uci set/save ohne commit) fuer
-  Autoupdater-Branch-Section, Mirrors, Pubkeys, falls die Kommandozeile
-  nicht reicht.
-* `/tmp/nodeplacer.state` (JSON): `last_manifest_date`, `target`,
-  `attempts`, `first_attempt_uptime`. Versuchslimit 3 in 7 Tagen als
-  rollendes Fenster; Reboot setzt zurueck.
+* UCI-Delta unter `/tmp/.uci` (uci set/save ohne commit) für die
+  Autoupdater-Branch-Section, nur bei der Methode `firmware`.
+* `/tmp/nodeplacer.state` (key=value): `target`, `attempts`,
+  `first_attempt` (Uptime beim ersten Versuch), `last_date` (`DATE` der
+  zuletzt angewandten Steuerdatei). Versuchslimit 3 in 7 Tagen als
+  rollendes Fenster; ein Reboot setzt zurück.
 
 ## 10. Sichtbarkeit (respondd/nodeinfo)
 
-Optionaler respondd-Provider (wie `gluon-autoupdater/src/respondd.c`) liefert
-in `nodeinfo.software.nodeplacer`: `enabled`, `last_target`, `attempts`,
+Ein respondd-Provider (wie `gluon-autoupdater/src/respondd.c`) liefert in
+`nodeinfo.software.nodeplacer`: `enabled`, `target`, `attempts`,
 `last_manifest_date`. Damit sieht man auf der Karte, welche Knoten
-haengengeblieben sind. Erste Version: ja, weil klein und fuer den Betrieb
-sehr nuetzlich.
+hängengeblieben sind.
 
-## 11. Paket-Layout (umgesetzt)
-
-Das Projekt-Repo ist zugleich ein OpenWrt/Gluon-Feed; das Paket liegt im
-Unterverzeichnis `neanderfunk-nodeplacer/` (D-022).
+## 11. Paket-Layout
 
 ```
 neanderfunk-nodeplacer/            # Paket, DEPENDS u. a. +gluon-web-admin (D-039)
   Makefile                         # BuildPackageGluon + cmake.mk, DEPENDS, CONFLICTS hoodselector
   README.md
   check_site.lua
+  docs/                            # diese Doku
   files/etc/config/nodeplacer      # leere settings-Section
-  i18n/de.po                       # Uebersetzung des Config-Mode-Tabs
+  i18n/                            # Übersetzungen des Config-Mode-Tabs
   luasrc/
-    lib/gluon/upgrade/510-nodeplacer      # UCI aus site.conf, Cron-Datei mit Zufallsminute
+    lib/gluon/upgrade/000-nodeplacer      # verwirft einen vorübergehenden Branch-Override (D-041)
+    lib/gluon/upgrade/510-nodeplacer      # UCI aus Site/Domain, Cron-Datei mit Zufallsminute
     lib/gluon/config-mode/controller/admin/nodeplacer.lua  # Tab-Eintrag, site.conf-gesteuert (D-039)
     lib/gluon/config-mode/model/admin/nodeplacer.lua       # das Formular (disable-Schalter)
     usr/sbin/nodeplacer                   # Hauptprogramm (Lua): Lock, Fetch, Parse, Zustand, Aktion
-    usr/lib/lua/nodeplacer/manifest.lua   # Parser + Datum (rein, hosttestbar)
-    usr/lib/lua/nodeplacer/state.lua      # Versuchszaehler in /tmp/nodeplacer.state
+    usr/lib/lua/nodeplacer/manifest.lua   # Parser + Datum (ohne Seiteneffekte, auf dem Host testbar)
+    usr/lib/lua/nodeplacer/state.lua      # Versuchszähler in /tmp/nodeplacer.state
   src/
     CMakeLists.txt
     fetch.c                               # main: UCI, Mirrors, Download, Verify, Ausgabe
     manifest.c/.h                         # aus autoupdater, angepasst: FORMAT/DATE/EXPIRES, Body-Puffer
-    uclient.c/.h, hexutil.c/.h, util.c/.h # aus autoupdater (util.c gekuerzt)
+    uclient.c/.h, hexutil.c/.h, util.c/.h # aus autoupdater (util.c gekürzt)
     respondd.c                            # nodeinfo.software.nodeplacer
-tests/
-  test_manifest.lua, run.sh        # Host-Tests (lua5.1)
-docs/, sketches/                   # Planung
 ```
 
-Sortierung des Upgrade-Skripts: nach `500-autoupdater` (wir lesen dessen
-UCI-Branch-Sections fuer die Pubkeys), daher `510`.
+`510-nodeplacer` legt zur Laufzeit `/usr/lib/micron.d/nodeplacer` an.
+Sortierung des Upgrade-Skripts: nach `500-autoupdater` (es liest dessen
+UCI-Branch-Sections), daher `510`.
 
 ## 12. Serverseite (bewusst nicht Teil des Projekts, D-017)
 
-* Eine Datei `nodeplacer.manifest` je Mirror, von Hand editiert, von Hand
-  mit `gluon/contrib/sign.sh` signiert (gleiche Schluessel wie Firmware).
-* Keine Automatisierung im Projekt. Ablauf fuer Menschen steht in
+* Eine Datei `nodeplacer.manifest` je Mirror, von Hand editiert, von Hand mit
+  `gluon/contrib/sign.sh` signiert (gleiche Keys wie die Firmware).
+* Keine Automatisierung im Paket. Der Ablauf für Menschen steht in
   MANIFEST-FORMAT.md.
 
-## 13. Backport v2021.1.x und Vorwaerts v2025.1
+## 13. Gluon-Versionen
 
-* v2021.1.x: `gluon-switch-domain` identisch, Autoupdater-Optionen
-  identisch, check_site-API gleich (anderer Pfad der Bibliothek, fuer das
-  Package unerheblich), Lua 5.1, micrond vorhanden. Erwartete Anpassungen:
-  keine im Lua-Code; ggf. OpenWrt-19.07-Eigenheiten beim Bauen eines
-  C-Helpers.
-* v2025.1: Mirror-Schemata `https://` und `//` in check_site nachziehen;
-  `gluon.mk`-Aenderung ist marginal. Sonst keine bekannten Bruchstellen.
+* v2025.1.x: Branch `v2025.1.x` dieses Feeds, hier wird gepflegt.
+  Mirror-Schemata bleiben bei `http://`, `nodeplacer-fetch` hat kein TLS.
+* v2021.1.x: Port im Branch `v2021.1.x` seit 04.10.2026. Einzige Änderung:
+  `bit` aus luabitop statt `bit32`. `gluon-switch-domain`,
+  Autoupdater-Optionen, check_site-API und respondd sind kompatibel.
+* Entwickelt wurde das Paket ursprünglich gegen v2023.2.x; dafür wird im
+  Feed nicht mehr gebaut.
 
 ## 14. Offene Fragen
 
-Keine offenen Design-Fragen mehr; alle frueheren Punkte sind entschieden
-(Nummerierung aus frueheren Fassungen dieses Dokuments, nur zum
-Wiederfinden in altem Text/Verlinkung):
-
-1. Name: **nodeplacer**, Paket `neanderfunk-nodeplacer` (D-001, D-029).
-2. C-Helfer aus der Autoupdater-Codebasis (D-015).
-3. `firmware` ist auch auf Multidomain-Firmware erlaubt, wenn `domain`
-   moeglich waere, mit Warnung im Log (D-037); der Betreiber weiss, was
-   er tut. Ungetestet, solange Multidomain zurueckgestellt ist (D-026).
-4. Registrierung und Fremd-Community (D-019/D-020), siehe Abschnitt 15.
-5. Config-Mode-Schalter: Tab in `neanderfunk-nodeplacer` selbst, per
-   site.conf abschaltbar (D-034, zusammengelegt durch D-039).
-6. 3 Versuche in 7 Tagen, rollend, im RAM (D-012).
-7. Download uebernimmt der C-Helfer mit libuclient (D-015).
-8. C-Helfer gibt den ganzen Nutzdatenteil aus, Lua filtert; Datei hat nie
-   mehr als 100, meist unter 10 Zeilen (D-021).
-
-Roadmap-Punkte, die keine Design-Fragen mehr sind, aber noch anstehen:
-Backport v2021.1.x zurueckgestellt bis zu ausreichender Praxiserfahrung
-(D-038), Release wartet auf das Buildsystem (D-027), Vorwaerts-Kompatibilitaet
-v2025.1 (Abschnitt 13) noch nicht begonnen.
+Keine offenen Design-Fragen; frühere Punkte sind in
+[DECISIONS.md](DECISIONS.md) entschieden.
 
 ## 15. Grenzen: Registrierung und Fremd-Domains
 
-Begriff: "Fremd-Domain" heisst hier eine Domain einer **anderen Community
-in einer anderen Region**, nicht eine andere Domain derselben Community.
-Umzuege zwischen den eigenen Domains (z. B. `10_wlf` nach `21_dias`) sind
-der Normalfall von nodeplacer.
+Begriff: "Fremd-Domain" heißt hier eine Domain einer **anderen Community in
+einer anderen Region**, nicht eine andere Domain derselben Community. Umzüge
+zwischen den eigenen Domains (z. B. `10_wlf` nach `21_dias`) sind der
+Normalfall von nodeplacer.
 
-nodeplacer ist fuer Umzuege **innerhalb einer Community** gebaut (gleiche
-Signaturschluessel, gleicher Firmware-Server, gleiche site.conf-Familie).
-Neanderfunk hat keine fastd-Schluessel- oder Knotenregistrierung (D-019).
+nodeplacer ist für Umzüge **innerhalb einer Community** gebaut (gleiche
+Keys, gleicher Firmware-Server, gleiche site.conf-Familie). Neanderfunk hat
+keine fastd-Key- oder Knotenregistrierung (D-019).
 
-Fuer alles darueber hinaus gilt:
+Für alles darüber hinaus gilt:
 
-* **Registrierung in der Zieldomain.** Hat die Zieldomain eine
-  Peer-Registrierung (fastd-Schluessel, WireGuard-Whitelist, Zertifikate),
-  muss der Knoten dort **vor** dem Umzug eingetragen sein. nodeplacer
-  prueft das nicht; der Knoten kaeme sonst ohne VPN an.
-* **Fremde Firmware und alte Konfiguration.** Sysupgrade behaelt UCI. Nach
-  dem Flash einer fremden Firmware bleiben Hostname-Praefix, Branch-Namen,
+* **Registrierung in der Ziel-Domain.** Hat die Ziel-Domain eine
+  Peer-Registrierung (fastd-Keys, WireGuard-Whitelist, Zertifikate), muss
+  der Knoten dort **vor** dem Umzug eingetragen sein. nodeplacer prüft das
+  nicht; der Knoten käme sonst ohne VPN an.
+* **Fremde Firmware und alte Konfiguration.** Sysupgrade behält UCI. Nach dem
+  Flash einer fremden Firmware bleiben Hostnamen-Präfix, Branch-Namen,
   Einstellungen von Zusatzpaketen und alles, was Upgrade-Skripte nicht
-  ueberschreiben, aus der alten site.conf erhalten. Die Zielfirmware muss
-  damit umgehen; in vielen Faellen wird die Ziel-Community eine
-  Migrations-Firmware bauen muessen (D-020).
+  überschreiben, aus der alten site.conf erhalten. Die Zielfirmware muss
+  damit umgehen; in vielen Fällen wird die Ziel-Community eine
+  Migrations-Firmware bauen müssen (D-020).
 * **Abgestimmtes Verfahren.** Ein Umzug in eine fremde Domain ist nur mit
-  einem zwischen beiden Communities vereinbarten Ablauf zulaessig:
-  Schluessel, Zielfirmware, Zeitpunkt, Ansprechpartner. Knoten "kalt" in
-  eine fremde Domain zu schieben soll nicht nur technisch scheitern,
-  sondern ist off limits. nodeplacer erzwingt das nicht (die Signaturen
-  der eigenen Maintainer entscheiden), die Doku und das README muessen es
-  aber unmissverstaendlich sagen.
+  einem zwischen beiden Communities vereinbarten Ablauf zulässig: Keys,
+  Zielfirmware, Zeitpunkt, Ansprechpartner. Knoten ohne Absprache in eine
+  fremde Domain zu schieben, soll nicht nur technisch scheitern, sondern ist
+  ausgeschlossen. nodeplacer erzwingt das nicht (die Signaturen der eigenen
+  Maintainer entscheiden).

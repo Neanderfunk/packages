@@ -1,23 +1,26 @@
 # Recherche: Was Gluon 2023.2.x bereits mitbringt
 
-Stand: 2026-09-04. Fundstellen beziehen sich auf den lokalen Gluon-Checkout
-(Branch v2023.2.x, Tag v2023.2.6) und
-den Gluon-packages-Feed (https://github.com/freifunk-gluon/packages).
+Stand: 2026-09-04, historisches Dokument. Die Recherche lief gegen Gluon
+v2023.2.6 (Branch v2023.2.x) und den Gluon-packages-Feed
+(https://github.com/freifunk-gluon/packages); für 2025.1 wurde sie nicht
+erneuert. Was später anders entschieden wurde, steht in
+[DECISIONS.md](DECISIONS.md), der heutige Aufbau in [DESIGN.md](DESIGN.md).
 
-## 1. Autoupdater: Aufbau und Manifest-Pruefung
+## 1. Autoupdater: Aufbau und Manifest-Prüfung
 
 Zwei Pakete, die leicht verwechselt werden:
 
 | Paket | Ort | Aufgabe |
 |---|---|---|
 | `gluon-autoupdater` | `gluon/package/gluon-autoupdater` | Glue: schreibt UCI aus site.conf, Cronjob, respondd-Provider, download.d/abort.d-Hooks |
-| `autoupdater` | packages-Feed `admin/autoupdater` (C) | Das eigentliche Programm: Manifest laden, Signaturen pruefen, Image laden, sysupgrade |
+| `autoupdater` | packages-Feed `admin/autoupdater` (C) | Das eigentliche Programm: Manifest laden, Signaturen prüfen, Image laden, sysupgrade |
 
 ### 1.1 UCI-Konfiguration (`/etc/config/autoupdater`)
 
 Wird von `gluon-autoupdater/luasrc/lib/gluon/upgrade/500-autoupdater` bei
 jedem `gluon-reconfigure`/Upgrade **komplett aus site.conf neu geschrieben**
-(jede Branch-Section wird geloescht und neu angelegt):
+(jede Branch-Section, die in der site.conf steht, wird gelöscht und neu
+angelegt; andere Branch-Sections bleiben stehen):
 
 ```
 config autoupdater 'settings'
@@ -32,17 +35,17 @@ config branch 'stable'
     list pubkey '<hex>'
 ```
 
-Folgen fuer uns:
+Folgen für uns:
 
-* `settings.branch` und `settings.enabled` ueberleben ein Upgrade, die
+* `settings.branch` und `settings.enabled` überleben ein Upgrade, die
   Branch-Sections (mirror, pubkey, good_signatures) **nicht**. Nach einem
   Domainwechsel per Firmware gelten also automatisch die Mirrors der neuen
-  site.conf. Das ist genau das gewuenschte Verhalten.
-* Existiert `settings.branch` in der neuen site.conf nicht, faellt Gluon auf
-  den Default-Branch zurueck (Build-Variable `GLUON_AUTOUPDATER_BRANCH`,
+  site.conf. Das ist genau das gewünschte Verhalten.
+* Existiert `settings.branch` in der neuen site.conf nicht, fällt Gluon auf
+  den Default-Branch zurück (Build-Variable `GLUON_AUTOUPDATER_BRANCH`,
   sonst alphabetisch erster Branch).
-* Cronjob: `/usr/lib/micron.d/autoupdater`, zufaellige Minute, 04:xx Uhr
-  regulaer, jede andere Stunde `--fallback`.
+* Cronjob: `/usr/lib/micron.d/autoupdater`, zufällige Minute, 04:xx Uhr
+  regulär, jede andere Stunde `--fallback`.
 
 ### 1.2 Kommandozeile des Autoupdaters (`admin/autoupdater/src/autoupdater.c`)
 
@@ -62,29 +65,29 @@ Usage: autoupdater [options] [<mirror> ...]
 ```
 
 Alle Optionen sind **identisch im Branch v2021.1.x** des packages-Feeds
-vorhanden (verglichen per diff). Das ist fuer den Backport wichtig.
+vorhanden (verglichen per diff). Das ist für den Backport wichtig.
 
 Wesentliche Details aus dem Code:
 
 * Manifest-URL: `<mirror>/<branch>.manifest`, Image-URL: `<mirror>/<filename>`.
-* `-b` ueberschreibt nur den Branch-Namen; die Branch-Section (`mirror`,
+* `-b` überschreibt nur den Branch-Namen; die Branch-Section (`mirror`,
   `pubkey`, `good_signatures`) **muss in UCI existieren**, sonst
   `unable to load branch configuration` und Exit 1.
-* Mirrors auf der Kommandozeile ersetzen die UCI-Mirrorliste vollstaendig.
+* Mirrors auf der Kommandozeile ersetzen die UCI-Mirrorliste vollständig.
   Pubkeys und good_signatures kommen weiterhin aus der UCI-Branch-Section.
-* `-f` uebergeht `enabled=0` und die Wahrscheinlichkeitsrechnung.
-* `--force-version` uebergeht `newer_than(manifest.version, /lib/gluon/release)`.
-  Ohne diese Option scheitert ein Domainwechsel auf gleiche oder aeltere
+* `-f` übergeht `enabled=0` und die Wahrscheinlichkeitsrechnung.
+* `--force-version` übergeht `newer_than(manifest.version, /lib/gluon/release)`.
+  Ohne diese Option scheitert ein Domainwechsel auf gleiche oder ältere
   Versionsnummer mit "No new firmware available".
 * Vor dem Flashen: `sysupgrade --test --ignore-minor-compat-version`.
   Ein Major-Compat-Sprung (z. B. sehr alte Firmware auf neue mit anderem
-  Wired-Mesh-Format) wird damit **nicht** uebergangen.
+  Wired-Mesh-Format) wird damit **nicht** übergangen.
 * Lockfile `/var/lock/autoupdater.lock` (flock). Bei erfolgreichem Lauf wird
   dessen mtime aktualisiert.
 * Hooks: `/usr/lib/autoupdater/download.d`, `abort.d`, `upgrade.d`
   (gluon-autoupdater stoppt darin cron, micrond, sysntpd, urngd).
-* `-n` laesst das geprueft heruntergeladene Image in `/tmp/firmware.bin`
-  liegen (nutzt `ffac-scheduled-sysupgrade` fuer zeitversetztes Flashen).
+* `-n` lässt das geprüft heruntergeladene Image in `/tmp/firmware.bin`
+  liegen (nutzt `ffac-scheduled-sysupgrade` für zeitversetztes Flashen).
 
 ### 1.3 Manifest-Format (`admin/autoupdater/src/manifest.c`)
 
@@ -102,22 +105,22 @@ PRIORITY=7
 * Alles **vor** `---` wird zeilenweise (jeweils mit `\n`) in einen SHA256
   gehasht. Zeilen nach `---` sind Hex-Signaturen; unparsbare Zeilen dort
   werden mit Warnung ignoriert.
-* Signaturpruefung: `ecdsa_verify_prepare_legacy` + `ecdsa_verify_list_legacy`
+* Signaturprüfung: `ecdsa_verify_prepare_legacy` + `ecdsa_verify_list_legacy`
   aus **libecdsautil** (Ed25519-artige Kurve von libuecc, "legacy"-Format).
-  Es zaehlt die Anzahl (pubkey, signatur)-Paare, die passen; gefordert sind
+  Es zählt die Anzahl (pubkey, signatur)-Paare, die passen; gefordert sind
   mindestens `good_signatures`.
-* Zeilenlaengenlimit 512 Zeichen (nur fuer den C-Parser relevant).
+* Zeilenlängenlimit 512 Zeichen (nur für den C-Parser relevant).
 * Signieren: `gluon/contrib/sign.sh <secret> <manifest>` teilt die Datei an
-  `---`, signiert den oberen Teil mit `ecdsasign` und haengt die Signatur
+  `---`, signiert den oberen Teil mit `ecdsasign` und hängt die Signatur
   unten an. Das Skript ist **formatagnostisch**: es funktioniert mit jeder
-  Textdatei, die eine `---`-Zeile enthaelt.
+  Textdatei, die eine `---`-Zeile enthält.
 
-### 1.4 Was auf dem Knoten fuer eine eigene Manifest-Pruefung fehlt
+### 1.4 Was auf dem Knoten für eine eigene Manifest-Prüfung fehlt
 
-`autoupdater` haengt nur von `libecdsautil` (Bibliothek) ab. Das
+`autoupdater` hängt nur von `libecdsautil` (Bibliothek) ab. Das
 Kommandozeilenwerkzeug `ecdsautil` / `ecdsaverify` steckt im separaten
 OpenWrt-Paket `ecdsautils` (openwrt/packages `utils/ecdsautils`, Version
-0.4.2 in 23.05) und ist auf Gluon-Knoten **nicht** standardmaessig installiert.
+0.4.2 in 23.05) und ist auf Gluon-Knoten **nicht** standardmäßig installiert.
 
 Aufruf des Werkzeugs (`src/cli/verify.c`, getopt `s:p:n:`):
 
@@ -126,16 +129,16 @@ ecdsaverify [-s signature ...] [-p pubkey ...] [-n num] file
 # Exit 0 = mindestens num passende Paare, sonst 1
 ```
 
-Optionen fuer unser Package:
+Optionen für unser Package:
 
 1. `DEPENDS:=+ecdsautils` (ein kleines Binary plus Symlinks `ecdsasign`,
    `ecdsaverify`; libecdsautil und libuecc sind wegen autoupdater ohnehin da).
 2. Eigener kleiner C-Helper im Package (`src/`), der wie autoupdater gegen
-   libecdsautil linkt und nur "Datei pruefen, n-of-m" kann.
-3. Pruefung in Lua nachbauen: nein (Krypto in Lua 5.1 ohne Bignum-Lib ist
-   unrealistisch und fehleranfaellig).
+   libecdsautil linkt und nur "Datei prüfen, n-of-m" kann.
+3. Prüfung in Lua nachbauen: nein (Krypto in Lua 5.1 ohne Bignum-Lib ist
+   unrealistisch und fehleranfällig).
 
-Empfehlung: Option 1 (siehe DECISIONS.md).
+Empfehlung damals: Option 1. Entschieden wurde Option 2 (D-004, D-015).
 
 ## 2. Domainwechsel in Multidomain-Firmware
 
@@ -145,49 +148,49 @@ Empfehlung: Option 1 (siehe DECISIONS.md).
 gluon-switch-domain [--no-reboot] <domain>
 ```
 
-* Prueft `/lib/gluon/domains/<domain>.json` (Existenz, damit auch Aliase).
+* Prüft `/lib/gluon/domains/<domain>.json` (Existenz, damit auch Aliase).
 * Setzt `gluon.core.switch_domain=<domain>` und `gluon.core.reconfigure=1`,
   `uci:save`.
 * Ohne `--no-reboot`: `uci:commit('gluon')` und `reboot`. Beim Boot wendet
-  `005-set-domain` (gluon-core upgrade) `switch_domain` an und loescht den Key.
-* Mit `--no-reboot`: `gluon-reload` (nutzt hoodselector). Fuer uns ist der
-  Reboot-Weg robuster und einfacher zu begruenden.
+  `005-set-domain` (gluon-core upgrade) `switch_domain` an und löscht den Key.
+* Mit `--no-reboot`: `gluon-reload` (nutzt hoodselector). Für uns ist der
+  Reboot-Weg robuster und einfacher zu begründen.
 * Der Code ist **identisch in v2021.1.2 und v2023.2.6** (diff leer), in
-  v2025.1.3 ebenfalls unveraendert.
+  v2025.1.3 ebenfalls unverändert.
 
-Damit ist der im Sketch angedachte Weg "`uci set gluon.core.domain` +
-`gluon-reconfigure` + reboot" nicht noetig; `gluon-switch-domain <ziel>` ist
+Damit ist der im ersten Entwurf angedachte Weg "`uci set gluon.core.domain` +
+`gluon-reconfigure` + reboot" nicht nötig; `gluon-switch-domain <ziel>` ist
 der offizielle Mechanismus und erledigt alles.
 
 ### 2.2 Domain-Informationen auf dem Knoten
 
 * `/lib/gluon/site.json`, `/lib/gluon/domains/*.json` (nur Multidomain).
-* `uci get gluon.core.domain` = aktuelle Domain-Code.
+* `uci get gluon.core.domain` = der aktuelle Domain-Code.
 * nodeinfo: `system.site_code` (aus site.json), `system.domain_code`
   (aus `gluon.core.domain`), `system.primary_domain_code`
   (`gluon-respondd/src/respondd-nodeinfo.c`, `libgluonutil`).
 * Lua: `require('gluon.site')` ist ein C-Modul (`gluon-core/src/site.c`)
-  ueber site.json + Domain-JSON. Beliebige Keys sind abfragbar:
+  über site.json + Domain-JSON. Beliebige Keys sind abfragbar:
   `site.nodeplacer.mirrors()` liefert die Liste oder `nil`;
   `site.nodeplacer.good_signatures(2)` liefert Default 2.
 
 ### 2.3 Konkurrierende Pakete
 
-* `gluon-hoodselector` (Multidomain, `@GLUON_MULTIDOMAIN`): laeuft alle
+* `gluon-hoodselector` (Multidomain, `@GLUON_MULTIDOMAIN`): läuft alle
   2 Minuten per micron.d und setzt die Domain per Geokoordinaten oder
-  Default-Domain. Es wuerde jeden serverseitigen Wechsel **sofort
-  zurueckdrehen**. `CONFLICTS:=+gluon-config-mode-domain-select`.
+  Default-Domain. Es würde jeden serverseitigen Wechsel **sofort
+  zurückdrehen**. `CONFLICTS:=+gluon-config-mode-domain-select`.
 * `gluon-scheduled-domain-switch` (Core): domainweit, aus der Domain-Config,
-  kein Konflikt aber Ueberschneidung.
+  kein Konflikt aber Überschneidung.
 
-## 3. Identitaet des Knotens
+## 3. Identität des Knotens
 
 * `gluon.util.node_id()` = `sysconfig.primary_mac` ohne Doppelpunkte
   (`gluon-core/luasrc/usr/lib/lua/gluon/util.lua:106`). Das ist die Node-ID
   aus nodeinfo und auf der Karte.
 * `sysconfig` liest `/lib/gluon/core/sysconfig/primary_mac`.
-* `network.bat0.macaddr` (aus dem Sketch) ist in Gluon dieselbe Adresse, aber
-  `util.node_id()` ist die kanonische und protokollunabhaengige Quelle (auch
+* `network.bat0.macaddr` (aus dem ersten Entwurf) ist in Gluon dieselbe Adresse, aber
+  `util.node_id()` ist die kanonische und protokollunabhängige Quelle (auch
   bei Babel/Layer-3 ohne bat0). Empfehlung: `util.node_id()`.
 
 ## 4. Package-Infrastruktur
@@ -195,19 +198,19 @@ der offizielle Mechanismus und erledigt alles.
 * `gluon/package/gluon.mk`: `BuildPackageGluon` setzt SECTION/CATEGORY
   `gluon`, installiert `files/`, minifiziert `luasrc/` (bei
   `GLUON_MINIFY`), baut `src/respondd.c` zu einem respondd-Provider und
-  fuehrt `check_site.lua` als postinst-Check gegen site.conf aus.
+  führt `check_site.lua` als postinst-Check gegen site.conf aus.
 * Community-Packages binden es mit `include $(TOPDIR)/../package/gluon.mk`
   ein und benutzen `PKG_NAME`, `PKG_VERSION`, `PKG_LICENSE`, `DEPENDS`.
 * `check_site.lua`-API (`gluon-core/luasrc/lib/gluon/check-site.lua`):
   `need_string`, `need_number`, `need_boolean`, `need_string_array_match`,
   `need_table`, `need_one_of`, `need_domain_name`, `in_site`, `in_domain`,
-  `alternatives`, `obsolete`. Beispiel fuer Mirror-Pruefung:
+  `alternatives`, `obsolete`. Beispiel für Mirror-Prüfung:
   `gluon-autoupdater/check_site.lua`.
 * In v2021.1.x liegt die Check-Bibliothek noch unter `scripts/check_site_lib.lua`;
   die Funktionsnamen sind dieselben.
-* v2025.1: Mirrors duerfen `https://` (nur mit `tls`-Feature) oder `//`
-  (Schema wird zur Laufzeit ergaenzt). Unser check_site sollte dieselben
-  Alternativen erlauben, sobald 2025.1 Ziel ist.
+* v2025.1: Mirrors dürfen `https://` (nur mit `tls`-Feature) oder `//`
+  (Schema wird zur Laufzeit ergänzt). Für nodeplacer nicht übernommen:
+  `nodeplacer-fetch` hat kein TLS, die Mirrors bleiben `http://` (D-025).
 * Cron: Datei in `/usr/lib/micron.d/<name>` (micrond liest das
   Verzeichnis). Zufallsminute wie in `500-autoupdater` erzeugen.
 * Lock: hoodselector nutzt `posix.fcntl` mit `F_SETLK` auf
@@ -215,26 +218,16 @@ der offizielle Mechanismus und erledigt alles.
 * Lua-Libs, die gluon-core garantiert: `luaposix`, `lua-simple-uci`,
   `lua-jsonc`, `lua-bit32`, `lua-hash`, `lua-platform-info`.
 * Download aus Lua/Shell: OpenWrt-Basis liefert `uclient-fetch`; im
-  Gluon-Tree wird es nirgends direkt aufgerufen. **Auf einem echten Knoten
-  verifizieren** (`which uclient-fetch wget`). Alternative: den Download
-  vom `autoupdater`-Binary erledigen lassen, wo moeglich.
+  Gluon-Tree wird es nirgends direkt aufgerufen (auf dem Testknoten
+  vorhanden, siehe TESTING.md). Den Download erledigt inzwischen
+  `nodeplacer-fetch` selbst (D-015).
 * respondd-Provider-Beispiel: `gluon-autoupdater/src/respondd.c`
   (liest UCI, liefert `software.autoupdater.{branch,enabled}` in nodeinfo).
 
 ## 5. Beobachtungen aus der Neanderfunk-Firmware
 
-* `sites.nefall.sta`: eine Zeile pro Domain und Template-Variante
-  (`21_dias`, `21_dias-key`, `10_wlf`, ...), Spalten u. a. `RELBRANCH`,
-  `SITE_CODE`, `DOMAIN_NR`, `FWWEBSITE_HOST`, `KEY_FILE_SIGN`.
-* Template `templates/05_mon/site.conf`: `site_code = 'METAPREFIX-DOMAINNR_SITESMALL'`
-  (z. B. `nef-10_wlf`), Branches `stable` (good_signatures 3) und `broken`
-  (good_signatures 1), vier Mirrors je Branch mit Muster
-  `http://<host>/firmware/<branch>/<DOMAINNR_SITESMALL>/sysupgrade`.
-* Das gleiche Signaturschluessel-Set (`ffnef.signkeys`) wird in allen
-  Domains verwendet. Damit kann ein Knoten das Manifest der Zieldomain mit
-  seinen bereits konfigurierten Pubkeys pruefen.
-* `modules` der Site: Feeds `eulenfunk community ffac ffffm`. Ein neues
-  Package kann im eulenfunk-Feed (Branch v2023.2.x) landen.
-* Eigene Vorarbeit `eulenfunk-migrate-updatebranch`: Shell-Upgrade-Skript
-  `910-...`, das beim Upgrade Branches umsetzt. Zeigt die Shell-Variante mit
-  `gluonShellDiet.sh`.
+* Alle Domains nutzten dasselbe Key-Set. Damit kann ein Knoten das Manifest
+  der Ziel-Domain mit seinen schon konfigurierten Keys prüfen.
+* Branches `stable` (good_signatures 3) und `broken` (good_signatures 1),
+  mehrere Mirrors je Branch nach dem Muster
+  `http://<host>/firmware/<branch>/<domain>/sysupgrade`.
