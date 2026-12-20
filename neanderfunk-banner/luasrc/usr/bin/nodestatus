@@ -519,7 +519,7 @@ end)
 -- (network.client.ifname) oder direkt in batman. Das laeuft, bis zum
 -- naechsten gluon-reconfigure - also bis zum naechsten Update: 020-interfaces
 -- loescht alle network-Interfaces, 110-network baut sie nur aus den Rollen
--- neu (am Kollektor-Gluon 839d am 27.09.2026 so passiert). Sie bekommen eine
+-- neu (an einer Gluon-VM am 27.09.2026 so passiert). Sie bekommen eine
 -- eigene Zeile mit "*" an der Rolle und eine Warnung.
 local function physical(dev)
 	local base = '/sys/class/net/' .. dev .. '/'

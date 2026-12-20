@@ -21,8 +21,8 @@
 # weitere Port (auf x86 alles ab eth2) gehoert zu keiner und tut nichts, bis
 # er eine eigene Sektion gluon.iface_<port> mit Rolle hat ("." wird "_").
 # Nur so uebersteht er gluon-reconfigure - ein Port, der von Hand in
-# network.client steht, ist nach dem naechsten Update weg (Kollektor-Gluon
-# 839d, 27.09.2026). Ein Port aus einer Gruppe (DSA lan3 in /lan) wird
+# network.client steht, ist nach dem naechsten Update weg (Gluon-VM,
+# 27.09.2026). Ein Port aus einer Gruppe (DSA lan3 in /lan) wird
 # herausgeloest: die Gruppe bekommt die Liste der uebrigen Ports, der Port
 # eine eigene Sektion; "portrole lan3 lan" holt ihn zurueck. Ein eigenes Mesh
 # je Port (eigene batman-Schnittstelle) geht so nicht, Gluon bridget alle

@@ -214,7 +214,7 @@ reboot_when_not_running() {
 # (~7 min), dann Reboot.
 #
 # Frueher fest "ueber 2", unabhaengig von der Kernzahl, beim ersten Treffer, und
-# die Meldung sprach vom 5-Minuten-Mittel. Das warf am 14.09.2026 den Schulstr7-
+# die Meldung sprach vom 5-Minuten-Mittel. Das warf am 14.09.2026 einen
 # AP01 (MT7981, 2 Kerne) im Lasttest um: 9 wget-Schleifen und uhttpd, 1-min-Load
 # 1,5-3,1, also legitime Last. Einkerner verhalten sich wie bisher (Schwelle 2),
 # nur mit Bestaetigung.
@@ -266,7 +266,7 @@ check_disabled dropbear || reboot_when_not_running dropbear
 # der Absenderadresse, die es gerade gab - meist nur die ULA der Domain, bevor
 # das oeffentliche Praefix per RA da ist. Pakete mit ULA-Absender an eine
 # oeffentliche Adresse verwirft der Supernode. Beides am 15.09.2026 auf allen 13
-# Schulstr7-Geraeten und dem MR90X nach dem Update, geschrieben wurde nichts.
+# Geraeten einer Testinstallation und dem MR90X nach dem Update, geschrieben wurde nichts.
 # Dasselbe droht, wenn das Praefix spaeter wechselt (Supernode-Wechsel). Die
 # procd-Instanz "logremote" hat kein respawn.
 #
