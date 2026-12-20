@@ -20,6 +20,8 @@ local state = require 'nodeplacer.state'
 
 local FETCH = '/usr/sbin/nodeplacer-fetch'
 local BODY_FILE = '/tmp/nodeplacer.body'
+-- stderr des Helfers, siehe Fetch unten
+local ERR_FILE = '/tmp/nodeplacer.fetch-err'
 local LOCKFILE = '/var/lock/nodeplacer.lock'
 -- nennt die Section des Autoupdater-Branches, deren uci-Delta dieser Lauf
 -- ueberschreibt
@@ -125,13 +127,35 @@ end
 
 -- Fetch ----------------------------------------------------------------------
 
+-- stderr des Helfers geht in eine Datei. micrond schreibt stderr eines Jobs
+-- als daemon.err ins Log. Fuer den Normalfall "kein Manifest" (Exit 2) ist
+-- das falsch: Die eine Zeile pro Stunde ist ein Lebenszeichen und geht hier
+-- als info ins Syslog (Entscheidung 20.12.2026). In allen anderen Faellen
+-- reichen wir sie unveraendert an stderr weiter, sie bleibt also err.
+-- Von Hand im Terminal gestartet, steht die Zeile wie bisher auf dem
+-- Bildschirm.
 os.remove(BODY_FILE)
-local rc = exit_status(os.execute(string.format('%s > %s', FETCH, BODY_FILE)))
+os.remove(ERR_FILE)
+local rc = exit_status(os.execute(string.format('%s > %s 2> %s', FETCH, BODY_FILE, ERR_FILE)))
+local fetch_err = ''
+do
+	local f = io.open(ERR_FILE, 'r')
+	if f then
+		fetch_err = f:read('*a') or ''
+		f:close()
+	end
+	os.remove(ERR_FILE)
+end
 if rc == 2 then
-	-- auf keinem Mirror ein Manifest: der normale, stille Fall
+	-- auf keinem Mirror ein Manifest: der normale Fall, nur info
+	for line in fetch_err:gmatch('[^\n]+') do
+		util.log(line, unistd.isatty(1) == 1)
+	end
 	os.remove(BODY_FILE)
 	os.exit(0)
-elseif rc ~= 0 then
+end
+io.stderr:write(fetch_err)
+if rc ~= 0 then
 	-- 3: Manifest gefunden, aber abgelehnt (Signaturen, Header, abgelaufen)
 	-- 1: Konfigurationsfehler; alles andere: unerwartet
 	log('manifest not accepted (nodeplacer-fetch exit ' .. rc .. ')')

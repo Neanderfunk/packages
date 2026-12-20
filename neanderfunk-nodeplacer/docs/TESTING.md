@@ -480,9 +480,12 @@ Beobachtungen:
   erreichbar: Er schickte die Antworten über sein Mesh-Interface zurück.
   Der Rückweg ging über IPv4 und das WAN. Das stützt die
   HOWTO-Empfehlung "Mirror öffentlich, mindestens über IPv4".
-* Jede Stunde schreibt `nodeplacer-fetch` "no manifest on any of the 2
-  mirrors" als `daemon.err` ins Log. Bekanntes Log-Rauschen; Stand
-  20.12.2026 unverändert, eine Entscheidung dazu steht aus.
+* Jede Stunde schrieb `nodeplacer-fetch` "no manifest on any of the 2
+  mirrors" als `daemon.err` ins Log (micrond schreibt stderr eines Jobs als
+  err). Seit 20.12.2026 gibt `/usr/sbin/nodeplacer` diese Zeile bei Exit 2
+  als `user.info` ins Syslog weiter, alle anderen Meldungen des Helfers
+  bleiben err. Geprüft am NWA55AXE (26122000bro, Bind-Mount): ohne Terminal
+  `user.info`, im Terminal auf dem Bildschirm, Exit 0.
 
 ### Protokoll 2026-11-20, zweiter Teil: Methode `domain` an echter Hardware
 
