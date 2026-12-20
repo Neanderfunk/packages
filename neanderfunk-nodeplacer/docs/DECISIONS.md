@@ -711,7 +711,7 @@ ist DEPENDS-Syntax; OpenWrt entfernt es nur dort.
   (`IDEPEND_$(1):=$$(call filter_deps,$$(DEPENDS))`), waehrend `CONFLICTS`
   unveraendert durchgereicht wird:
   `$$(call addfield,Conflicts,$$(call mergelist,$(CONFLICTS))`.
-  Im Control-File stand also `Conflicts: +gluon-hoodselector` — ein Paket
+  Im Control-File stand also `Conflicts: +gluon-hoodselector`: ein Paket
   dieses Namens gibt es nicht, der Konflikt hat nie gegriffen. Beide Pakete
   liessen sich gleichzeitig in ein Image nehmen, obwohl sie sich
   widersprechen (beide entscheiden ueber die Domain eines Knotens).

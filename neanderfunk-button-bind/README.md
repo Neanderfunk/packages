@@ -34,7 +34,7 @@ Erkannt wird das am **Device Tree**: ein Target mit Tastern deklariert sie dort
 x86-VM hat gar keinen Device Tree). Zwei naheliegende Signale taugen dafür
 ausdrücklich *nicht*, beide am echten Gerät gegengeprüft:
 
-* `/dev/input` liefert das Ergebnis **verkehrt herum** — `gpio-button-hotplug`
+* `/dev/input` liefert das Ergebnis **verkehrt herum**: `gpio-button-hotplug`
   erzeugt Hotplug-Events statt Input-Devices, der COVR hat deshalb gar keinen
   `/dev/input`-Eintrag, während die x86-VM „Power Button" und eine AT-Tastatur
   meldet.
@@ -43,7 +43,7 @@ ausdrücklich *nicht*, beide am echten Gerät gegengeprüft:
 
 Ohne Taster passiert auch sonst nichts Schädliches: `rfkill.btnb` wird mangels
 Button-Event nie aufgerufen. Der Symlink auf `/etc/rc.button/rfkill` wird
-trotzdem gesetzt — genau so hält es Gluon mit seinem eigenen
+trotzdem gesetzt, genau so hält es Gluon mit seinem eigenen
 Setup-Mode-Button-Handler.
 
 Herkunft und Credits
@@ -64,7 +64,7 @@ Nur das Nötige, damit es hier sauber läuft:
   `888-neanderfunk-button-bind`.
 * **Bugfix im Upgrade-Skript.** Das Original machte unbedingt
   `mv rfkill rfkill.owrt`. Das Skript läuft aber bei *jedem*
-  `gluon-reconfigure` — also nicht nur beim Firmware-Upgrade, sondern auch beim
+  `gluon-reconfigure`, also nicht nur beim Firmware-Upgrade, sondern auch beim
   Verlassen des Setup-Modes und beim Domain-Wechsel, ohne Sysupgrade
   dazwischen. Beim zweiten Lauf schiebt es damit den *eigenen Symlink* über das
   gesicherte Original: `rfkill.owrt` zeigt danach auf `rfkill.btnb`, und weil
@@ -74,7 +74,7 @@ Nur das Nötige, damit es hier sauber läuft:
   Originaldatei ist.
 * Die Config-Mode-Seite ist an vorhandene Taster gekoppelt und die
   WLAN-Optionen an vorhandenes WLAN (siehe oben). Das Original zeigte beides
-  bedingungslos — auf einer x86-VM ohne Taster und ohne WLAN also eine Seite,
+  bedingungslos: auf einer x86-VM ohne Taster und ohne WLAN also eine Seite,
   die „Wifi an/aus" anbietet.
 * Der Default-Zweig in `rfkill.btnb` prüft jetzt mit `[ -x ... ]`, ob
   `rfkill.owrt` überhaupt existiert. Auf einem Target, dessen base-files kein
@@ -87,7 +87,7 @@ Nur das Nötige, damit es hier sauber läuft:
   rfkill-Handler beanspruchen.
 * Der Aufruf `$(call GluonInstallI18N,$(PKG_NAME),$(1))` ist entfallen. Das
   Paket hat kein `i18n/`-Verzeichnis, und in Gluon v2023.2 nimmt
-  `GluonInstallI18N` nur *ein* Argument (das Zielverzeichnis) — mit zwei
+  `GluonInstallI18N` nur *ein* Argument (das Zielverzeichnis): mit zwei
   Argumenten hätte es ein Verzeichnis namens `$(PKG_NAME)/lib/gluon/web/i18n`
   angelegt. Stattdessen `BuildPackageGluon`, das `files/`, `luasrc/` und ein
   eventuelles `i18n/` ohnehin selbst erledigt.

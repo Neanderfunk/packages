@@ -18,7 +18,7 @@ holen sie stündlich ab, und wer gemeint ist, zieht um.
 Zieldomain, und die Signaturschlüssel, die eure Knoten für
 `nodeplacer.manifest` akzeptieren.
 
-> **Lege die Steuerdatei auf einen Spiegel, der öffentlich erreichbar ist —
+> **Lege die Steuerdatei auf einen Spiegel, der öffentlich erreichbar ist:
 > mindestens über IPv4.** Dann erübrigt sich die ganze Bastelei mit ULA,
 > Domain-Präfixen und wechselnden Adressen. Ein Name, der von überall
 > auflöst, und ein Server, der von überall antwortet: Mehr braucht es nicht,
@@ -36,7 +36,7 @@ oder aus der Karte (`nodes.json`, Feld `nodeinfo.node_id`).
 
 ## Fall 1: Andere Domain, gleiche Community
 
-Der Normalfall. Alles außer dem Spiegel bleibt gleich — Branch,
+Der Normalfall. Alles außer dem Spiegel bleibt gleich: Branch,
 Signaturschlüssel und Schwelle sind dieselben, also stehen sie nicht in der
 Zeile.
 
@@ -52,7 +52,7 @@ COMMENT=MET-Rathaus zieht von 21_dias nach 02_met
 
 **`target=` immer angeben.** Es ist der `site_code`, den der Knoten nach dem
 Umzug trägt. Ohne ihn kann der Knoten nicht unterscheiden, ob er noch
-umziehen muss oder längst umgezogen ist und die Zeile nur noch dasteht — er
+umziehen muss oder längst umgezogen ist und die Zeile nur noch dasteht: er
 würde bei jedem Lauf erneut flashen (D-035).
 
 Signieren, ablegen, fertig:
@@ -79,7 +79,7 @@ Hier weichen mehr Dinge ab als der Spiegel. Gib nur an, was anders ist:
 ```
 
 **Bevor du das tust, lies den nächsten Abschnitt.** Ein Communitywechsel ist
-kein größerer Domainwechsel, sondern eine andere Aufgabe — und er verlangt
+kein größerer Domainwechsel, sondern eine andere Aufgabe, und er verlangt
 laut D-020 ein zwischen beiden Communities abgestimmtes Verfahren. Knoten
 "kalt" in eine fremde Domain zu schieben ist ausdrücklich off limits.
 
@@ -97,7 +97,7 @@ Community:
 Die Zielfirmware schreibt beim Upgrade nur die Keys neu, für die sie selbst
 ein Upgrade-Skript mitbringt. Alles andere bleibt stehen. Im schlimmsten Fall
 landet der Knoten in der neuen Community, findet aber **keinen zu seinem
-Branchnamen passenden Abschnitt** mehr — dann holt er keine Updates mehr ab
+Branchnamen passenden Abschnitt** mehr: dann holt er keine Updates mehr ab
 und ist aus der Ferne nicht mehr einzufangen.
 
 **Die Lösung, die sich eingebürgert hat:** Die Zielcommunity baut eine
@@ -128,13 +128,13 @@ kann.
 
 Gemessen am 18.09.2026: Aus einer anderen Domain heraus ist die ULA-Adresse
 der Ausgangsdomain **nicht** erreichbar (`Operation not permitted`), die
-öffentliche Adresse dagegen schon. ULA-Präfixe sind an die Domain gebunden —
+öffentliche Adresse dagegen schon. ULA-Präfixe sind an die Domain gebunden:
 und genau die wechselt ja gerade. Auch die öffentliche IPv6 des Knotens ist
 nach dem Umzug eine andere.
 
 Steht in der Steuerdatei nur ein ULA-Spiegel, trägt er den Hinweg. Danach
 erreicht der Knoten den Spiegel nicht mehr, auf dem die nächste Anweisung für
-ihn läge — er kann sich **nicht selbst befreien**, und es hilft nur noch ein
+ihn läge: er kann sich **nicht selbst befreien**, und es hilft nur noch ein
 Besuch vor Ort.
 
 Ein Spiegel unter einem öffentlich auflösenden Namen mit **IPv4**-Adresse
@@ -144,8 +144,8 @@ derselbe, unabhängig von Domain, Präfix und davon, ob der Knoten am Zielort
 darauf zu verlassen, ist genau der Fallstrick.
 
 > **Der Testlauf vom 18.09.2026 ist hier kein Vorbild.** Dort lag die
-> Steuerdatei auf einem netzinternen Server, der nur über IPv6 erreichbar war
-> — schlicht weil im Testbed kein Schreibzugriff auf einen Webserver mit
+> Steuerdatei auf einem netzinternen Server, der nur über IPv6 erreichbar war,
+> schlicht weil im Testbed kein Schreibzugriff auf einen Webserver mit
 > öffentlicher IPv4 zur Verfügung stand. Deshalb musste beim Rückweg von Hand
 > auf die öffentliche IPv6-Adresse umgestellt werden. Im Betrieb macht man
 > das nicht nach, sondern legt die Datei gleich richtig ab.
@@ -163,7 +163,7 @@ Richtungen über den regulären Cron):
 | Beobachtung | Einordnung |
 |---|---|
 | Knoten antwortet auf seiner alten Adresse nicht mehr | **normal.** Die öffentliche IPv6 hängt an der Domain und wechselt mit ihr. Über die `node_id` in der Karte nachsehen, nicht die alte Adresse anpingen. |
-| SSH meldet `Host key verification failed` | **normal**, neue Adresse. Der Hostkey selbst überlebt den Wechsel — Fingerabdruck gegen den alten Eintrag prüfen, dann eintragen. |
+| SSH meldet `Host key verification failed` | **normal**, neue Adresse. Der Hostkey selbst überlebt den Wechsel: Fingerabdruck gegen den alten Eintrag prüfen, dann eintragen. |
 | Zwischen Cron-Lauf und erreichbarem Knoten vergehen ~3 Minuten | normal (Download, Flash, Neustart). |
 | Bis zu einer Stunde passiert nichts | **normal.** Der Cron läuft stündlich zu einer **zufälligen** Minute, und die wird bei **jedem** Upgrade neu gewürfelt. Im Testlauf: 45 → 55 → 43. |
 | Hostname, SSH-Keys, Mesh-VPN unverändert | so gewollt, Konfiguration bleibt erhalten. |
@@ -187,7 +187,7 @@ gleichem oder neuerem Datum an. Wer eine Korrektur nachschiebt, muss sie
 
 **Gegen Testbauten (`bro`) braucht es `good_signatures=1`.** Die
 Signaturschwelle ist bewusst das **eigene** Vertrauensniveau des Knotens
-(meist 3) und nicht das des Ziel-Branches — auch dann, wenn lokal ein
+(meist 3) und nicht das des Ziel-Branches, auch dann, wenn lokal ein
 `autoupdater.broken` mit `good_signatures=1` konfiguriert ist (D-030/D-031).
 Ein einmal signiertes Testimage wird sonst mit
 `only carried 1 valid signatures, 3 are required` abgelehnt. Im
@@ -204,7 +204,7 @@ curl -s "$URL" | head -3        # nicht: -o /dev/null -w '%{http_code}'
 
 **Der Branchname muss zum Spiegel passen.** Ein `bro`-Bau liefert
 `broken.manifest`, kein `stable.manifest`. Fehlt `branch=`, nimmt der Knoten
-seinen eigenen Branch — und sucht dann die falsche Datei.
+seinen eigenen Branch, und sucht dann die falsche Datei.
 
 ## Trocken testen
 
