@@ -1,283 +1,340 @@
 neanderfunk-banner
 ===================
 
-Replaces the stock OpenWrt `/etc/banner` and `/etc/profile` with Gluon-specific
-versions (as symlinks to `banner.gluon`/`profile.gluon`, so the originals are
-kept as `.openwrt` and restored automatically on removal).
+Das Paket ersetzt das OpenWrt-eigene `/etc/banner` und `/etc/profile` durch
+Gluon-spezifische Fassungen. Beides sind Symlinks auf
+`banner.gluon`/`profile.gluon`, die Originale bleiben als `.openwrt` liegen und
+kommen beim Entfernen des Pakets automatisch zurück.
 
-The login banner shows a short ASCII graphic and points to `help`. The
-profile first runs OpenWrt's own profile unchanged (PATH, `ENV=/etc/shinit`,
-failsafe, `/etc/profile.d`, the read-only-overlay hint), then - in interactive
-shells only - `nodestatus`.
+Das Login-Banner zeigt eine kleine ASCII-Grafik und verweist auf `help`. Das
+Profile führt zuerst das OpenWrt-eigene Profile unverändert aus (PATH,
+`ENV=/etc/shinit`, Failsafe, `/etc/profile.d`, den Hinweis auf ein
+schreibgeschütztes Overlay), danach, nur in interaktiven Shells,
+`nodestatus`.
 
-`nodestatus` prints an 80-column overview with fixed columns, coloured on a
-terminal (`NO_COLOR` disables, `FORCE_COLOR` forces colour). It shows what is
-actually running, not just what is configured:
+Dazu kommen eine Reihe von Befehlen für die Arbeit am Knoten per SSH (alle in
+`help` aufgeführt) und zwei Schutzfunktionen für interaktive Shells: ein Gate
+vor `uci commit` und ein Wrapper um `sysupgrade`.
 
-- node, image name, domain (code and, on multi-domain firmware, the domain name from `domain_names` instead of the site name; below it the last domain switch by neanderfunk-domainhelper or nodeplacer, `gewechselt 22.11.26  21_dias -> 18_nefuk  follow-R1`, from `/lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch`), firmware, uptime, load, free RAM and flash,
-  the SoC temperature where the hardware has a sensor (`SoC 56.3°C` next to
-  RAM and flash, from `statistics.neanderfunk.temperature.soc` of
-  neanderfunk-respondd - the same value as on the status page; nothing on
-  hardware without one or on firmware without that field), autoupdater,
-  contact and location
-- ports with link and speed from `/sys` (DSA) or `swconfig`, mapped to their
-  Gluon roles via `/etc/board.json`, WAN addresses. Ports split off into
-  further `gluon` interface sections (e.g. `iface_client`) or into own mesh
-  ports in `network` (`proto gluon_wired`, `gluon_preserve 1`, as set up by
-  the workshop guide "LAN-Ports trennen") get rows of their own; a port with a
-  role in more than one section is warned about.
-- VPN connected or not from `batctl if` (independent of the gateway TQ; right
-  after boot it says "baut auf"), gateway with TQ and outgoing interface
-- clients (local, per band, mesh-wide), SSID, and the offline SSID worded
-  like the status page: `online`, `offline` (red) or `aus`, with the
-  counters now/switches since boot/gateway losses since boot
-- ddhcpd (row `DHCP`, only with neanderfunk-ddhcpd): `laeuft`,
-  `Lernphase`, own and foreign blocks, leases leased/total (offered ones
-  when there are any); `nodeinfo` adds free blocks, leases of clients not
-  here, roaming in/out and IPv4 clients. Values from `statistics.neanderfunk`
-  of neanderfunk-respondd, the same as the status page block "DHCP
-  (ddhcpd)". `steht` in red with a warning only when the domain enables
-  ddhcpd, otherwise `ddhcpd aus`
-- a radio table with the live channel, width, HT mode and tx power per radio
-  (from `iwinfo`), AP and mesh state, clients and mesh neighbours with TQ
-- a warning when a radio's channel differs from the firmware (site.conf /
-  domain, as Gluon's `200-wireless` would set it) while neither
-  `preserve_channels` nor `preserve_channels_<band>` keeps that band - the
-  next update would reset it
-- ports outside Gluon's LAN/WAN groups get their own row (label `Port`):
-  ports with their own `gluon.iface_*` section (e.g. `eth2` on x86), ports
-  hung into `br-client` or batman by hand without a Gluon role (role with `*`
-  and a warning: they are gone after the next `gluon-reconfigure`, i.e. the
-  next update), and on x86 or with a link, ports with no role at all (`-`)
-- on devices without wifi (x86, ERX, ...) a port table in its place: per port
-  link, traffic since boot and error counters, per role group mesh state and
-  neighbours; on swconfig switches the real link per switch port.
-  `NODESTATUS_NOWIFI=1` shows this layout on a wifi device for testing
-- warnings, only when they apply: no gateway, VPN down (with the likely
-  reason), mesh interface configured but down, radio disabled, multiple roles
-  on one interface, location set but not shared, load above the core count,
-  flash full or read-only, clock before the firmware build, autoupdater off,
-  no contact or location
+nodestatus
+----------
 
-Data comes from respondd (`gluon-neighbour-info`, the same data the map gets),
-`uci`, `batctl`, `iwinfo`, `ubus` and `/sys`. It only reads, never writes.
+`nodestatus` gibt eine Übersicht in 80 Spalten mit festen Spalten aus, auf
+einem Terminal farbig (`NO_COLOR` schaltet die Farbe ab, `FORCE_COLOR`
+erzwingt sie). Es zeigt, was tatsächlich läuft, nicht nur, was konfiguriert
+ist:
 
-It also installs these commands (all listed by `help`):
+- Knoten, Image-Name, Domain (Code und auf Multidomain-Firmware statt des
+  Site-Namens der Domain-Name aus `domain_names`; darunter der letzte
+  Domainwechsel durch neanderfunk-domainhelper oder nodeplacer,
+  `gewechselt 22.11.26  21_dias -> 18_nefuk  follow-R1`, aus
+  `/lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch`),
+  Firmware, Uptime, Load, freies RAM und freier Flash, die SoC-Temperatur,
+  wo die Hardware einen Sensor hat (`SoC 56.3°C` neben RAM und Flash, aus
+  `statistics.neanderfunk.temperature.soc` von neanderfunk-respondd, derselbe
+  Wert wie auf der Statusseite; auf Hardware ohne Sensor oder Firmware ohne
+  dieses Feld steht dort nichts), Autoupdater, Kontakt und Standort
+- Ports mit Link und Geschwindigkeit aus `/sys` (DSA) oder `swconfig`, über
+  `/etc/board.json` ihren Gluon-Rollen zugeordnet, WAN-Adressen. Ports, die in
+  weitere `gluon`-Interface-Sektionen abgespalten sind (z. B. `iface_client`)
+  oder in eigene Mesh-Ports in `network` (`proto gluon_wired`,
+  `gluon_preserve 1`, wie in der Anleitung
+  [LAN-Ports trennen](https://github.com/Neanderfunk/freifunk-docs/blob/main/lan-ports-trennen-2023.2.md)
+  für Gluon 2023.2 eingerichtet), bekommen eigene Zeilen; ein Port mit einer Rolle in mehr als
+  einer Sektion wird angemahnt.
+- VPN verbunden oder nicht, aus `batctl if` (unabhängig vom Gateway-TQ;
+  direkt nach dem Boot steht dort "baut auf"), Gateway mit TQ und ausgehendem
+  Interface
+- Clients (lokal, je Band, im ganzen Mesh), SSID, und die Offline-SSID in
+  denselben Worten wie die Statusseite: `online`, `offline` (rot) oder `aus`,
+  mit den Zählern jetzt/Umschaltungen seit Boot/Gateway-Verluste seit Boot
+- ddhcpd (Zeile `DHCP`, nur mit neanderfunk-ddhcpd): `laeuft`,
+  `Lernphase`, eigene und fremde Blöcke, Leases vergeben/gesamt (angebotene,
+  wenn es welche gibt); `nodeinfo` ergänzt freie Blöcke, Leases von Clients,
+  die nicht hier hängen, Roaming herein/hinaus und IPv4-Clients. Die Werte
+  kommen aus `statistics.neanderfunk` von neanderfunk-respondd, dieselben wie
+  im Block "DHCP (ddhcpd)" der Statusseite. `steht` rot mit Warnung nur, wenn
+  die Domain ddhcpd einschaltet, sonst `ddhcpd aus`
+- eine Radio-Tabelle mit dem Live-Kanal, Breite, HT-Mode und Sendeleistung je
+  Radio (aus `iwinfo`), Zustand von AP und Mesh, Clients und Mesh-Nachbarn mit
+  TQ
+- eine Warnung, wenn der Kanal eines Radios von der Firmware abweicht
+  (site.conf/Domain, so wie Gluons `200-wireless` ihn setzen würde) und weder
+  `preserve_channels` noch `preserve_channels_<band>` dieses Band hält: Das
+  nächste Update würde ihn zurücksetzen
+- Ports außerhalb von Gluons LAN/WAN-Gruppen bekommen eine eigene Zeile
+  (Beschriftung `Port`): Ports mit eigener `gluon.iface_*`-Sektion (z. B.
+  `eth2` auf x86), Ports, die ohne Gluon-Rolle von Hand in `br-client` oder
+  batman gehängt wurden (Rolle mit `*` und Warnung: Sie sind nach dem nächsten
+  `gluon-reconfigure`, also dem nächsten Update, weg), und auf x86 oder mit
+  Link Ports ganz ohne Rolle (`-`)
+- auf Geräten ohne WLAN (x86, ERX, ...) an deren Stelle eine Port-Tabelle: je
+  Port Link, Traffic seit Boot und Fehlerzähler, je Rollengruppe Mesh-Zustand
+  und Nachbarn; auf swconfig-Switches der echte Link je Switch-Port.
+  `NODESTATUS_NOWIFI=1` zeigt dieses Layout zum Testen auch auf einem Gerät
+  mit WLAN
+- Warnungen, nur wenn sie zutreffen: kein Gateway, VPN down (mit dem
+  wahrscheinlichen Grund), Mesh-Interface konfiguriert, aber down, Radio
+  abgeschaltet, mehrere Rollen auf einem Interface, Standort gesetzt, aber
+  nicht freigegeben, Load über der Zahl der Kerne, Flash voll oder
+  schreibgeschützt, Uhr vor dem Build-Datum der Firmware, Autoupdater aus,
+  kein Kontakt oder Standort
 
-- `nodestatus` (alias `status`) - the overview above, on demand.
-  `nodestatus details` adds every mesh neighbour with TQ and signal, all
-  gateways, the VPN brokers with the connected one marked, and the node's
-  addresses; `nodestatus ports [-v]` prints just the port table.
-- `nodeinfo` - `nodestatus details`, including the public IPv4 lines below.
-- `switch0` (alias `ports`) - the port table on any device, swconfig or DSA.
-- **Public IPv4** (in `nodeinfo` and `switch0`, below the uplink; the login
-  overview does not ask): asked in parallel from `ipv4.icanhazip.com`
-  (Cloudflare) and `checkip.amazonaws.com` (AWS) with `wget -4`, so over the
-  WAN and not through the mesh; at most 4 s, marked `direkt`, `hinter NAT`
-  or `hinter CGNAT`; `kein IPv4 am WAN` or `nicht ermittelbar` if there is
-  no answer. Below it the reverse DNS name of that address
-  (`...dip0.t-ipconnect.de` = Telekom) and the ASN with its name
-  (`AS3320 DTAG - Deutsche Telekom AG`), from Team Cymru's DNS service
-  (`<d.c.b.a>.origin.asn.cymru.com`, `AS<n>.asn.cymru.com`, TXT). The ASN
-  names the provider even where the line has its own PTR (business lines).
-  All through the node's own resolver (the mesh DNS, not the WAN router's),
-  rDNS and ASN in parallel, at most 2 s per step, each line left out if
-  there is no answer.
-- `switchstatus` - the port table with MAC, MTU, bridge, link changes since
-  boot and drops per port; `-r` shows the raw swconfig output.
-- `portrole [lan|wan|single|<port>|<section> [roles] [-y]]` - without
-  arguments it lists every role section, own mesh ports and ethernet ports
-  without any section. With an interface it shows or sets its roles, checked
-  like Gluon's Advanced Settings (client only alone, uplink+mesh allowed).
-  Besides Gluon's groups lan/wan/single it takes a port name: Gluon only knows
-  the ports in `board.json` (on x86 `eth0` LAN and `eth1` WAN); any further
-  port such as `eth2` needs its own `gluon.iface_<port>` section, which
-  `portrole eth2 client` creates (`.` becomes `_`) and `portrole eth2 none`
-  removes. Only such a section survives `gluon-reconfigure`; a port hung into
-  `network.client` by hand is gone after the next update. A port inside a
-  group with several ports (DSA `lan3` in `/lan`, or a list like
-  `eth0 eth2`) is split out: `portrole lan3 client` gives the group the list
-  of the remaining ports and `lan3` its own section (asks first, `-y`);
-  `portrole lan3 lan` puts it back, and a group that is complete again gets
-  `/lan` back. `portrole eth2 lan` also adds an extra port to the LAN group.
-  Gluon bridges all mesh ports together, so a separate batman interface per
-  port still needs the workshop guide for splitting LAN ports. Removing the last uplink or a mesh role asks first
-  (`-y` to skip); it refuses (also with `-y`) to give ports a role they
-  already have elsewhere. Replaces `lanrole`/`wanrole`. On Gluon 2025.1
-  `portrole <lan|wan|port|2g|5g> hp [value|none]` shows or sets the per-
-  interface hop penalty (`gluon.iface_<name>.batadv_hop_penalty`,
-  `gluon.band_<band>.batadv_hop_penalty`, #3454); `nodestatus` lists non-zero
-  per-interface values below the gateway line.
-- `reconf` - `gluon-reconfigure` and then reboot, detached in the background
-  (survives the SSH session ending); log in `/tmp/reconf.log`, no reboot if
-  the reconfigure fails.
-- `v4up` - fetches IPv4 via DHCP from the mesh on `br-client`. Refused if the
-  uplink already has IPv4: a second default route would pull the tunnel into
-  the mesh and, without another uplink there, cut the node off.
-- `routername [name ...]` (alias `nodename`) - shows the node name, or sets it like the setup
-  wizard's "node name": Gluon's `pretty_hostname.set()` keeps the name as
-  typed (spaces, umlauts, emoji - that is what the map shows, respondd reports
-  `pretty_hostname` first) and derives the hostname (a-z, 0-9, `-`), the
-  kernel hostname applies at once, then `uci commit system`. Several words
-  need no quotes; `--default` goes back to the firmware's default name;
-  nothing is written if the name is unchanged. Gluon's own `pretty-hostname`
-  does the same without these extras.
-- `kontakt [address ...]` (alias `contact`) - shows the operator's contact
-  address, or sets it like the setup wizard's "contact info"
-  (`gluon-node-info.@owner[0].contact`, then `uci commit gluon-node-info`).
-  Several words need no quotes; `--delete` removes it; nothing is written if
-  it is unchanged. respondd reads it on every request, so the map shows it on
-  its next nodeinfo query. The value is public.
-- `domainswitch [domain] [-f] [-n]` - without an argument lists all domains
-  of a multi-domain image (`/lib/gluon/domains/*.json`): code and name from
-  `domain_names`, the current one marked `*`, hidden ones (`hide_domain`)
-  marked. With an argument it switches: the code (`06_han`), its number
-  (`6`, `06`), the part after the underscore (`han`), the name (`Haan`) or a
-  unique start of part or name, case-insensitive; ambiguous input lists the
-  matches and does nothing. It shows current and new domain and asks
-  (`-f`/`--force`/`-y` skips that, without a terminal `-f` is required;
-  `-n`/`--dry-run` only shows). Then it runs Gluon's `gluon-switch-domain`,
-  which commits and reboots; `/etc/init.d/gluon-core-reconfigure` runs
-  `gluon-reconfigure` at boot, so no `reconf` is needed (in setup mode it
-  reconfigures at once). `--no-reboot` is not offered: Gluon only saves then,
-  without commit, and the next reboot would drop the switch. The node comes
-  back with addresses of the new domain.
-- `vpn [on|off]` (also `enable`/`disable`) - without an argument shows the
-  mesh VPN state (both switches, daemon running, neighbours over
-  `mesh-vpn`). `on`/`off` sets `gluon.mesh_vpn.enabled` and lets Gluon's
-  `/lib/gluon/mesh-vpn/update-config` derive the daemon's own switch
-  (`tunneldigger.mesh_vpn.enabled`, or fastd's), commits both packages (a
-  manual change that should survive updates) and starts or stops the daemon
-  via its init script, as Gluon's `reload.d` does. With the daemon switch off
-  neither `tunneldigger-watchdog` nor neanderfunk-hotfix restarts it.
-- `channel [2.4-GHz-channel [5-GHz-channel]] [--no-keep] [-f]` - without
-  arguments, per radio: band, live and uci channel, HT mode, whether the
-  channel survives updates, mesh neighbours. With arguments it sets the
-  channels: the first value is always 2.4 GHz, the second 5 GHz, whichever
-  radio has which band (`wireless.<radio>.band`); `auto` for autochannel, `-`
-  leaves a band as it is. `autofix` (also `fixauto`) picks a channel by scan
-  on which the node's own mesh is not heard (fewest other Freifunk next,
-  random if the scan returns nothing); on 5 GHz it takes 36-48 first and DFS
-  (52-144) only as a way out, and says so, because the 5 GHz mesh does not come
-  up on DFS channels (measured on MT7981 and ath10k); `channel autofix` alone does all
-  bands, `channel - autofix` only 5 GHz, `channel autofix -` only 2.4 GHz.
-  `mesh` is the opposite, for a node that is offline or barely reached by
-  mesh: it switches the radio's mesh on if it is off and moves to the channel
-  where the node hears its own mesh (the `mesh_id` of that radio, which may
-  differ per band) the strongest; if it hears none, the channel stays. It
-  needs no `-f` when the new channel's mesh is stronger than the current one.
-  `-n` shows what would happen. A channel the radio cannot use (`iwinfo freqlist`)
-  is refused, 5 GHz in outdoor mode is left to Gluon. The width stays. Each
-  given band gets `gluon.wireless.preserve_channels_<band>=1`, with
-  `--no-keep` `=0` (the band follows the site again on the next update),
-  which neanderfunk-preserve-wifichannel honours in addition to Gluon's global
-  `preserve_channels`; a global switch still set to 1 is carried over into the
-  per-band keys (all bands 1, with `--no-keep` the given bands 0; global 0). If the path to the selected gateway
-  (`batctl gwl`) goes out via a radio's mesh interface, that radio's channel
-  is only changed with `-f`, always, also for `autofix` and `mesh` (the node
-  would probably lose its best path to the gateway). If mesh neighbours hang on a radio's
-  mesh interface, that radio is only changed with `-f` - a channel change
-  cuts those links, possibly the one the SSH session runs over. After its own
-  change it deletes neanderfunk-linkcheck's arming markers for that radio's
-  mesh checks, so the planned loss of mesh neighbours does not end in a
-  reboot 20 minutes later. It writes
-  only its own options to `/etc/config` (a renamed copy, so runtime changes in
-  the uci delta such as the offline SSID stay out of the flash), then
-  restarts only the changed radio with `wifi up <radio>` (`wifi reload` leaves
-  the AP without its hostapd BSS after a channel change). No scan guard on
-  v2025.1.x: the mt76/mt7915e bug of Gluon 2023.2 (radio without unicast
-  after a scan, MR90X, NWA50AX Pro) did not show on any 2025.1 node on
-  2026-10-04 (MT7981, mt7603e, ath10k, ath9k), while the guard restarted
-  wifi on every radio without wifi mesh neighbours. v2023.2.x keeps it.
-- `offlinescan` - scans on all radios for neighbouring nodes that fell into
-  the offline SSID, by this node's ssid-changer prefixes (`prefix`,
-  `prefix_owe`). One line per node and channel: name (the SSID suffix: node
-  name, MAC or nothing), band, channel, signal, BSSID, strongest first. Such a
-  node's mesh is on the same channel, so a neighbour can reconnect it via wifi
-  mesh with `channel <channel>`. Each radio is scanned three times and merged
-  (`neanderfunk.wifiscan`), since a single passive scan missed up to a third
-  of the networks on some chips (numbers in neanderfunk-domainhelper's
-  README); on a dual-band MR80X v2 that takes about 35 s.
-- `flash <url|directory-url|file> [sysupgrade options]` - downloads a
-  firmware image to `/tmp` (an `https://` URL is fetched as `http://`, not
-  every node has TLS), shows size, free RAM and sha256, checks it with
-  `sysupgrade -T` and only then runs `sysupgrade`. A URL without a file name
-  (e.g. `.../sysupgrade/`) makes it look for this device's image itself: in
-  the autoupdater manifests there (configured branch first), whose sha256 the
-  download must then match, else in the server's directory listing, by the
-  Gluon image name (`platform_info`). Options after the URL are passed on, in
-  front of the file as sysupgrade expects, e.g. `flash <url> -n` to drop the
-  configuration. With little RAM (MemAvailable below 32 MB before the
-  download, or below 16 MB with the image in `/tmp`) it goes the
-  autoupdater's way: first the services in `/usr/lib/autoupdater/download.d`
-  are stopped (respondd, uhttpd, cron, micrond ...), at the end
-  `upgrade.d` (wifi down, network stopped, bat0 removed) and sysupgrade run
-  detached from the session - "wifi down" cuts an SSH session over wifi or
-  mesh. Log in `/tmp/flash.log` and syslog (`logread -e flash`).
-  sysupgrade is exec'ed, as the autoupdater does: nothing of `flash` runs
-  after it. (Until September 2026 `flash` cleaned up after sysupgrade
-  returned. sysupgrade returns as soon as it has handed over to procd, while
-  stage2 reads the image seconds later, so `flash` deleted the image it had
-  downloaded under stage2's feet and the node came back on the old firmware,
-  on any device.) `--hooks` forces
-  this path, `--no-hooks` disables it (anywhere on the command line, not
-  passed to sysupgrade; also via `FLASH_HOOKS=1`/`0`). `flash -h` explains
-  all of this; in interactive shells `sysupgrade -h` prints OpenWrt's help
-  followed by the same text. In interactive shells plain
-  `sysupgrade <url>` does the same (see below); `flash` is for
-  `ssh node flash <url>`.
-- `help` - cheat sheet.
+Die Daten kommen aus respondd (`gluon-neighbour-info`, dieselben Daten, die
+die Karte bekommt), `uci`, `batctl`, `iwinfo`, `ubus` und `/sys`. Es liest
+nur, es schreibt nie.
 
-Read-only aliases in the profile: `gwl`, `nb`, `gwtr` (batman traceroute to
-the selected gateway), `wlc` (wifi clients), `myip`, `logf`, `logerr`,
-`vpnlog`, `ports`.
+Befehle
+-------
 
-`uci` guard (interactive shells only): a bare `uci commit`, `uci commit
-wireless` or `uci commit autoupdater` is refused while runtime-only changes
-are pending - the ssid-changer's Offline-SSID (with OWE switched off), with
-ap-timer enabled client APs switched off, and during a nodeplacer firmware
-move the autoupdater branch it overrides. Committed like that they would
-stick. `uci commit <package>` always works; `command uci commit`
-forces it. Scripts are not affected.
+- `nodestatus` (Alias `status`): die Übersicht oben, auf Abruf.
+  `nodestatus details` ergänzt jeden Mesh-Nachbarn mit TQ und Signal, alle
+  Gateways, die VPN-Broker mit Markierung des verbundenen und die Adressen des
+  Knotens; `nodestatus ports [-v]` gibt nur die Port-Tabelle aus.
+- `nodeinfo`: `nodestatus details`, samt der Zeilen zur öffentlichen IPv4
+  (siehe unten).
+- `switch0` (Alias `ports`): die Port-Tabelle auf jedem Gerät, swconfig wie
+  DSA.
+- **Öffentliche IPv4** (in `nodeinfo` und `switch0`, unter dem Uplink; die
+  Übersicht beim Login fragt nicht): parallel erfragt bei
+  `ipv4.icanhazip.com` (Cloudflare) und `checkip.amazonaws.com` (AWS) mit
+  `wget -4`, also über das WAN und nicht durchs Mesh; höchstens 4 s,
+  markiert als `direkt`, `hinter NAT` oder `hinter CGNAT`; `kein IPv4 am WAN`
+  oder `nicht ermittelbar`, wenn keine Antwort kommt. Darunter der Reverse-DNS-
+  Name dieser Adresse (`...dip0.t-ipconnect.de` = Telekom) und die ASN mit
+  ihrem Namen (`AS3320 DTAG - Deutsche Telekom AG`), aus dem DNS-Dienst von
+  Team Cymru (`<d.c.b.a>.origin.asn.cymru.com`, `AS<n>.asn.cymru.com`, TXT).
+  Die ASN nennt den Provider auch dort, wo der Anschluss einen eigenen PTR hat
+  (Geschäftsanschlüsse). Alles über den eigenen Resolver des Knotens (das
+  Mesh-DNS, nicht das des WAN-Routers), rDNS und ASN parallel, höchstens 2 s
+  je Schritt; jede Zeile entfällt, wenn keine Antwort kommt.
+- `switchstatus`: die Port-Tabelle mit MAC, MTU, Bridge, Link-Wechseln seit
+  Boot und Drops je Port; `-r` zeigt die rohe swconfig-Ausgabe.
+- `portrole [lan|wan|single|<port>|<section> [roles] [-y]]`: Ohne Argumente
+  listet es jede Rollen-Sektion, eigene Mesh-Ports und Ethernet-Ports ganz
+  ohne Sektion. Mit einem Interface zeigt oder setzt es dessen Rollen, geprüft
+  wie in Gluons Erweiterten Einstellungen (client nur allein, uplink+mesh
+  erlaubt). Neben Gluons Gruppen lan/wan/single nimmt es einen Port-Namen:
+  Gluon kennt nur die Ports in `board.json` (auf x86 `eth0` LAN und `eth1`
+  WAN); jeder weitere Port wie `eth2` braucht eine eigene
+  `gluon.iface_<port>`-Sektion, die `portrole eth2 client` anlegt (`.` wird zu
+  `_`) und `portrole eth2 none` entfernt. Nur eine solche Sektion übersteht
+  `gluon-reconfigure`; ein Port, der von Hand in `network.client` gehängt
+  wurde, ist nach dem nächsten Update weg. Ein Port in einer Gruppe mit
+  mehreren Ports (DSA `lan3` in `/lan` oder eine Liste wie `eth0 eth2`) wird
+  herausgelöst: `portrole lan3 client` gibt der Gruppe die Liste der übrigen
+  Ports und `lan3` eine eigene Sektion (fragt vorher, `-y`); `portrole lan3
+  lan` setzt ihn zurück, und eine wieder vollständige Gruppe bekommt `/lan`
+  zurück. `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
+  LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
+  batman-Interface je Port braucht deshalb weiter die Werkstatt-Anleitung zum
+  Trennen der LAN-Ports. Das Entfernen des letzten Uplinks oder einer
+  Mesh-Rolle fragt vorher (`-y` überspringt das); Ports eine Rolle zu geben,
+  die sie schon anderswo haben, verweigert es (auch mit `-y`). Ersetzt
+  `lanrole`/`wanrole`. Auf Gluon 2025.1 zeigt oder setzt
+  `portrole <lan|wan|port|2g|5g> hp [value|none]` die Hop Penalty je
+  Interface (`gluon.iface_<name>.batadv_hop_penalty`,
+  `gluon.band_<band>.batadv_hop_penalty`, #3454); `nodestatus` listet Werte
+  ungleich null je Interface unter der Gateway-Zeile.
+- `reconf`: `gluon-reconfigure` und danach Reboot, losgelöst im Hintergrund
+  (übersteht das Ende der SSH-Sitzung); Log in `/tmp/reconf.log`, kein Reboot,
+  wenn das Reconfigure fehlschlägt.
+- `v4up`: holt IPv4 per DHCP aus dem Mesh auf `br-client`. Verweigert, wenn
+  der Uplink schon IPv4 hat: Eine zweite Default Route würde den Tunnel ins
+  Mesh ziehen und den Knoten ohne weiteren Uplink dort abschneiden.
+- `routername [name ...]` (Alias `nodename`): zeigt den Knotennamen oder setzt
+  ihn wie "Knotenname" im Einrichtungsassistenten: Gluons
+  `pretty_hostname.set()` behält den Namen, wie er eingegeben wurde
+  (Leerzeichen, Umlaute, Emoji; das zeigt die Karte, respondd meldet
+  `pretty_hostname` zuerst), und leitet daraus den Hostnamen ab (a-z, 0-9,
+  `-`). Der Kernel-Hostname gilt sofort, danach `uci commit system`. Mehrere
+  Wörter brauchen keine Anführungszeichen; `--default` geht zurück zum
+  Vorgabenamen der Firmware; bei unverändertem Namen wird nichts geschrieben.
+  Gluons eigenes `pretty-hostname` macht dasselbe ohne diese Extras.
+- `kontakt [address ...]` (Alias `contact`): zeigt die Kontaktadresse der
+  Betreibenden oder setzt sie wie "Kontakt" im Einrichtungsassistenten
+  (`gluon-node-info.@owner[0].contact`, danach
+  `uci commit gluon-node-info`). Mehrere Wörter brauchen keine
+  Anführungszeichen; `--delete` entfernt sie; ist sie unverändert, wird nichts
+  geschrieben. respondd liest sie bei jeder Anfrage, die Karte zeigt sie also
+  bei ihrer nächsten nodeinfo-Abfrage. Der Wert ist öffentlich.
+- `domainswitch [domain] [-f] [-n]`: Ohne Argument listet es alle Domains
+  eines Multidomain-Images (`/lib/gluon/domains/*.json`): Code und Name aus
+  `domain_names`, die aktuelle mit `*` markiert, versteckte (`hide_domain`)
+  ebenfalls markiert. Mit Argument wechselt es: der Code (`06_han`), seine
+  Nummer (`6`, `06`), der Teil nach dem Unterstrich (`han`), der Name (`Haan`)
+  oder ein eindeutiger Anfang von Teil oder Name, ohne Rücksicht auf Groß- und
+  Kleinschreibung; mehrdeutige Eingaben listen die Treffer und tun nichts. Es
+  zeigt aktuelle und neue Domain und fragt (`-f`/`--force`/`-y` überspringt
+  das, ohne Terminal ist `-f` Pflicht; `-n`/`--dry-run` zeigt nur). Dann
+  startet es Gluons `gluon-switch-domain`, das committet und rebootet;
+  `/etc/init.d/gluon-core-reconfigure` lässt beim Boot `gluon-reconfigure`
+  laufen, ein `reconf` ist also nicht nötig (im Setup-Mode rekonfiguriert es
+  sofort). `--no-reboot` gibt es absichtlich nicht: Gluon speichert dann nur,
+  ohne Commit, und der nächste Reboot würde den Wechsel verwerfen. Der Knoten
+  kommt mit Adressen der neuen Domain zurück.
+- `vpn [on|off]` (auch `enable`/`disable`): Ohne Argument zeigt es den Zustand
+  des Mesh-VPN (beide Schalter, Daemon läuft, Nachbarn über `mesh-vpn`).
+  `on`/`off` setzt `gluon.mesh_vpn.enabled` und lässt Gluons
+  `/lib/gluon/mesh-vpn/update-config` den eigenen Schalter des Daemons ableiten
+  (`tunneldigger.mesh_vpn.enabled` oder den von fastd), committet beide Pakete
+  (eine Änderung von Hand, die Updates überstehen soll) und startet oder
+  stoppt den Daemon über sein Init-Skript, wie es Gluons `reload.d` tut. Ist
+  der Schalter des Daemons aus, startet ihn weder `tunneldigger-watchdog` noch
+  neanderfunk-hotfix neu.
+- `channel [2.4-GHz-channel [5-GHz-channel]] [--no-keep] [-f]`: Ohne Argumente
+  je Radio: Band, Live- und uci-Kanal, HT-Mode, ob der Kanal Updates
+  übersteht, Mesh-Nachbarn. Mit Argumenten setzt es die Kanäle: Der erste Wert
+  ist immer 2.4 GHz, der zweite 5 GHz, egal welches Radio welches Band hat
+  (`wireless.<radio>.band`); `auto` für Autochannel, `-` lässt ein Band, wie
+  es ist.
+  - `autofix` (auch `fixauto`) wählt per Scan einen Kanal, auf dem das eigene
+    Mesh des Knotens nicht zu hören ist (danach die wenigsten anderen
+    Freifunk-Netze, zufällig, wenn der Scan nichts liefert). Auf 5 GHz nimmt
+    es zuerst 36-48 und DFS (52-144) nur als Ausweg, und sagt das, weil das
+    5-GHz-Mesh auf DFS-Kanälen nicht hochkommt (gemessen auf MT7981 und
+    ath10k). `channel autofix` allein bedient alle Bänder, `channel - autofix`
+    nur 5 GHz, `channel autofix -` nur 2.4 GHz.
+  - `mesh` ist das Gegenstück, für einen Knoten, der offline ist oder per
+    Mesh kaum erreicht wird: Es schaltet das Mesh des Radios ein, falls es aus
+    ist, und wechselt auf den Kanal, auf dem der Knoten sein eigenes Mesh (die
+    `mesh_id` dieses Radios, sie kann je Band verschieden sein) am stärksten
+    hört; hört es keins, bleibt der Kanal. Es braucht kein `-f`, wenn das Mesh
+    auf dem neuen Kanal stärker ist als auf dem aktuellen.
+  - `-n` zeigt, was passieren würde. Einen Kanal, den das Radio nicht kann
+    (`iwinfo freqlist`), verweigert es; 5 GHz im Outdoor-Modus bleibt Gluon
+    überlassen. Die Breite bleibt.
+  - Jedes angegebene Band bekommt `gluon.wireless.preserve_channels_<band>=1`,
+    mit `--no-keep` `=0` (das Band folgt beim nächsten Update wieder der
+    Site). neanderfunk-preserve-wifichannel beachtet das zusätzlich zu Gluons
+    globalem `preserve_channels`; ein noch auf 1 stehender globaler Schalter
+    wird in die Keys je Band übernommen (alle Bänder 1, mit `--no-keep` die
+    angegebenen Bänder 0; global 0).
+  - Geht der Weg zum gewählten Gateway (`batctl gwl`) über das
+    Mesh-Interface eines Radios hinaus, wird dessen Kanal nur mit `-f`
+    geändert, immer, auch bei `autofix` und `mesh` (der Knoten würde
+    vermutlich seinen besten Weg zum Gateway verlieren). Hängen Mesh-Nachbarn
+    am Mesh-Interface eines Radios, wird dieses Radio nur mit `-f` geändert:
+    Ein Kanalwechsel kappt diese Links, womöglich den, über den die SSH-Sitzung
+    läuft.
+  - Nach dem eigenen Wechsel löscht es die Marker, mit denen
+    neanderfunk-linkcheck die Mesh-Checks dieses Radios scharf schaltet, damit
+    der geplante Verlust der Mesh-Nachbarn nicht 20 Minuten später in einem
+    Reboot endet.
+  - Es schreibt nur seine eigenen Optionen nach `/etc/config` (über eine
+    umbenannte Kopie, damit Laufzeitänderungen im uci-Delta wie die
+    Offline-SSID nicht in den Flash geraten) und startet danach nur das
+    geänderte Radio mit `wifi up <radio>` neu (`wifi reload` lässt den AP nach
+    einem Kanalwechsel ohne seine hostapd-BSS zurück).
+  - Kein Scan-Guard auf v2025.1.x: Der mt76/mt7915e-Bug aus Gluon 2023.2
+    (Radio ohne Unicast nach einem Scan, MR90X, NWA50AX Pro) zeigte sich am
+    04.10.2026 auf keinem 2025.1-Knoten (MT7981, mt7603e, ath10k, ath9k),
+    während der Guard auf jedem Radio ohne WLAN-Mesh-Nachbarn das WLAN neu
+    startete. v2023.2.x behält ihn.
+- `offlinescan`: sucht auf allen Radios nach benachbarten Knoten, die in die
+  Offline-SSID gefallen sind, anhand der ssid-changer-Präfixe dieses Knotens
+  (`prefix`, `prefix_owe`). Eine Zeile je Knoten und Kanal: Name (das
+  SSID-Suffix: Knotenname, MAC oder nichts), Band, Kanal, Signal, BSSID, die
+  stärksten zuerst. Das Mesh eines solchen Knotens liegt auf demselben Kanal,
+  ein Nachbar kann ihn also mit `channel <channel>` per WLAN-Mesh wieder
+  anbinden. Jedes Radio wird dreimal gescannt und zusammengeführt
+  (`neanderfunk.wifiscan`), weil ein einzelner passiver Scan auf manchen
+  Chips bis zu einem Drittel der Netze verpasste (Zahlen in der README von
+  neanderfunk-domainhelper); auf einem Dualband-MR80X v2 dauert das etwa 35 s.
+- `flash <url|directory-url|file> [sysupgrade options]`: lädt ein
+  Firmware-Image nach `/tmp` (eine `https://`-URL wird als `http://` geholt,
+  nicht jeder Knoten kann TLS), zeigt Größe, freies RAM und sha256, prüft es
+  mit `sysupgrade -T` und startet erst dann `sysupgrade`.
+  - Eine URL ohne Dateinamen (z. B. `.../sysupgrade/`) lässt es das Image für
+    dieses Gerät selbst suchen: in den Autoupdater-Manifesten dort (der
+    eingestellte Branch zuerst), deren sha256 der Download dann treffen muss,
+    sonst in der Verzeichnisliste des Servers, anhand des Gluon-Image-Namens
+    (`platform_info`).
+  - Optionen nach der URL werden weitergereicht, und zwar vor die Datei, wie
+    sysupgrade es erwartet, z. B. `flash <url> -n`, um die Konfiguration zu
+    verwerfen.
+  - Mit wenig RAM (MemAvailable unter 32 MB vor dem Download oder unter
+    16 MB mit dem Image in `/tmp`) geht es den Weg des Autoupdaters: Zuerst
+    werden die Dienste aus `/usr/lib/autoupdater/download.d` angehalten
+    (respondd, uhttpd, cron, micrond ...), am Ende laufen `upgrade.d` (wifi
+    down, Netz gestoppt, bat0 entfernt) und sysupgrade losgelöst von der
+    Sitzung, denn "wifi down" kappt eine SSH-Sitzung über WLAN oder Mesh. Log
+    in `/tmp/flash.log` und im Syslog (`logread -e flash`). `--hooks` erzwingt
+    diesen Weg, `--no-hooks` schaltet ihn ab (an beliebiger Stelle der
+    Befehlszeile, wird nicht an sysupgrade weitergereicht; auch über
+    `FLASH_HOOKS=1`/`0`).
+  - sysupgrade wird per exec gestartet, wie es der Autoupdater tut: Von
+    `flash` läuft danach nichts mehr. (Bis September 2026 räumte `flash` auf,
+    nachdem sysupgrade zurückkam. sysupgrade kommt zurück, sobald es an procd
+    übergeben hat, während Stage 2 das Image erst Sekunden später liest. So
+    löschte `flash` das selbst geladene Image unter Stage 2 weg, und der
+    Knoten kam mit der alten Firmware zurück, auf jedem Gerät.)
+  - `flash -h` erklärt das alles; in interaktiven Shells gibt
+    `sysupgrade -h` die Hilfe von OpenWrt aus und danach denselben Text. In
+    interaktiven Shells tut ein einfaches `sysupgrade <url>` dasselbe (siehe
+    unten); `flash` ist für `ssh node flash <url>` gedacht.
+- `help`: Spickzettel.
 
-`sysupgrade` wrapper (interactive shells only): when the image argument is an
-`http://` or `https://` URL (file or directory) or an existing file, the call
-goes to `flash` (checks, and the autoupdater's service stops when RAM is
-low), with the image first and all options behind it - so options may also
-follow the image, which the real sysupgrade silently ignores. The value of
-`-f`, `-b` and `-r` is not taken for the image. Anything else (`-b`, `-l`,
-`-h`, no argument) runs the original unchanged, and so do scripts and the
-autoupdater (`/sbin/sysupgrade`). `command sysupgrade <image>` bypasses the
-wrapper.
+Nur lesende Aliase im Profile: `gwl`, `nb`, `gwtr` (batman-Traceroute zum
+gewählten Gateway), `wlc` (WLAN-Clients), `myip`, `logf`, `logerr`,
+`vpnlog`, `ports`, `cd..`.
 
-Add the feed to your site's `modules` file (next to `site.conf`):
+Gate vor `uci commit`
+---------------------
+
+Nur in interaktiven Shells: Ein bloßes `uci commit`, `uci commit wireless`
+oder `uci commit autoupdater` wird verweigert, solange Änderungen anstehen,
+die nur zur Laufzeit gelten sollen: die Offline-SSID des ssid-changer (bei
+abgeschaltetem OWE), von ap-timer abgeschaltete Client-APs und während eines
+Firmware-Umzugs durch nodeplacer der Autoupdater-Branch, den er überschreibt.
+So committet würden sie bleiben. `uci commit <package>` geht immer;
+`command uci commit` erzwingt es. Skripte sind nicht betroffen.
+
+Wrapper um `sysupgrade`
+-----------------------
+
+Nur in interaktiven Shells: Ist das Image-Argument eine `http://`- oder
+`https://`-URL (Datei oder Verzeichnis) oder eine vorhandene Datei, geht der
+Aufruf an `flash` (Prüfungen, und bei wenig RAM das Anhalten der Dienste wie
+beim Autoupdater), mit dem Image vorn und allen Optionen dahinter. Optionen
+dürfen also auch hinter dem Image stehen, was das echte sysupgrade
+stillschweigend ignoriert. Der Wert von `-f`, `-b` und `-r` wird nicht für
+das Image gehalten. Alles andere (`-b`, `-l`, `-h`, kein Argument) startet
+unverändert das Original, ebenso Skripte und der Autoupdater
+(`/sbin/sysupgrade`). `command sysupgrade <image>` umgeht den Wrapper.
+
+Einbinden
+---------
+
+Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
 
 ```
 GLUON_SITE_FEEDS="neanderfunk"
 PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
+PACKAGES_NEANDERFUNK_BRANCH=v2025.1.x
 PACKAGES_NEANDERFUNK_COMMIT=<commit>
 ```
 
-Then add `neanderfunk-banner` to your `site.mk` or `image-customization.lua`. Replace
-`<commit>` with a commit of the `v2023.2.x` branch. If your site already uses
-other feeds, append `neanderfunk` to the existing `GLUON_SITE_FEEDS` instead
-of replacing it. See also [Using this feed](../README.md#using-this-feed).
+Dann `neanderfunk-banner` in `site.mk` oder `image-customization.lua`
+aufnehmen. `<commit>` durch einen Commit aus dem Branch `v2025.1.x` ersetzen.
+Nutzt die Site schon andere Feeds, `neanderfunk` an das vorhandene
+`GLUON_SITE_FEEDS` anhängen, statt es zu ersetzen. Siehe auch die
+[Feed-Übersicht](../README.md).
 
+Pakete, die sich ausschließen
+-----------------------------
 
-Mutually exclusive packages
----------------------------
+Das Paket deklariert `CONFLICTS:=ffmuc-custom-banner`. Dieses Paket gehört
+ebenfalls zu `/etc/banner.gluon` und ersetzt ebenfalls das Login-Banner (es
+erzeugt es aus einem Upgrade-Skript per Template, statt einen Symlink zu
+setzen), die beiden würden sich also gegenseitig überschreiben.
 
-Declares `CONFLICTS:=ffmuc-custom-banner`. That package also owns
-`/etc/banner.gluon` and also replaces the login banner - it templates it from an
-upgrade script rather than symlinking - so the two would clobber each other.
+Platzbedarf
+-----------
 
-Footprint
----------
+Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
+[docs/platzbedarf.md](../docs/platzbedarf.md).
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
-
-- **Flash:** about 31 KB in the squashfs (xz), mostly `nodestatus` and `channel`.
-- **RAM, permanent:** nothing.
-- **RAM, short-lived:** only at login and when a command is run: `nodestatus` (Lua) 0.6 MB own memory, 2.1 MB including the pages of Lua and its libraries (measured on a TL-WR1043ND v2), about 1 to 2 s.
+- **Flash:** etwa 31 KB im squashfs (xz), vor allem `nodestatus` und `channel`.
+- **RAM, dauerhaft:** nichts.
+- **RAM, kurzzeitig:** nur beim Login und wenn ein Befehl läuft: `nodestatus` (Lua) 0,6 MB eigener Speicher, 2,1 MB samt der Seiten von Lua und seinen Bibliotheken (gemessen auf einem TL-WR1043ND v2), etwa 1 bis 2 s.

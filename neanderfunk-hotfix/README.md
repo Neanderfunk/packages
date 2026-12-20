@@ -1,95 +1,101 @@
 # neanderfunk-hotfix
 
-Micrond jobs that detect and work around conditions a node otherwise would not
-recover from on its own. Everything here is about the health of *this box*.
-Questions about the network around it - is there still a batman gateway, are
-the mesh neighbours gone, did an interface drop out of its bridge - belong to
-neanderfunk-linkcheck and are deliberately not duplicated here.
+micrond-Jobs, die Zustände erkennen und umgehen, aus denen ein Knoten sonst
+nicht von allein herausfindet. Alles hier betrifft die Gesundheit *dieses
+Geräts*. Fragen zum Netz drumherum (gibt es noch ein batman-Gateway, sind die
+Mesh-Nachbarn weg, ist ein Interface aus seiner Bridge gefallen) gehören zu
+neanderfunk-linkcheck und werden hier absichtlich nicht doppelt geprüft.
 
-### Safety checks
+### Sicherheitsabfragen
 
-Before any check may act:
+Bevor ein Check etwas tun darf:
 
-- an autoupdater run in progress: exit. Detected from the markers this package's
-  own `/usr/lib/autoupdater/*.d` hooks leave behind, plus the lock the
-  autoupdater really holds (`/var/lock/autoupdater.lock`, kept across the
-  sysupgrade) and the `autoupdater`/`sysupgrade` processes. A hung run is
-  handled by the watchdog's `autoupdater_stale_min`, not by a check of its own.
+- Ein Autoupdater-Run läuft: Ende. Erkannt an den Markern, die die eigenen
+  `/usr/lib/autoupdater/*.d`-Hooks dieses Pakets hinterlassen, dazu am Lock,
+  den der Autoupdater wirklich hält (`/var/lock/autoupdater.lock`, über den
+  sysupgrade hinweg gehalten), und an den Prozessen `autoupdater`/`sysupgrade`.
+  Einen hängenden Run behandelt `autoupdater_stale_min` des Watchdogs, kein
+  eigener Check.
 
-- uptime below `hotfix.settings.reboot_uptime_min` (default 60 minutes): exit.
-  A node must have a chance to come up and find its neighbours before anything
-  reboots it again.
+- Uptime unter `hotfix.settings.reboot_uptime_min` (Vorgabe 60 Minuten): Ende.
+  Ein Knoten muss hochkommen und seine Nachbarn finden können, bevor ihn
+  irgendetwas wieder rebootet.
 
-### What it looks at
+### Worauf es achtet
 
-- batman-adv deadly-wounded situations (ksoftirqd / memory allocation errors)
-- atheros driver deadly-wounded situations (memory allocation errors)
-- too many l2tp tunneldigger instances (restarting without reaping the old
-  ones, otherwise hours of slow death)
-- AP interfaces the running hostapd does not actually serve
-- hostapd failing its DFS check
-- an AP that had wifi clients and then lost all of them for a long time
-- br-client without an address from the site's own (ULA) `prefix6` - the node
-  is meshing, but cannot show its status page or fetch updates
-- respondd or dropbear gone: something very strange happened to the system
-- ethernet TX hung after a transmit timeout (mtk_soc_eth: filogic, MT7621,
-  MT7622, mt76x8, mt7620; by default only logged)
-- micrond itself dying, caught by a deadman watchdog (see below)
+- batman-adv tödlich verwundet (ksoftirqd / Fehler bei der Speicherallokation)
+- Atheros-Treiber tödlich verwundet (Fehler bei der Speicherallokation)
+- zu viele l2tp-Instanzen von tunneldigger (Restarts, ohne die alten
+  aufzuräumen, sonst stundenlanges langsames Sterben)
+- AP-Interfaces, die der laufende hostapd gar nicht bedient
+- hostapd scheitert an seinem DFS-Check
+- ein AP, der WLAN-Clients hatte und dann lange alle verloren hat
+- br-client ohne Adresse aus dem eigenen (ULA-)`prefix6` der Site: Der Knoten
+  mesht, kann aber weder seine Statusseite zeigen noch Updates holen
+- respondd oder dropbear weg: Mit dem System ist etwas sehr Seltsames passiert
+- Ethernet-TX hängt nach einem Transmit Timeout (mtk_soc_eth: filogic,
+  MT7621, MT7622, mt76x8, mt7620; in der Vorgabe nur geloggt)
+- abgestürzte mt76-WLAN-Firmware und hängende ath10k (5 GHz)
+- ein Remote-Syslog-Socket mit veralteter oder fehlender Quelladresse
+- das Sterben von micrond selbst, aufgefangen von einem Deadman-Watchdog
+  (siehe unten)
 
-Manual installation
-===================
+Manuelle Installation
+=====================
 
-If you don't have this package in your firmware, you can still install it
-manually on a node:
+Wer dieses Paket nicht in der Firmware hat, kann es auf einem Knoten auch von
+Hand installieren:
 
 ```
 ROUTER_IP='your:node::ip6'
 LOGIN="root@[$ROUTER_IP]"
-git clone https://github.com/Neanderfunk/packages/ -b v2023.2.x
-cd neanderfunk-hotfix/
-scp -r files/* $LOGIN:/
-ssh $ROUTER_IP "/etc/init.d/micrond reload;"
+git clone https://github.com/Neanderfunk/packages/ -b v2025.1.x
+cd packages/neanderfunk-hotfix/
+scp -O -r files/* $LOGIN:/
+ssh root@$ROUTER_IP "/etc/init.d/micrond reload;"
 ```
 
+`scp -O` ist nötig, weil dropbear auf den Knoten kein SFTP kann und neuere
+OpenSSH-Versionen scp sonst über SFTP laufen lassen.
 
-Configuration
+Konfiguration
 =============
 
-Every single check can be switched off per node, and the reboot hold-off after
-a boot is adjustable. Both are UCI settings, and both can be preset for the
-whole community from the `site.conf`.
+Jeder einzelne Check lässt sich je Knoten abschalten, und die Wartezeit für
+Reboots nach dem Boot ist einstellbar. Beides sind UCI-Einstellungen, und
+beides kann die Community für alle Knoten in der `site.conf` vorgeben.
 
-Switching a check off on one node:
+Einen Check auf einem Knoten abschalten:
 
 ```
 uci set hotfix.<check>.disabled='1'
 uci commit hotfix
 ```
 
-`uci show hotfix` lists the available check names. They are created by
-`/lib/gluon/upgrade/500-neanderfunk-hotfix`, not shipped in
-`/etc/config/hotfix`: that file is a conffile and survives the sysupgrade, so a
-section added to it would never reach a node that already exists, and one
-removed from it would never disappear there. Measured in the field on
-`26090710bro`: nodes still carried `stale_lock` and had no `wifi_firmware`, and
-`uci set hotfix.wifi_firmware.disabled='1'` failed with rc=1 because uci will
-not set an option in a section that is not there - the documented off switch for
-the newest check did not work. The list of checks therefore lives in the upgrade
-script and nowhere else.
+`uci show hotfix` listet die Namen der Checks. Angelegt werden sie von
+`/lib/gluon/upgrade/500-neanderfunk-hotfix`, nicht ausgeliefert in
+`/etc/config/hotfix`: Diese Datei ist ein Conffile und übersteht den
+sysupgrade. Eine dort neu aufgenommene Sektion erreichte einen bestehenden
+Knoten also nie, und eine dort entfernte verschwände auf ihm nie. Gemessen im
+Feld auf `26090710bro`: Knoten trugen noch `stale_lock` und hatten kein
+`wifi_firmware`, und `uci set hotfix.wifi_firmware.disabled='1'` scheiterte mit
+rc=1, weil uci keine Option in einer Sektion setzt, die es nicht gibt. Der
+dokumentierte Ausschalter für den neuesten Check funktionierte also nicht. Die
+Liste der Checks steht deshalb im Upgrade-Skript und nirgends sonst.
 
-The name is also part of the reason logged before a wifi restart or a reboot,
-e.g.
+Der Name steht auch im Grund, der vor einem wifi restart oder Reboot ins Log
+geht, z. B.
 
 ```
 neanderfunk-healthcheck: [load] ...
 ```
 
-so if you watch a node over SSH with `logread -f` and see it reboot, the syslog
-line tells you directly which key to set if you consider that check a false
-positive on your node.
+Wer einen Knoten per SSH mit `logread -f` beobachtet und ihn rebooten sieht,
+liest also direkt an der Syslog-Zeile ab, welchen Key er setzen muss, wenn er
+den Check auf diesem Knoten für einen False Positive hält.
 
-Reboot hold-off after a boot (minutes, default 60 when unset). No check may
-reboot the node before this:
+Wartezeit für Reboots nach dem Boot (Minuten, ohne Eintrag 60). Vorher darf
+kein Check den Knoten rebooten:
 
 ```
 uci set hotfix.settings.reboot_uptime_min='90'
@@ -99,9 +105,11 @@ uci commit hotfix
 site.conf
 ---------
 
-Both can be preset community-wide. `/lib/gluon/upgrade/500-neanderfunk-hotfix`
-seeds them on every `gluon-reconfigure`, but never overwrites a value already
-set on the node - so a local `uci set` always wins over the site default:
+Beides lässt sich für die ganze Community vorgeben.
+`/lib/gluon/upgrade/500-neanderfunk-hotfix` setzt die Werte bei jedem
+`gluon-reconfigure`, überschreibt aber nie einen Wert, der auf dem Knoten
+schon steht. Ein lokales `uci set` gewinnt also immer gegen die Vorgabe der
+Site:
 
 ```lua
   hotfix = {
@@ -113,64 +121,66 @@ set on the node - so a local `uci set` always wins over the site default:
   },
 ```
 
-Two uptime thresholds
----------------------
+Zwei Uptime-Thresholds
+----------------------
 
-They do different jobs and are set separately:
+Sie haben verschiedene Aufgaben und werden getrennt eingestellt:
 
-| below | what happens |
+| unterhalb | was passiert |
 | --- | --- |
-| `check_uptime_min` (default 5 min) | nothing runs at all. Right after a boot the network is usually still coming up, and "no gateway" or "anycast not answering" then is not a fault - reporting it would only cause needless alarm. |
-| `reboot_uptime_min` (default 60 min) | the checks run and **report what they find**, but take no action: no reboot, no wifi restart, no network reinit. The log line says so explicitly, naming the key that withheld it. |
-| above both | normal operation. |
+| `check_uptime_min` (Vorgabe 5 min) | Es läuft gar nichts. Direkt nach dem Boot kommt das Netz meist noch hoch, und viele Befunde wären dann kein Fehler. Eine Meldung würde nur unnötig Alarm machen. |
+| `reboot_uptime_min` (Vorgabe 60 min) | Die Checks laufen und **melden, was sie finden**, unternehmen aber nichts: kein Reboot, kein wifi restart, kein Neuaufbau des Netzes. Die Log-Zeile sagt das ausdrücklich und nennt den Key, der es zurückgehalten hat. |
+| oberhalb beider | Normalbetrieb. |
 
-Strikes keep counting while action is withheld, so a problem that is still
-there when the node passes `reboot_uptime_min` is acted on straight away rather
-than starting its count over.
+Die Strikes zählen weiter, solange nichts unternommen wird. Ein Problem, das
+noch besteht, wenn der Knoten `reboot_uptime_min` überschreitet, wird also
+sofort behandelt, statt dass die Zählung von vorn beginnt.
 
-Checks that do not wait
------------------------
+Checks, die nicht warten
+------------------------
 
-`reboot_uptime_min` withholds action for everything except `kernel_bug` and the
-`watchdog`, on evidence rather than taste:
+`reboot_uptime_min` hält bei allem die Reaktion zurück, außer bei
+`kernel_bug` und beim `watchdog`, und zwar aus Belegen, nicht aus Geschmack:
 
-* **`kernel_bug`** - "Kernel bug detected" is a `BUG()`/oops.
-  [gluon#680](https://github.com/freifunk-gluon/gluon/issues/680) reports that
-  afterwards *"any invocation of ip, ifconfig, brctl, batctl etc will result in
-  a stuck system"*: no self-recovery, and no remedy short of a reboot. On top of
-  that, the other checks here shell out to exactly those tools, so a node in
-  this state may not even manage to report anything. Waiting an hour buys
-  nothing and costs an hour of a dead node.
-* **`watchdog`** - a deadman switch with an hour of grace is not a deadman
-  switch. It never used the hold-off.
+* **`kernel_bug`**: "Kernel bug detected" ist ein `BUG()`/Oops.
+  [gluon#680](https://github.com/freifunk-gluon/gluon/issues/680) berichtet,
+  dass danach *"any invocation of ip, ifconfig, brctl, batctl etc will result
+  in a stuck system"*: keine Selbstheilung und kein Mittel außer einem Reboot.
+  Dazu kommt, dass die anderen Checks hier genau diese Tools aufrufen; ein
+  Knoten in diesem Zustand schafft es womöglich nicht einmal, etwas zu melden.
+  Eine Stunde warten bringt nichts und kostet eine Stunde toten Knoten.
+* **`watchdog`**: Ein Deadman-Switch mit einer Stunde Gnadenfrist ist kein
+  Deadman-Switch. Er hat die Wartezeit nie benutzt.
 
-The others keep it deliberately:
+Die anderen behalten sie absichtlich:
 
-* **`ath_malloc`, `ksoftirqd_malloc`** - can be a transient OOM *while booting*
-  on small devices; the OpenWrt forum on `ath: skbuff alloc of size ... failed`
-  notes it "could be OOM during peak mem consumption while booting, but it may
-  look ok later on". Acting at once would reboot-loop a 32 MiB node at every
-  boot. Both also recur - the Freifunk forum reports page allocation failures
-  every 5 to 10 seconds - so nothing is lost by waiting, and the node limps
-  rather than dying outright.
-* **`load`** - right after a boot the load is legitimately high, and the 15
-  minute average is not meaningful before the node has been up a while.
+* **`ath_malloc`, `ksoftirqd_malloc`**: können auf kleinen Geräten ein
+  vorübergehender OOM *während des Boots* sein; das OpenWrt-Forum schreibt zu
+  `ath: skbuff alloc of size ... failed`, es "could be OOM during peak mem
+  consumption while booting, but it may look ok later on". Sofort zu reagieren
+  würde einen 32-MiB-Knoten bei jedem Boot in eine Boot-Loop schicken. Beide
+  kehren außerdem wieder (im Freifunk-Forum ist von Page Allocation Failures
+  alle 5 bis 10 Sekunden die Rede), durch Warten geht also nichts verloren,
+  und der Knoten humpelt eher, als dass er gleich stirbt.
+* **`load`**: Direkt nach dem Boot ist die Load berechtigt hoch, und der
+  15-Minuten-Mittelwert sagt erst etwas, wenn der Knoten eine Weile läuft.
 
-`load` reads the 15 minute average (field 3 of `/proc/loadavg`) and compares
-it with `hotfix.load.per_cpu` (default 2) times the cores, counted fork-free
-from `/sys/devices/system/cpu/online`. A reboot needs two healthcheck runs in a
-row above that. Until 14.09.2026 it was a fixed "above 2" regardless of the
-cores, on the first hit, and the message spoke of the 5 minute average: that
-rebooted a dual-core MT7981 (Schulstr7 AP01) in a load test with nine wget
-loops and uhttpd - legitimate user-space load, 1 minute load 1.5-3.1.
-Single-core devices keep the threshold 2, now with the confirmation. Per node:
+`load` liest den 15-Minuten-Mittelwert (Feld 3 von `/proc/loadavg`) und
+vergleicht ihn mit `hotfix.load.per_cpu` (Vorgabe 2) mal der Zahl der Kerne,
+ohne Fork gezählt aus `/sys/devices/system/cpu/online`. Für einen Reboot
+braucht es zwei healthcheck-Runs hintereinander darüber. Bis 14.09.2026 war es
+ein fester Wert "über 2", unabhängig von den Kernen, schon beim ersten Treffer,
+und die Meldung sprach vom 5-Minuten-Mittel. Das hat einen Dual-Core-MT7981 in
+einem Lasttest mit neun wget-Schleifen und uhttpd rebootet: berechtigte Last
+im User Space, 1-Minuten-Load 1,5 bis 3,1. Single-Core-Geräte behalten den
+Threshold 2, jetzt mit der Bestätigung. Je Knoten:
 
 ```
 uci set hotfix.load.per_cpu='3'
 uci commit hotfix
 ```
 
-Changeable per node in either direction:
+Je Knoten in beide Richtungen änderbar:
 
 ```
 uci set hotfix.load.immediate='1'        # act at once
@@ -178,205 +188,215 @@ uci set hotfix.kernel_bug.immediate='0'  # make it wait like the rest
 uci commit hotfix
 ```
 
-Below `check_uptime_min` nothing runs at all, not even the immediate checks.
+Unter `check_uptime_min` läuft gar nichts, auch nicht die sofortigen Checks.
 
 Checks
 ------
 
-| check | what it does | reaction |
+| Check | was er prüft | Reaktion |
 | --- | --- | --- |
-| `kernel_bug` | "Kernel bug" in dmesg (gluon issue #680) | reboot |
-| `ath_malloc` | ath driver allocation failures in dmesg | reboot |
-| `ksoftirqd_malloc` | kernel page allocation failures in dmesg | reboot |
-| `hostapd_pids` | AP interfaces the running hostapd does not serve, see below | wifi restart |
-| `dfs_failcheck` | hostapd failing its DFS check | wifi restart |
-| `tunneldigger` | too many tunneldigger watchdogs/instances | reboot |
-| `br_client_ipv6` | br-client without an address from the site prefix (`prefix6`, read domain first via `nf_site_get`; before 18.11.2026 it read `site.json` only and never fired on multi-domain images, where `prefix6` sits only in the domain file; single-domain images were fine). Without a prefix it skips safely and logs that once per boot (warning, `[br_client_ipv6] no prefix6 ...`) | reboot |
-| `load` | 15 minute load average above `hotfix.load.per_cpu` x cores (default 2 x cores) in two runs in a row (~7 min) | reboot |
-| `respondd` | respondd not running | reboot |
-| `dropbear` | dropbear not running | reboot |
-| `no_wifi_clients` | clients were seen and then all disappeared | wifi restart |
-| `wifi_firmware` | mt76 wifi firmware crashed, see below | reboot |
-| `ath10k_rxhang` | ath10k rx ring corrupted, or a firmware restart loop, 5 GHz stuck | reboot |
-| `eth_tx_stall` | ethernet TX hung after a transmit timeout, see below | reboot, by default only logged |
-| `logremote` | remote syslog socket with a stale or no source address, see below | restart of the logread instance |
-| `watchdog` | deadman switch for micrond itself, see below | reboot |
+| `kernel_bug` | "Kernel bug" im dmesg (Gluon-Issue #680) | Reboot |
+| `ath_malloc` | Allokationsfehler des ath-Treibers im dmesg | Reboot |
+| `ksoftirqd_malloc` | Page Allocation Failures des Kernels im dmesg | Reboot |
+| `hostapd_pids` | AP-Interfaces, die der laufende hostapd nicht bedient, siehe unten | wifi restart |
+| `dfs_failcheck` | hostapd scheitert an seinem DFS-Check | wifi restart |
+| `tunneldigger` | zu viele tunneldigger-Watchdogs/-Instanzen | Reboot |
+| `br_client_ipv6` | br-client ohne Adresse aus dem Site-Präfix (`prefix6`, über `nf_site_get` zuerst aus der Domain gelesen; vor dem 18.11.2026 las es nur `site.json` und schlug auf Multidomain-Images nie an, weil `prefix6` dort nur in der Domain-Datei steht; Single-Domain-Images waren in Ordnung). Ohne Präfix überspringt es sicher und loggt das einmal je Boot (Warnung, `[br_client_ipv6] no prefix6 ...`) | Reboot |
+| `load` | 15-Minuten-Load über `hotfix.load.per_cpu` x Kerne (Vorgabe 2 x Kerne) in zwei Runs hintereinander (~7 min) | Reboot |
+| `respondd` | respondd läuft nicht | Reboot |
+| `dropbear` | dropbear läuft nicht | Reboot |
+| `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
+| `wifi_firmware` | mt76-WLAN-Firmware abgestürzt, siehe unten | Reboot |
+| `ath10k_rxhang` | ath10k-RX-Ring korrupt oder Restart-Schleife der Firmware, 5 GHz hängt | Reboot |
+| `eth_tx_stall` | Ethernet-TX hängt nach einem Transmit Timeout, siehe unten | Reboot, in der Vorgabe nur geloggt |
+| `logremote` | Remote-Syslog-Socket mit veralteter oder ohne Quelladresse, siehe unten | Restart der logread-Instanz |
+| `watchdog` | Deadman-Switch für micrond selbst, siehe unten | Reboot |
 
-hostapd not serving an AP interface (`hostapd_pids`)
-----------------------------------------------------
+hostapd bedient ein AP-Interface nicht (`hostapd_pids`)
+------------------------------------------------------
 
-`check_hostapd.sh` takes every `wifi-iface` section with `mode='ap'` that is not
-disabled, and asks three questions per interface:
+`check_hostapd.sh` nimmt jede nicht abgeschaltete `wifi-iface`-Sektion mit
+`mode='ap'` und stellt je Interface drei Fragen:
 
-1. does the running hostapd know this BSS at all - `ubus call hostapd.<ifname>
-   get_status` must answer, and answer `ENABLED`;
-2. is its radio stuck in "down and pending" (`wifi status`);
-3. is the interface in Master mode but without a channel (`iwinfo`).
+1. Kennt der laufende hostapd diese BSS überhaupt? `ubus call
+   hostapd.<ifname> get_status` muss antworten, und zwar mit `ENABLED`.
+2. Hängt ihr Radio in "down and pending" (`wifi status`)?
+3. Ist das Interface im Master-Mode, aber ohne Kanal (`iwinfo`)?
 
-Three consecutive failures of any of them restart wifi. `ACS`, `HT_SCAN`, `DFS`
-and `COUNTRY_UPDATE` are transient states and count as neither pass nor fail, so
-a DFS measurement - which may take ten minutes - can never accumulate strikes.
+Drei Fehlschläge hintereinander bei einer davon lösen einen wifi restart aus.
+`ACS`, `HT_SCAN`, `DFS` und `COUNTRY_UPDATE` sind Übergangszustände und
+zählen weder als bestanden noch als fehlgeschlagen. Eine DFS-Messung, die zehn
+Minuten dauern kann, sammelt so nie Strikes.
 
-An interface is skipped entirely, before any of the three questions, when there
-is nothing to serve:
+Ein Interface wird ganz übersprungen, noch vor den drei Fragen, wenn es nichts
+zu bedienen gibt:
 
-| situation | what happens |
+| Situation | was passiert |
 | --- | --- |
-| the node has no wifi at all | `uci show wireless` fails, the loop body never runs. Measured on an EdgeRouter X: 0.06 s, no markers, no log line |
-| the `wifi-iface` section is `disabled` | skipped - this is how Gluon switches a client or mesh interface off |
-| the `wifi-device` is `disabled` | skipped |
-| netifd reports the radio as `disabled` | skipped |
-| netifd does not know the radio at all | skipped |
+| der Knoten hat gar kein WLAN | `uci show wireless` schlägt fehl, die Schleife läuft nie. Gemessen auf einem EdgeRouter X: 0,06 s, keine Marker, keine Log-Zeile |
+| die `wifi-iface`-Sektion ist `disabled` | übersprungen; so schaltet Gluon ein Client- oder Mesh-Interface ab |
+| das `wifi-device` ist `disabled` | übersprungen |
+| netifd meldet das Radio als `disabled` | übersprungen |
+| netifd kennt das Radio gar nicht | übersprungen |
 
-The last three matter: a radio that is off has no BSS, so question 1 would call
-that a fault and restart wifi every 30 minutes - which does not bring a disabled
-radio back. A radio netifd knows nothing about is not a hostapd problem either;
-`bsses` and `mesh_neighbours` in neanderfunk-linkcheck are the checks for that.
+Die letzten drei sind wichtig: Ein abgeschaltetes Radio hat keine BSS, Frage 1
+würde das als Fehler werten und alle 30 Minuten das WLAN neu starten, was ein
+abgeschaltetes Radio nicht zurückbringt. Ein Radio, von dem netifd nichts
+weiß, ist ebenfalls kein hostapd-Problem; dafür sind `bsses` und
+`mesh_neighbours` in neanderfunk-linkcheck da.
 
-The distinction is deliberately not "does the BSS exist" but "does the BSS exist
-*although its radio is up*". Verified on a node against a fabricated config: an
-AP interface pointing at an unknown radio stays silent, an AP interface on the
-running radio whose BSS hostapd does not know strikes and restarts.
+Die Unterscheidung lautet absichtlich nicht "gibt es die BSS", sondern "gibt
+es die BSS *obwohl ihr Radio up ist*". Auf einem Knoten gegen eine
+präparierte Konfiguration geprüft: Ein AP-Interface, das auf ein unbekanntes
+Radio zeigt, bleibt still; ein AP-Interface auf dem laufenden Radio, dessen
+BSS hostapd nicht kennt, sammelt Strikes und startet neu.
 
-The name is historical and the check used to do something else entirely: it read
-`-B` (config file, and from it the phy) and `-P` (pid file) off each hostapd
-command line and compared the pid file against the running process. That has
-been dead since OpenWrt 21.02, which replaced the per-phy hostapd processes with
-a single global one:
+Der Name ist historisch, und früher tat der Check etwas ganz anderes: Er las
+`-B` (Konfigurationsdatei und daraus das phy) und `-P` (PID-Datei) aus jeder
+hostapd-Befehlszeile und verglich die PID-Datei mit dem laufenden Prozess. Das
+ist seit OpenWrt 21.02 tot, das die hostapd-Prozesse je phy durch einen
+einzigen globalen ersetzt hat:
 
 ```
 /usr/sbin/hostapd -s -g /var/run/hostapd/global
 ```
 
-It has no `-B` and no `-P`, so the `ps | grep hostapd | grep .pid` that fed the
-script found nothing - measured on a node running `26090710bro`: zero matches.
-The script was never called, and neither were questions 2 and 3 above. The uci
-key keeps the name `hostapd_pids` on purpose: renaming it would silently
-re-enable the check on any node where somebody had set
-`hotfix.hostapd_pids.disabled='1'`.
+Der hat weder `-B` noch `-P`, das `ps | grep hostapd | grep .pid`, das das
+Skript fütterte, fand also nichts; gemessen auf einem Knoten mit
+`26090710bro`: null Treffer. Das Skript wurde nie aufgerufen, die Fragen 2 und
+3 oben ebenso wenig. Der uci-Key heißt absichtlich weiter `hostapd_pids`: Ein
+Umbenennen würde den Check auf jedem Knoten still wieder einschalten, auf dem
+jemand `hotfix.hostapd_pids.disabled='1'` gesetzt hat.
 
-The check deliberately does **not** use `/var/run/hostapd/<ifname>` as its
-signal. On all three nodes examined, that directory holds only the second
-radio's socket plus `global` - `client0` has no socket there while its ubus
-object answers perfectly well.
+Absichtlich **nicht** als Signal benutzt der Check
+`/var/run/hostapd/<ifname>`. Auf allen drei untersuchten Knoten lag in diesem
+Verzeichnis nur der Socket des zweiten Radios und `global`; `client0` hat dort
+keinen Socket, obwohl sein ubus-Objekt einwandfrei antwortet.
 
-A wifi restart from this check has a cool-down, 30 minutes by default. Without
-it, a section whose radio never comes up at all - broken hardware, a phy that
-fails to probe - would restart wifi roughly three times an hour forever, each
-time throwing the clients off both radios without fixing anything.
+Ein wifi restart aus diesem Check hat einen Cooldown, in der Vorgabe 30
+Minuten. Ohne ihn würde eine Sektion, deren Radio nie hochkommt (kaputte
+Hardware, ein phy, das beim Probe scheitert), für immer etwa dreimal je Stunde
+das WLAN neu starten und dabei jedes Mal die Clients von beiden Radios werfen,
+ohne etwas zu reparieren.
 
 ```
 uci set hotfix.settings.hostapd_cooldown_min='60'
 uci commit hotfix
 ```
 
-Crashed wifi firmware (`wifi_firmware`)
----------------------------------------
+Abgestürzte WLAN-Firmware (`wifi_firmware`)
+-------------------------------------------
 
-`/sys/kernel/debug/ieee80211/phy*/mt76/rf_regval` is a register window into the
-running wifi firmware. While that firmware lives, reading it yields a value;
-once it has crashed the file is still there but the read fails. "Present but
-unreadable" is therefore a fairly direct crash detector, and there is no remedy
-short of a reboot - the firmware is loaded when the module probes, so
-`wifi down; wifi up` does not reload it.
+`/sys/kernel/debug/ieee80211/phy*/mt76/rf_regval` ist ein Registerfenster in
+die laufende WLAN-Firmware. Solange die Firmware lebt, liefert das Lesen einen
+Wert; ist sie abgestürzt, ist die Datei noch da, aber das Lesen schlägt fehl.
+"Vorhanden, aber nicht lesbar" ist deshalb ein ziemlich direkter
+Absturzdetektor, und es gibt kein Mittel außer einem Reboot: Die Firmware wird
+geladen, wenn das Modul probt, `wifi down; wifi up` lädt sie also nicht neu.
 
-Runs on its own `*/3` schedule rather than inside `healthcheck.sh` (`*/7`),
-because a node whose wifi firmware is dead is deaf to clients and waiting out
-two 7 minute periods would cost a quarter of an hour.
+Läuft in einem eigenen `*/3`-Takt statt in `healthcheck.sh` (`*/7`), denn ein
+Knoten mit toter WLAN-Firmware ist für Clients taub, und zwei 7-Minuten-
+Perioden abzuwarten würde eine Viertelstunde kosten.
 
-Ported from `ffac-mt7915-hotfix` in community-packages, which this replaces.
-What changed:
+Portiert aus `ffac-mt7915-hotfix` in community-packages und ersetzt dieses
+Paket. Was sich geändert hat:
 
-* The original expanded `phy*` **twice**, independently - once in `ls`, once in
-  `cat`. On a device where one phy has the file and another does not, the `ls`
-  succeeds while the `cat` fails, and the node reboots over a file that was
-  never there. Here every phy is looked at on its own.
-* Uptime thresholds. The original had none, so it could reboot two minutes into
-  a boot while the firmware was still coming up.
-* Two consecutive failed reads before acting, so one bad read is not enough.
-* A working autoupdater guard (see below).
-* Switchable per node like every other check.
+* Das Original hat `phy*` **zweimal** unabhängig expandiert, einmal in `ls`,
+  einmal in `cat`. Auf einem Gerät, bei dem ein phy die Datei hat und ein
+  anderes nicht, gelingt das `ls`, während das `cat` fehlschlägt, und der
+  Knoten rebootet wegen einer Datei, die nie da war. Hier wird jedes phy für
+  sich betrachtet.
+* Uptime-Thresholds. Das Original hatte keine und konnte deshalb zwei Minuten
+  nach dem Boot rebooten, während die Firmware noch hochkam.
+* Zwei fehlgeschlagene Lesevorgänge hintereinander, bevor etwas passiert; ein
+  einzelner reicht nicht.
+* Ein funktionierender Guard gegen den Autoupdater (siehe unten).
+* Je Knoten abschaltbar wie jeder andere Check.
 
-Deliberately **not** immediate: on a node that has been up for days - the normal
-case - the reboot follows about six minutes after the firmware dies. Only inside
-the first hour after a boot is it held back, and that is exactly where a
-genuinely broken chip would otherwise reboot-loop every few minutes. Held back,
-the worst case is one reboot per hour, with the finding in the log throughout.
-`uci set hotfix.wifi_firmware.immediate='1'` overrides that per node.
+Absichtlich **nicht** sofort: Auf einem Knoten, der seit Tagen läuft (der
+Normalfall), folgt der Reboot etwa sechs Minuten nach dem Tod der Firmware.
+Nur in der ersten Stunde nach einem Boot wird er zurückgehalten, und genau dort
+würde ein wirklich kaputter Chip sonst alle paar Minuten in eine Boot-Loop
+geraten. Zurückgehalten ist der schlimmste Fall ein Reboot je Stunde, mit dem
+Befund die ganze Zeit im Log. `uci set hotfix.wifi_firmware.immediate='1'`
+ändert das je Knoten.
 
-Despite the original's name this is not mt7915-specific - the debugfs path is
-mt76-generic. On chips that do not export `rf_regval` (a Xiaomi 4A Gigabit with
-`mt7603e`/`mt76x2e`) nothing matches and the check does nothing. Worth knowing,
-because on that device the original's `cat` fails too: only its `ls` guard kept
-it from rebooting the node every two minutes.
+Anders als der Name des Originals sagt, ist das nicht mt7915-spezifisch: Der
+debugfs-Pfad ist mt76-generisch. Auf Chips, die `rf_regval` nicht exportieren
+(ein Xiaomi 4A Gigabit mit `mt7603e`/`mt76x2e`), passt nichts, und der Check
+tut nichts. Gut zu wissen, denn auf diesem Gerät schlägt auch das `cat` des
+Originals fehl: Nur sein `ls`-Guard hielt es davon ab, den Knoten alle zwei
+Minuten zu rebooten.
 
-Ethernet TX hung after a transmit timeout (`eth_tx_stall`)
----------------------------------------------------------
+Ethernet-TX hängt nach einem Transmit Timeout (`eth_tx_stall`)
+-------------------------------------------------------------
 
-For `mtk_soc_eth` (MT7981/MT7986), after
-[openwrt/openwrt#17505](https://github.com/openwrt/openwrt/issues/17505): first
-`NETDEV WATCHDOG: eth0 (mtk_soc_eth): transmit queue 0 timed out`, then
-`warm reset failed`, after which both GMACs stay dead. Reported to us for a Cudy
-TR3000 whose 2.5G WAN (RTL8221B over 2500base-x) dies and does not come back.
-**Not yet confirmed on our own nodes** - the dmesg of a hung node is still
-outstanding.
+Für `mtk_soc_eth` (MT7981/MT7986), nach
+[openwrt/openwrt#17505](https://github.com/openwrt/openwrt/issues/17505):
+erst `NETDEV WATCHDOG: eth0 (mtk_soc_eth): transmit queue 0 timed out`, dann
+`warm reset failed`, danach bleiben beide GMACs tot. Gemeldet wurde uns das für
+einen Cudy TR3000, dessen 2.5G-WAN (RTL8221B über 2500base-x) stirbt und nicht
+zurückkommt. **Auf eigenen Knoten noch nicht bestätigt**: Das dmesg eines
+hängenden Knotens steht noch aus.
 
-What the kernel does (5.15 with the backports `729-19` to `729-21`):
+Was der Kernel tut (5.15 mit den Backports `729-19` bis `729-21`):
 
-* `dev_watchdog()` finds a TX queue stopped for longer than `watchdog_timeo`
-  (5 s for this driver), counts `/sys/class/net/<dev>/queues/tx-N/tx_timeout`
-  up and calls the driver - every 5 s for as long as the queue stays stuck. The
-  WARN appears only once per boot, the counter keeps rising.
-* `mtk_tx_timeout()` only schedules a reset when `mtk_hw_reset_check()` finds
-  error bits in the frame engine's interrupt status. Otherwise it returns
-  silently, and the queue may simply stay stuck.
-* A reset that fails logs `warm reset failed`.
+* `dev_watchdog()` findet eine TX-Queue, die länger als `watchdog_timeo`
+  (5 s bei diesem Treiber) steht, zählt
+  `/sys/class/net/<dev>/queues/tx-N/tx_timeout` hoch und ruft den Treiber auf,
+  alle 5 s, solange die Queue hängt. Das WARN erscheint nur einmal je Boot,
+  der Zähler steigt weiter.
+* `mtk_tx_timeout()` plant einen Reset nur, wenn `mtk_hw_reset_check()`
+  Fehlerbits im Interrupt-Status der Frame Engine findet. Sonst kehrt es still
+  zurück, und die Queue kann einfach hängen bleiben.
+* Ein fehlgeschlagener Reset loggt `warm reset failed`.
 
-The check, every minute:
+Der Check, jede Minute:
 
-| situation | reaction |
+| Situation | Reaktion |
 | --- | --- |
-| no netdev of a listed driver, or all `tx_timeout` counters 0 and no episode running | ends after a few globs and reads, no process started, no uci |
-| the `tx_timeout` sum of a netdev rose | log once, watch that netdev |
-| watched, `tx_packets` did not move **and the timeouts kept rising** | one strike (a stuck queue is re-reported by the kernel every 5 s); `warm reset failed` in the dmesg makes it two |
-| watched, `tx_packets` did not move, no new timeouts, but `warm reset failed` | strikes too - a dead GMAC need not have carrier any more |
-| `hotfix.eth_tx_stall.strikes` reached (default 3, i.e. about 3 minutes) | reboot - **only if switched on**, see below; otherwise "dry run, would reboot", reason with netdev, counters, BQL inflight, carrier and the last two matching dmesg lines |
-| watched, `tx_packets` moves and no new timeouts | "recovered" logged, episode over, no action |
-| watched, `tx_packets` stands but no new timeouts | episode closed, no action: the reset worked and the port is just quiet, or the cable is out |
-| timeouts while `tx_packets` still moves | logged once, never acted on (one queue stuck while others send) |
+| kein Netdev eines gelisteten Treibers, oder alle `tx_timeout`-Zähler 0 und keine Episode läuft | endet nach ein paar Globs und Lesevorgängen, kein Prozess gestartet, kein uci |
+| die `tx_timeout`-Summe eines Netdevs ist gestiegen | einmal loggen, dieses Netdev beobachten |
+| beobachtet, `tx_packets` hat sich nicht bewegt **und die Timeouts steigen weiter** | ein Strike (eine hängende Queue meldet der Kernel alle 5 s erneut); `warm reset failed` im dmesg macht zwei daraus |
+| beobachtet, `tx_packets` hat sich nicht bewegt, keine neuen Timeouts, aber `warm reset failed` | ebenfalls ein Strike; ein toter GMAC muss keinen Carrier mehr haben |
+| `hotfix.eth_tx_stall.strikes` erreicht (Vorgabe 3, also etwa 3 Minuten) | Reboot, **nur wenn eingeschaltet**, siehe unten; sonst "dry run, would reboot", Grund mit Netdev, Zählern, BQL inflight, Carrier und den letzten beiden passenden dmesg-Zeilen |
+| beobachtet, `tx_packets` bewegt sich und keine neuen Timeouts | "recovered" geloggt, Episode vorbei, keine Aktion |
+| beobachtet, `tx_packets` steht, aber keine neuen Timeouts | Episode beendet, keine Aktion: Der Reset hat funktioniert und der Port ist nur ruhig, oder das Kabel ist gezogen |
+| Timeouts, während `tx_packets` sich noch bewegt | einmal geloggt, nie gehandelt (eine Queue hängt, andere senden) |
 
-Without carrier the kernel watchdog does not fire at all, so a pulled cable
-never starts an episode in the first place.
+Ohne Carrier schlägt der Watchdog des Kernels gar nicht an, ein gezogenes
+Kabel startet also gar nicht erst eine Episode.
 
-**Port reset before the reboot** (adorfer, 14.09.2026). When the strikes are
-reached, the check first runs `ethtool -r <dev>` (restart autoneg), as if the
-cable had been pulled and plugged back in - on the Cudy TR3000 with its
-RTL8221B only that ever helped, a reboot with the cable in often did not:
+**Port-Reset vor dem Reboot** (14.09.2026). Sind die Strikes erreicht, führt
+der Check zuerst `ethtool -r <dev>` aus (Autoneg neu starten), als wäre das
+Kabel gezogen und wieder eingesteckt worden. Beim Cudy TR3000 mit seinem
+RTL8221B half nur das, ein Reboot mit gestecktem Kabel oft nicht:
 
-| step | what | in dry run |
+| Schritt | was | im Dry Run |
 | --- | --- | --- |
-| 1 | `ethtool -r`, if `ethtool` is installed and `hotfix.eth_tx_stall.soft_reset` is not `0`; logged to the syslog only | runs as well - harmless and informative |
-| - | TX comes back | "recovered after ethtool -r", done |
-| - | `ethtool -r` fails (fixed link, driver without nway_reset) | straight on to step 2 in the same run |
-| 2 | strikes reached again within the hour | reboot | "would reboot ..., ethtool -r did not help" |
+| 1 | `ethtool -r`, wenn `ethtool` installiert ist und `hotfix.eth_tx_stall.soft_reset` nicht `0` ist; nur ins Syslog geloggt | läuft ebenfalls, harmlos und aufschlussreich |
+| - | TX kommt zurück | "recovered after ethtool -r", fertig |
+| - | `ethtool -r` schlägt fehl (Fixed Link, Treiber ohne nway_reset) | im selben Run direkt weiter zu Schritt 2 |
+| 2 | Strikes innerhalb der Stunde erneut erreicht | Reboot | "would reboot ..., ethtool -r did not help" |
 
-One port reset per port counts for 60 minutes, so a port that goes quiet after
-the reset cannot keep the check from escalating. Without `ethtool` (it is only
-in the images of the RTL8221B devices, firmware 8b8041b) step 2 follows
-directly, as before. There is deliberately no `ip link down/up` as a
-substitute: it would cut across netifd and `br-wan`.
+Ein Port-Reset je Port gilt 60 Minuten, ein Port, der nach dem Reset ruhig
+wird, kann den Check also nicht von der Eskalation abhalten. Ohne `ethtool`
+(es ist nur in den Images der RTL8221B-Geräte, Firmware 8b8041b) folgt
+Schritt 2 direkt, wie vorher. Ein `ip link down/up` als Ersatz gibt es
+absichtlich nicht: Es käme netifd und `br-wan` in die Quere.
 
-**Second trigger, only for RTL8221B uplinks** (Cudy TR3000, WR3000H, M3000):
-a GMAC whose `phydev` is bound to an RTL8221B driver (compared fork-free with
-`[ -ef ]`) and which is a port of `br-wan`. Carrier up but `rx_packets` does
-not move for `hotfix.eth_tx_stall.rx_strikes` runs (default 5, i.e. about 5
-minutes): that is the "booted with the cable already in, SerDes mode wrong"
-case, which need not produce a single TX timeout. An uplink receives something
-every few seconds (ARP, router advertisements, VPN keepalives); five minutes of
-nothing with link up is not idle. Reaction: only `ethtool -r`, **never a
-reboot**, from the same once-per-hour budget per port. RX moving again is
-logged as recovered. On these devices the check therefore always runs its full
-path (with uci), elsewhere the process-free exit stays.
+**Zweiter Trigger, nur für RTL8221B-Uplinks** (Cudy TR3000, WR3000H, M3000):
+ein GMAC, dessen `phydev` an einen RTL8221B-Treiber gebunden ist (ohne Fork mit
+`[ -ef ]` verglichen) und der ein Port von `br-wan` ist. Carrier up, aber
+`rx_packets` bewegt sich `hotfix.eth_tx_stall.rx_strikes` Runs lang nicht
+(Vorgabe 5, also etwa 5 Minuten): Das ist der Fall "mit schon gestecktem Kabel
+gebootet, SerDes-Mode falsch", der keinen einzigen TX-Timeout erzeugen muss.
+Ein Uplink empfängt alle paar Sekunden etwas (ARP, Router Advertisements,
+VPN-Keepalives); fünf Minuten nichts bei stehendem Link ist kein Leerlauf.
+Reaktion: nur `ethtool -r`, **nie ein Reboot**, aus demselben Budget von
+einmal je Stunde und Port. Bewegt sich RX wieder, wird das als recovered
+geloggt. Auf diesen Geräten läuft der Check deshalb immer seinen vollen Weg
+(mit uci), anderswo bleibt der Ausstieg ohne Prozess.
 
 ```
 uci set hotfix.eth_tx_stall.soft_reset='0'   # no port reset
@@ -384,19 +404,21 @@ uci set hotfix.eth_tx_stall.rx_strikes='10'  # RTL8221B trigger after 10 min
 uci commit hotfix
 ```
 
-Not tested on a real RTL8221B - there is none among our test devices; the
-logic was played back with a fake sysfs including a bound RTL8221B driver.
+Nicht an einem echten RTL8221B getestet, unter unseren Testgeräten ist keiner;
+die Logik wurde mit einem nachgebauten sysfs samt gebundenem RTL8221B-Treiber
+durchgespielt.
 
-**Only logs by default.** The reaction is unproven: no hung node has been
-seen yet, the tests ran on played-back counters. Switching it on:
+**In der Vorgabe wird nur geloggt.** Die Reaktion ist unbewiesen: Ein
+hängender Knoten wurde noch nicht gesehen, die Tests liefen mit eingespielten
+Zählern. Einschalten:
 
 ```
 uci set hotfix.eth_tx_stall.dry_run='0'
 uci commit hotfix
 ```
 
-or for the whole community in the `site.conf` (seeded by
-`500-neanderfunk-hotfix` if the node has no value of its own):
+oder für die ganze Community in der `site.conf` (von `500-neanderfunk-hotfix`
+gesetzt, wenn der Knoten keinen eigenen Wert hat):
 
 ```lua
   hotfix = {
@@ -404,209 +426,227 @@ or for the whole community in the `site.conf` (seeded by
   },
 ```
 
-**Scope.** Only the netdevs the driver itself registers are looked at - the
-GMACs, found as `/sys/bus/*/drivers/<driver>/*/net/*` - not the DSA ports
-behind them. On a Cudy WR3000S that is `eth0` alone (16 TX queues), with
-`lan1`-`lan4` on the switch. `mtk_soc_eth` is the driver name not only on
-filogic (MT7981/MT7986) but also on MT7621, MT7622 and, from OpenWrt's own
-ramips driver, mt76x8 and mt7620: on 14.09.2026 263 of 1112 online nodes,
-among them the 64 MB mt76x8 devices (19 Netgear R6120, Archer C50 v3, Cudy
-WR1000). That is why a node without any timeout since boot starts no process
-for this check. The analysis of the reset path above is for the mediatek
-driver; the ramips one is only covered by the generic logic. Further drivers
-are added with
+**Umfang.** Betrachtet werden nur die Netdevs, die der Treiber selbst
+registriert, also die GMACs, gefunden als
+`/sys/bus/*/drivers/<driver>/*/net/*`, nicht die DSA-Ports dahinter. Auf einem
+Cudy WR3000S ist das allein `eth0` (16 TX-Queues), mit `lan1`-`lan4` am Switch.
+`mtk_soc_eth` heißt der Treiber nicht nur auf filogic (MT7981/MT7986), sondern
+auch auf MT7621, MT7622 und, aus dem OpenWrt-eigenen ramips-Treiber, auf
+mt76x8 und mt7620: am 14.09.2026 263 von 1112 Knoten online, darunter die
+64-MB-Geräte mit mt76x8 (19 Netgear R6120, Archer C50 v3, Cudy WR1000).
+Deshalb startet ein Knoten ohne jeden Timeout seit dem Boot für diesen Check
+keinen Prozess. Die Analyse des Reset-Pfads oben gilt für den
+mediatek-Treiber; der ramips-Treiber ist nur über die generische Logik
+abgedeckt. Weitere Treiber kommen dazu mit
 
 ```
 uci add_list hotfix.eth_tx_stall.driver='<driver>'
 uci commit hotfix
 ```
 
-The list is read straight from `/etc/config/hotfix` without starting `uci`,
-because the entry runs every minute on every node and most of them do not
-have this driver; a driver added without `uci commit` is therefore not seen.
+Die Liste wird direkt aus `/etc/config/hotfix` gelesen, ohne `uci` zu
+starten, weil der Eintrag jede Minute auf jedem Knoten läuft und die meisten
+diesen Treiber nicht haben; ein Treiber, der ohne `uci commit` eingetragen
+wurde, wird deshalb nicht gesehen.
 
-The reboot goes through `now_reboot()` like every other check: held back below
-`reboot_uptime_min`, never while the autoupdater runs, and written to the
-shared reboot log. Whether a warm reboot helps at all is open: the TR3000's
-operator reports the WAN staying dead across warm reboots. Then the check
-cannot cure it, and the hold-off limits it to one reboot per hour - on a node
-that may still be meshing over wifi. One more reason for the dry-run default.
+Der Reboot geht wie bei jedem anderen Check über `now_reboot()`:
+zurückgehalten unter `reboot_uptime_min`, nie während der Autoupdater läuft,
+und ins gemeinsame Reboot-Log geschrieben. Ob ein Warm Reboot überhaupt hilft,
+ist offen: Beim TR3000 blieb das WAN laut Betreiber über Warm Reboots hinweg
+tot. Dann kann der Check es nicht heilen, und die Wartezeit begrenzt ihn auf
+einen Reboot je Stunde, auf einem Knoten, der womöglich noch über WLAN mesht.
+Ein Grund mehr für den Dry Run als Vorgabe.
 
-Testing without rebooting anything: the environment variables
+Testen, ohne etwas zu rebooten: Die Umgebungsvariablen
 `HOTFIX_DRYRUN=1`/`=0`, `HOTFIX_SYSFS=<fake sysfs root>`,
-`HOTFIX_DMESG=<file>`, `HOTFIX_STATE=<state prefix>` and
-`HOTFIX_ETHTOOL=<command>` play the counters back
-from `/tmp`. Tested that way on 14.09.2026 on a Cudy WR3000S v1 (MT7981,
-26091317bro), with `now_reboot` also removed from the copy under test:
-arming, three strikes with rising counters, a quiet port after a successful
-reset (no action), recovery, timeouts while TX moves, `warm reset failed`
-without carrier, counters going backwards, dry run by default and switched
-on; against the real sysfs with all counters 0: no process started, no state
-file written. `eth0` found and all `queues/tx-*/tx_timeout` readable also on
-MT7621 (COVR-X1860, Xiaomi 4A Gigabit). The port reset (14.09.2026, same way,
-`ethtool` replaced by `echo` and `false`): reset at the third strike,
-recovery after it, reboot stage when it did not help, a failing `ethtool`
-going straight to the reboot stage, no `ethtool` at all; the RTL8221B trigger
-after five minutes without RX, no reaction without carrier, no second reset
-within the hour.
+`HOTFIX_DMESG=<file>`, `HOTFIX_STATE=<state prefix>` und
+`HOTFIX_ETHTOOL=<command>` spielen die Zähler aus `/tmp` ein. So getestet am
+14.09.2026 auf einem Cudy WR3000S v1 (MT7981, 26091317bro), in der getesteten
+Kopie zusätzlich ohne `now_reboot`: Scharfschalten, drei Strikes mit
+steigenden Zählern, ein ruhiger Port nach erfolgreichem Reset (keine Aktion),
+Erholung, Timeouts bei laufendem TX, `warm reset failed` ohne Carrier,
+rückwärts laufende Zähler, Dry Run als Vorgabe und eingeschaltet; gegen das
+echte sysfs mit allen Zählern 0: kein Prozess gestartet, keine State-Datei
+geschrieben. `eth0` gefunden und alle `queues/tx-*/tx_timeout` lesbar auch auf
+MT7621 (COVR-X1860, Xiaomi 4A Gigabit). Der Port-Reset (14.09.2026, auf
+dieselbe Weise, `ethtool` durch `echo` und `false` ersetzt): Reset beim
+dritten Strike, Erholung danach, Reboot-Stufe, wenn er nicht half, ein
+fehlschlagendes `ethtool` geht direkt zur Reboot-Stufe, gar kein `ethtool`;
+der RTL8221B-Trigger nach fünf Minuten ohne RX, keine Reaktion ohne Carrier,
+kein zweiter Reset innerhalb der Stunde.
 
-Remote syslog socket (`logremote`)
+Remote-Syslog-Socket (`logremote`)
 ----------------------------------
 
-With `system.@system[0].log_ip` set, `logread -r` connects its UDP socket once,
-when it starts - and at boot that is too early. Either the `connect()` fails
-silently and logread keeps running without ever sending, or it succeeds with the
-source address that existed at that moment, usually only the domain's ULA,
-before the public prefix arrives by router advertisement. Packets from a ULA to
-a public address are dropped by the supernode. Seen on 15.09.2026 on all 13
-Schulstr7 devices and on a MERCUSYS MR90X after their firmware update: nothing
-arrived, `logread` claimed "connected". The same happens when the public prefix
-changes later (supernode takeover). The procd instance `logremote` has no
-respawn.
+Ist `system.@system[0].log_ip` gesetzt, verbindet `logread -r` seinen
+UDP-Socket einmal, beim Start, und beim Boot ist das zu früh. Entweder schlägt
+das `connect()` still fehl und logread läuft weiter, ohne je zu senden, oder es
+gelingt mit der Quelladresse, die es in diesem Moment gab, meist nur die ULA
+der Domain, bevor das öffentliche Präfix per Router Advertisement ankommt.
+Pakete von einer ULA an eine öffentliche Adresse verwirft der Supernode.
+Gesehen am 15.09.2026 auf 13 Geräten einer Testinstallation und auf einem
+MERCUSYS MR90X nach ihrem Firmware-Update: Nichts kam an, `logread`
+behauptete "connected". Dasselbe passiert, wenn sich das öffentliche Präfix
+später ändert (Übernahme durch einen anderen Supernode). Die procd-Instanz
+`logremote` hat kein Respawn.
 
-Every healthcheck run (`*/7`) compares the source address of logread's socket
-(`netstat -anup`) with the one the kernel would pick now (`ip route get
-<log_ip>`). If they differ, or there is no socket, only the `logremote`
-instance is restarted: the logread process is killed and `/etc/init.d/log
-start` brings it back - no reboot, `logd` and its buffer stay. Without a route
-to `log_ip` (no uplink) it does nothing, and a host name instead of an address
-is left alone. Nodes without `log_ip`, nearly the whole fleet, start no process
-for this: `/etc/config/system` is read with `read`.
+Jeder healthcheck-Run (`*/7`) vergleicht die Quelladresse des logread-Sockets
+(`netstat -anup`) mit der, die der Kernel jetzt wählen würde (`ip route get
+<log_ip>`). Weichen sie ab oder gibt es keinen Socket, wird nur die Instanz
+`logremote` neu gestartet: Der logread-Prozess wird beendet, und
+`/etc/init.d/log start` holt ihn zurück. Kein Reboot, `logd` und sein Buffer
+bleiben. Ohne Route zu `log_ip` (kein Uplink) tut es nichts, und ein Hostname
+statt einer Adresse bleibt unangetastet. Knoten ohne `log_ip`, fast alle,
+starten dafür keinen Prozess: `/etc/config/system` wird mit `read` gelesen.
 
-ath10k hangs (`ath10k_rxhang`)
+ath10k hängt (`ath10k_rxhang`)
 ------------------------------
 
-Two failure modes of the ath10k (qca988x/qca9887, the 5 GHz radio on e.g. the
-Archer C7 and C25). Both leave 5 GHz dead with no self-recovery, both appeared
-under wifi load with `vm.min_free_kbytes=2048` and never with 8192 (C25,
-15./16.09.2026).
+Zwei Fehlerbilder der ath10k (qca988x/qca9887, das 5-GHz-Radio z. B. im Archer
+C7 und C25). Beide lassen 5 GHz tot zurück, ohne Selbstheilung, und beide
+traten unter WLAN-Last mit `vm.min_free_kbytes=2048` auf und nie mit 8192
+(C25, 15./16.09.2026).
 
-**`rxring`** - `ath10k_pci ...: rx ring became corrupted: -5`. The ath10k
-refills its RX DMA ring buffers in interrupt context with `GFP_ATOMIC`. If the
-atomic reserve is too small under load, the ring goes corrupt and the chip
-hangs. A `wifi` restart did not bring it back (the interface vanished), only a
-reboot did; reproduced three times. **One line is enough to trigger** - the
-ring does not repair itself.
+**`rxring`**: `ath10k_pci ...: rx ring became corrupted: -5`. Die ath10k
+füllt ihre RX-DMA-Ring-Buffer im Interrupt-Kontext mit `GFP_ATOMIC` nach. Ist
+die atomare Reserve unter Last zu klein, wird der Ring korrupt und der Chip
+hängt. Ein `wifi`-Restart brachte ihn nicht zurück (das Interface
+verschwand), nur ein Reboot; dreimal reproduziert. **Eine Zeile reicht als
+Trigger**, der Ring repariert sich nicht selbst.
 
-**`fwloop`** - `ath10k_pci ...: failed to send pdev bss chan info request,
-restarting hardware` followed by `already restarting`, repeating every ~9
-seconds. The chip firmware crashes and the driver's restart never completes.
-Here the check **counts**: a single `restarting hardware` can be a one-off the
-driver recovers from, so it takes `hotfix.settings.ath10k_restart_min`
-occurrences (default 3) in the ring buffer before this counts as a loop.
+**`fwloop`**: `ath10k_pci ...: failed to send pdev bss chan info request,
+restarting hardware`, gefolgt von `already restarting`, etwa alle 9 Sekunden
+wiederholt. Die Chip-Firmware stürzt ab, und der Restart des Treibers wird nie
+fertig. Hier **zählt** der Check: Ein einzelnes `restarting hardware` kann ein
+Einzelfall sein, von dem sich der Treiber erholt, deshalb braucht es
+`hotfix.settings.ath10k_restart_min` Vorkommen (Vorgabe 3) im Ringpuffer,
+bevor das als Schleife gilt.
 
-The reboot message names which one it was (`rxring:` or `fwloop:`), so an
-evaluation of `reboot.log` later does not just read "ath10k".
+Die Reboot-Meldung nennt, welches von beiden es war (`rxring:` oder
+`fwloop:`), damit eine spätere Auswertung von `reboot.log` nicht nur "ath10k"
+liest.
 
-The `wifi_firmware` check only covers mt76 (`rf_regval`); ath10k had none.
-Like the other dmesg checks: after the reboot the ring buffer is empty, so
-there is no loop, and `reboot_uptime_min` applies so a device that throws the
-error right at boot does not reboot-loop. On devices without ath10k neither
-pattern ever matches - mt76 lines mentioning "restarting hardware" do not,
-because both patterns require `ath10k` on the same line.
+Der Check `wifi_firmware` deckt nur mt76 ab (`rf_regval`); für ath10k gab es
+keinen. Wie bei den anderen dmesg-Checks gilt: Nach dem Reboot ist der
+Ringpuffer leer, es gibt also keine Schleife, und `reboot_uptime_min` greift,
+damit ein Gerät, das den Fehler direkt beim Boot wirft, nicht in eine
+Boot-Loop gerät. Auf Geräten ohne ath10k passt keines der beiden Muster je:
+mt76-Zeilen mit "restarting hardware" passen nicht, weil beide Muster `ath10k`
+in derselben Zeile verlangen.
 
-Limit of the check: during the `fwloop` on 16.09. the node later became
-unreachable entirely - serial console silent, no network. The hardware watchdog
-(procd holds `/dev/watchdog`, 30 s timeout, fed every 5 s) did **not** fire, so
-it was not a kernel freeze: procd kept running and feeding while console,
-network and wifi were dead. micrond no longer got its turn either, so in that
-end state the check can do nothing - it has to catch the restart loop while the
-system is still alive.
+Limit des Checks: Während des `fwloop` am 16.09. wurde der Knoten später ganz
+unerreichbar, serielle Konsole still, kein Netz. Der Hardware-Watchdog (procd
+hält `/dev/watchdog`, 30 s Timeout, alle 5 s gefüttert) schlug **nicht** an, es
+war also kein Kernel-Freeze: procd lief weiter und fütterte, während Konsole,
+Netz und WLAN tot waren. Auch micrond kam nicht mehr dran, in diesem
+Endzustand kann der Check also nichts tun. Er muss die Restart-Schleife
+erwischen, solange das System noch lebt.
 
-Before the flash: our own processes get out of the way
-------------------------------------------------------
+Vor dem Flashen: Die eigenen Prozesse gehen aus dem Weg
+-------------------------------------------------------
 
-`files/usr/lib/autoupdater/upgrade.d/20neanderfunk-hotfix` runs right before
-sysupgrade writes. Besides setting the "flashing" marker it now stops our own
-long-running processes: the node-whisperer service through its init script
-(killing it would only make procd respawn it) and the watchdog through
-`/tmp/hotfix.watchdog.pid` (TERM, one second, then KILL).
+`files/usr/lib/autoupdater/upgrade.d/20neanderfunk-hotfix` läuft direkt
+bevor sysupgrade schreibt. Außer dem Marker "flashing" stoppt es jetzt die
+eigenen langlaufenden Prozesse: den Dienst node-whisperer über sein
+Init-Skript (ihn zu beenden würde procd ihn nur neu starten lassen) und den
+Watchdog über `/tmp/hotfix.watchdog.pid` (TERM, eine Sekunde, dann KILL).
 
-Reason: sysupgrade pivots into a ramdisk and wants to release `/overlay`. A
-process of ours that survives keeps it busy - `mount ... on /overlay failed:
-Resource busy` - and stage2 then cannot read the image any more. The node
-reboots and stays on the old firmware, without ever writing to the flash.
+Grund: sysupgrade wechselt per pivot in eine Ramdisk und will `/overlay`
+freigeben. Ein eigener Prozess, der übrig bleibt, hält es belegt
+(`mount ... on /overlay failed: Resource busy`), und Stage 2 kann das Image
+dann nicht mehr lesen. Der Knoten rebootet und bleibt auf der alten Firmware,
+ohne je in den Flash geschrieben zu haben.
 
-On an R6120 in the field two of three attempts failed that way; the one that
-worked differed only in that `watchdog.sh` had been killed by hand. Free memory
-was not the difference: 22.9 MB failed, 23.9 MB succeeded, 13.4 MB failed.
+Auf einem R6120 im Feld scheiterten zwei von drei Versuchen auf diese Weise;
+der eine, der gelang, unterschied sich nur dadurch, dass `watchdog.sh` von
+Hand beendet worden war. Freier Speicher war nicht der Unterschied: 22,9 MB
+scheiterten, 23,9 MB gelangen, 13,4 MB scheiterten.
 
-The periodic scripts from our micron.d entries are deliberately left alone:
-they run for seconds, micrond is already stopped by `download.d`, and killing
-one mid-run could interrupt it between `uci set` and `uci commit`. If an
-upgrade still fails with "Resource busy", find out in stage2 which process
-actually holds the overlay instead of killing on suspicion.
+Die periodischen Skripte aus unseren micron.d-Einträgen bleiben absichtlich
+unangetastet: Sie laufen Sekunden, micrond ist von `download.d` schon gestoppt,
+und eines mitten im Run zu beenden könnte es zwischen `uci set` und
+`uci commit` unterbrechen. Scheitert ein Upgrade trotzdem mit "Resource busy",
+in Stage 2 herausfinden, welcher Prozess das Overlay tatsächlich hält, statt
+auf Verdacht zu beenden.
 
-Watchdog (micrond deadman switch)
----------------------------------
+Watchdog (Deadman-Switch für micrond)
+-------------------------------------
 
-Every other check here runs from micrond. If micrond itself dies - crash, OOM
-kill, or stopped and never restarted - nothing on the node would ever notice or
-reboot it again. `watchdog.sh` closes that hole:
+Jeder andere Check hier läuft aus micrond. Stirbt micrond selbst (Absturz,
+OOM-Kill oder gestoppt und nie wieder gestartet), würde auf dem Knoten nichts
+mehr das bemerken oder ihn je wieder rebooten. `watchdog.sh` schließt diese
+Lücke:
 
-micrond starts it every `watchdog_interval_min` minutes (default 5). Each new
-instance relieves its predecessor by writing its own pid into
-`/tmp/hotfix.watchdog.pid`; the predecessor sees that on its next slice and
-exits. An instance that is *not* relieved within 3x that interval concludes
-there is no micrond starting jobs any more, and reboots.
+micrond startet es alle `watchdog_interval_min` Minuten (Vorgabe 5). Jede neue
+Instanz löst ihre Vorgängerin ab, indem sie ihre eigene PID nach
+`/tmp/hotfix.watchdog.pid` schreibt; die Vorgängerin sieht das in ihrem
+nächsten Zeitabschnitt und beendet sich. Eine Instanz, die *nicht* innerhalb
+des Dreifachen dieses Intervalls abgelöst wird, schließt daraus, dass kein
+micrond mehr Jobs startet, und rebootet.
 
-Switched off (`hotfix.watchdog.disabled`), each run still writes its pid before
-it exits. Without that, switching the watchdog off at runtime made the instance
-already running believe micrond was dead and reboot the node 15 minutes later
-(seen on 16.10.2026 during a load test). Writing a word such as `disabled`
-instead of the pid would not do: the waiting instance treats non-numeric content
-as its own pid and keeps watching.
+Abgeschaltet (`hotfix.watchdog.disabled`) schreibt jeder Run trotzdem seine
+PID, bevor er endet. Ohne das ließ ein Abschalten des Watchdogs zur Laufzeit die
+schon laufende Instanz glauben, micrond sei tot, und sie rebootete den Knoten
+15 Minuten später (gesehen am 16.10.2026 bei einem Lasttest). Ein Wort wie
+`disabled` statt der PID zu schreiben genügt nicht: Die wartende Instanz hält
+nicht-numerischen Inhalt für ihre eigene PID und wacht weiter.
 
-The value is clamped to the period micrond actually uses, which the script reads
-out of its own cron entry in `/usr/lib/micron.d/hotfix`. Both `*/5` and a
-range with a step (`3-59/5`) are understood; the step is the period. Setting it *lower* than
-that would create a deadline no relief could ever meet, and the watchdog would
-reboot a perfectly healthy node every few minutes; raising it is honoured.
+Der Wert wird auf die Periode begrenzt, die micrond tatsächlich benutzt; das
+Skript liest sie aus seinem eigenen Cron-Eintrag in `/usr/lib/micron.d/hotfix`.
+Verstanden werden sowohl `*/5` als auch ein Bereich mit Schrittweite
+(`3-59/5`); die Schrittweite ist die Periode. Ein *kleinerer* Wert würde eine
+Frist schaffen, die keine Ablösung je einhalten kann, und der Watchdog würde
+einen völlig gesunden Knoten alle paar Minuten rebooten; ein größerer wird
+beachtet.
 
-Everything after its sleep is deliberately fork-free, because the situation it
-exists for includes running out of memory, where starting `logger`, `date` or
-`/sbin/reboot` may simply fail: `echo`, `read` and `kill` are ash builtins, the
-reason goes to `/dev/kmsg` (which still shows up in `logread`) and the reboot
-goes through `/proc/sysrq-trigger` - `s` to sync, `b` to reboot immediately.
-`/sbin/reboot -f` is only a fallback for kernels without sysrq.
+Alles nach seinem sleep ist absichtlich ohne Fork, denn zu der Lage, für die
+es da ist, gehört Speichermangel, in dem das Starten von `logger`, `date` oder
+`/sbin/reboot` einfach fehlschlagen kann: `echo`, `read` und `kill` sind
+ash-Builtins, der Grund geht nach `/dev/kmsg` (taucht trotzdem in `logread`
+auf), und der Reboot geht über `/proc/sysrq-trigger`, `s` für sync, `b` für
+sofortigen Reboot. `/sbin/reboot -f` ist nur ein Fallback für Kernel ohne
+sysrq.
 
-The autoupdater legitimately stops micrond while it downloads and flashes, and
-that must not be mistaken for a dead micrond. Three hooks installed by this
-package leave markers behind:
+Der Autoupdater stoppt micrond berechtigt, während er lädt und flasht, und das
+darf nicht mit einem toten micrond verwechselt werden. Drei Hooks aus diesem
+Paket hinterlassen Marker:
 
-| hook | marker | meaning |
+| Hook | Marker | Bedeutung |
 | --- | --- | --- |
-| `download.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-running` (uptime at start) | an update is running |
-| `upgrade.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-flashing` | sysupgrade is about to write the flash |
-| `abort.d/20neanderfunk-hotfix` | removes both | the update was aborted |
+| `download.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-running` (Uptime beim Start) | ein Update läuft |
+| `upgrade.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-flashing` | sysupgrade schreibt gleich in den Flash |
+| `abort.d/20neanderfunk-hotfix` | entfernt beide | das Update wurde abgebrochen |
 
-These markers are what `now_reboot()` in `common.sh` consults, so **every** check
-of this package is held off while an update runs, and none of them can reboot
-during a flash write - not even one called with `-f`.
+Diese Marker fragt `now_reboot()` in `common.sh` ab, deshalb wird **jeder**
+Check dieses Pakets zurückgehalten, solange ein Update läuft, und keiner kann
+während eines Schreibvorgangs in den Flash rebooten, auch keiner, der mit `-f`
+aufgerufen wurde.
 
-On top of the markers, `autoupdater_busy()` also takes the lock the autoupdater
-really uses (`/var/lock/autoupdater.lock`, `flock(LOCK_EX|LOCK_NB)`, held across
-the sysupgrade) and looks for the `autoupdater` and `sysupgrade` processes, so
-the guard still holds if the hooks ever fail to run.
+Zusätzlich zu den Markern nimmt `autoupdater_busy()` auch den Lock, den der
+Autoupdater wirklich benutzt (`/var/lock/autoupdater.lock`,
+`flock(LOCK_EX|LOCK_NB)`, über den sysupgrade hinweg gehalten), und sucht nach
+den Prozessen `autoupdater` und `sysupgrade`. Der Guard hält also auch, falls
+die Hooks einmal nicht laufen.
 
-The file this used to check instead, `/tmp/autoupdate.lock`, is written by
-nobody. It appears in the entire Gluon history (5187 commits, tags back to
-v2014.1) and in the package feed (892 commits) exactly zero times: it was never
-a Gluon mechanism. It originates in `eulenfunk/packages` commit `e783d3a` of
-2016-05-06, four months *before* Gluon gained an autoupdater lock at all
-(`1acb4b1`, 2016-09-08). A day after the check, that feed also gained a hook
-that really did write the file (`19d53ae`,
-`files/usr/lib/autoupdater/upgrade.d/00lockfile`) - but the hook was lost when
-two packages were merged in 2017 (`535b9e3`, finally `52685ec`) while the checks
-stayed, and was copied onwards into several community feeds in that state. Every
-reference to it has been removed here, including the `stale_lock` check that
-existed solely to notice a leftover copy of it. The whole story is in
-`docs/autoupdate-lock-nachlese.md`.
+Die Datei, die hier früher stattdessen geprüft wurde, `/tmp/autoupdate.lock`,
+schreibt niemand. Sie kommt in der gesamten Gluon-Historie (5187 Commits, Tags
+bis v2014.1) und im Paket-Feed (892 Commits) genau null Mal vor: Sie war nie
+ein Gluon-Mechanismus. Sie stammt aus `eulenfunk/packages` Commit `e783d3a`
+vom 06.05.2016, vier Monate *bevor* Gluon überhaupt einen Autoupdater-Lock
+bekam (`1acb4b1`, 08.09.2016). Einen Tag nach dem Check bekam dieser Feed auch
+einen Hook, der die Datei wirklich schrieb (`19d53ae`,
+`files/usr/lib/autoupdater/upgrade.d/00lockfile`). Der Hook ging aber verloren,
+als 2017 zwei Pakete zusammengelegt wurden (`535b9e3`, endgültig `52685ec`),
+während die Checks blieben, und wurde in diesem Zustand in mehrere
+Community-Feeds weiterkopiert. Jeder Verweis darauf ist hier entfernt, auch der
+Check `stale_lock`, den es nur gab, um eine liegengebliebene Kopie davon zu
+bemerken. Die ganze Geschichte steht in `docs/autoupdate-lock-nachlese.md`.
 
-While `autoupdater-flashing` exists the watchdog **never** reboots - interrupting
-a flash write bricks the node. While an update is merely running it reboots only
-once that run exceeds `autoupdater_stale_min` minutes (default 300), on the
-assumption that the updater is then stuck rather than working.
+Solange `autoupdater-flashing` existiert, rebootet der Watchdog **nie**: Einen
+Schreibvorgang in den Flash zu unterbrechen macht den Knoten zum Brick.
+Solange ein Update nur läuft, rebootet er erst, wenn dieser Run
+`autoupdater_stale_min` Minuten überschreitet (Vorgabe 300), in der Annahme,
+dass der Updater dann hängt, statt zu arbeiten.
 
 ```
 uci set hotfix.settings.watchdog_interval_min='5'
@@ -614,24 +654,27 @@ uci set hotfix.settings.autoupdater_stale_min='300'
 uci commit hotfix
 ```
 
-Cron schedule
+Cron-Zeitplan
 -------------
 
-The periodic jobs of this feed start at staggered minutes instead of all at
-`:00` and every fifth minute, where Gluon's own `tunneldigger-watchdog` (`*/5`)
-already runs: `healthcheck.sh` `5-59/7`, `IfNoWificlient.sh` `14-59/15`,
-`watchdog.sh` `3-59/5`, `check_wifi_firmware.sh` `1-59/3`, together with neanderfunk-linkcheck
-(`linkcheck.sh` `2-59/5`, `gateway.sh` `6-59/8`) and neanderfunk-wifi-blackout
-(from minute 1). No minute runs more than two of them. The point is the peaks,
-not the load average: on 32/64 MB nodes several shells or Lua interpreters at
-once push the page cache out. micrond only knows ranges with a step: `5/7`
-alone would mean minute 5 only.
+Die periodischen Jobs dieses Feeds starten zu versetzten Minuten, statt alle
+zu `:00` und jeder fünften Minute, wo schon Gluons eigener
+`tunneldigger-watchdog` (`*/5`) läuft: `healthcheck.sh` `5-59/7`,
+`IfNoWificlient.sh` `14-59/15`, `watchdog.sh` `3-59/5`,
+`check_wifi_firmware.sh` `1-59/3`, zusammen mit neanderfunk-linkcheck
+(`linkcheck.sh` `2-59/5`, `gateway.sh` `6-59/8`) und neanderfunk-wifi-blackout
+(ab Minute 1). In keiner Minute laufen mehr als zwei davon.
+`check_eth_tx_stall.sh` läuft jede Minute, endet aber auf fast allen Knoten
+nach ein paar Lesevorgängen, ohne einen Prozess zu starten (siehe oben). Es
+geht um die Spitzen, nicht um die Load: Auf Knoten mit 32/64 MB drängen
+mehrere Shells oder Lua-Interpreter gleichzeitig den Page Cache hinaus.
+micrond kennt nur Bereiche mit Schrittweite: `5/7` allein hieße nur Minute 5.
 
-## Footprint
+## Platzbedarf
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
+Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
+[docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** about 8 KB in the squashfs (xz).
-- **RAM, permanent:** about 0.2 MB: `watchdog.sh` runs all the time (together with its `sh -c` and `sleep` 0.2 to 0.23 MB own memory), plus 4 KB below `/tmp`.
-- **RAM, short-lived:** `healthcheck.sh` every 7 min (100 KB), `IfNoWificlient.sh` every 15 min (shell, estimated similar).
+- **Flash:** etwa 8 KB im squashfs (xz).
+- **RAM, dauerhaft:** etwa 0,2 MB: `watchdog.sh` läuft ständig (samt seinem `sh -c` und `sleep` 0,2 bis 0,23 MB eigener Speicher), dazu 4 KB unter `/tmp`.
+- **RAM, kurzzeitig:** `healthcheck.sh` alle 7 min (100 KB), `IfNoWificlient.sh` alle 15 min (Shell, geschätzt ähnlich).
