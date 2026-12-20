@@ -91,7 +91,7 @@ Koordinaten also von Hand.
 **Firmware-Upload geht nicht im Anmeldefenster.** Das Fenster, das Android
 über „Im Netzwerk anmelden“ öffnet (Captive-Portal-Browser), lässt keinen
 Datei-Upload zu. Die Schaltfläche ist dort einfach wirkungslos, ohne
-Fehlermeldung (adorfer, Android 16, 14.09.2026). Das ist kein Fehler des
+Fehlermeldung (Android 16, 14.09.2026). Das ist kein Fehler des
 Knotens, der Portal-Browser ist so gebaut. Abhilfe: die Seite im normalen
 Browser öffnen, `http://198.51.100.1` (oder `http://setup.gluon`). Einrichten
 (Wizard, Erweiterte Einstellungen) geht im Anmeldefenster ganz normal. Die
@@ -132,13 +132,13 @@ Bindung, ohne `S19wpad`:
   zweiten Druck, LED zurück, Logzeile.
 - `off`: Kurzdruck ohne Wirkung, kein hostapd.
 
-Am 14.09.2026 der erste echte Hardware-Test mit `button`/`open` durch
-adorfer, Firmware 26091317bro, Handy mit Android 16: Setup-Mode am Kabel und
+Am 14.09.2026 der erste echte Hardware-Test mit `button`/`open`,
+Firmware 26091317bro, Handy mit Android 16: Setup-Mode am Kabel und
 über das Setup-WLAN funktionieren. Daraus zwei Änderungen: LED jetzt 200/60
 statt 333/100 (war vom Setup-Mode-Takt zu schwer zu unterscheiden) und der
 Upload-Hinweis oben.
 
-Am 03.10.2026 meldet adorfer: Das Anmeldefenster (Captive Portal) geht auch
+Gemeldet am 03.10.2026: Das Anmeldefenster (Captive Portal) geht auch
 auf einem iPhone 14 Pro mit iOS 27.0.1. Getestet auf einem Cudy-Router mit
 Release 2023.2.6 (26091920sta). Der Paketcode ist in v2023.2.x und v2025.1.x
 gleich, nur die README unterscheidet sich. Unter Gluon 2025.1 steht der

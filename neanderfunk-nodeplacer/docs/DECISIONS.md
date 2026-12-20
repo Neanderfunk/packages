@@ -6,7 +6,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-001 Projektname
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Name: **nodeplacer**. Paket `neanderfunk-nodeplacer` (Community-Praefix,
   siehe D-029), UCI-Config
   `/etc/config/nodeplacer`, site.conf-Block `nodeplacer`, Manifest
@@ -22,14 +22,14 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-002 Primaere Zielversion
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Gluon **v2023.2.x** zuerst. Perspektive v2025.1. Backport v2021.1.x
   (es gibt kein Gluon 2021.2; gemeint ist die Reihe v2021.1.x, die die
   Firmware frueher benutzt hat).
 
 ## D-003 Steuerkanal ueber signiertes Manifest im Autoupdater-Stil
 
-* Status: **entschieden** (Vorgabe adorfer, bestaetigt durch Recherche)
+* Status: **entschieden** (Vorgabe, bestaetigt durch Recherche)
 * Gleiches Rahmenformat wie das Autoupdater-Manifest (Kopf, Nutzdaten,
   `---`, Signaturen), damit `contrib/sign.sh`, `ecdsasign` und die
   vorhandenen Schluessel unveraendert funktionieren.
@@ -38,7 +38,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-004 Signaturpruefung mit libecdsautil
 
-* Status: **entschieden** (adorfer: "libecdsautil ist perfekt", 2026-09-04)
+* Status: **entschieden** (2026-09-04: libecdsautil passt)
 * Begruendung: liegt wegen des Autoupdaters auf jedem Knoten; gleiche
   Krypto, gleiche Schluesselformate, gleiche Semantik (n-of-m, legacy).
 * Umsetzungsform: zunaechst zwei Optionen erwogen -
@@ -78,7 +78,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-008 Implementierungssprache
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Moeglichst viel in **Lua**, nicht in Shell. Begruendung: Gluon-Konvention
   (luasrc, Minify), bessere Testbarkeit auf dem Host, `simple-uci`,
   `posix`, `jsonc` verfuegbar. Shell nur, wo unvermeidbar. C nur fuer
@@ -86,7 +86,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-009 Schalter zum Abschalten
 
-* Status: **entschieden** (Vorgabe adorfer)
+* Status: **entschieden** (Vorgabe)
 * `nodeplacer.disable` mit Default `0` (bewusst doppelte Verneinung,
   analog zu Schaltern wie `vpn-disable`).
 * Hinweis aus der Recherche: Gluon-Core-Pakete verwenden `enabled`
@@ -99,12 +99,12 @@ Status: **offen** / **entschieden** / **verworfen**.
 * Status: **entschieden**, revidiert 2026-09-04
 * Erster Vorschlag war eine Datei pro Quell-Domain
   (`<site_code>.manifest`). Verworfen, weil die Manifeste **von Hand
-  gepflegt und von Hand signiert** werden (adorfer): eine Datei pro Domain
+  gepflegt und von Hand signiert** werden: eine Datei pro Domain
   hiesse mehrere Dateien editieren und mehrfach signieren.
 * Jetzt: genau **eine Datei `nodeplacer.manifest`** pro Mirror
   (`<mirror>/nodeplacer.manifest`). Alle Knoten der Community laden
   dieselbe Datei; sie ist bei manueller Pflege klein (Handvoll Zeilen).
-* Bestaetigt 2026-09-04 (adorfer): **eine zentrale Datei fuer alle 40+
+* Bestaetigt 2026-09-04: **eine zentrale Datei fuer alle 40+
   Domains** von Neanderfunk, damit der Maintenance-Aufwand der Admins klein
   bleibt. Folge: `nodeplacer.mirrors` in allen Site-Templates zeigt auf
   denselben zentralen Pfad (z. B. `http://firmware.ffnef.de/nodeplacer`),
@@ -115,7 +115,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-011 hoodselector
 
-* Status: **entschieden** (adorfer, 2026-09-04: out of scope)
+* Status: **entschieden** (2026-09-04: out of scope)
 * Kompatibilitaet mit `gluon-hoodselector` ist nicht gefordert; er wird
   nicht eingesetzt. Im Makefile trotzdem `CONFLICTS:=+gluon-hoodselector`
   eintragen, damit ein versehentliches Zusammenbauen beim Build scheitert
@@ -124,7 +124,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-012 Alles im RAM, Versuchslimit als rollendes Fenster
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Der Knoten schreibt fuer einen Wechselversuch **nichts ins Flash**:
   * UCI-Aenderungen fuer den Autoupdater-Lauf (Branch-Section, Mirrors,
     Pubkeys) nur per `uci set`/`uci:save` ins Delta unter `/tmp/.uci`,
@@ -148,7 +148,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-013 respondd-Provider
 
-* Status: **entschieden** (Vorschlag Claude, nie widersprochen, seither
+* Status: **entschieden** (Vorschlag ohne Widerspruch, seither
   gebaut, im Feed und auf dem Testknoten installiert - D-032/D-035
   bestaetigen `/tmp/nodeplacer.state` als Datenquelle)
 * Kleiner Provider fuer `nodeinfo.software.nodeplacer`, damit auf der
@@ -164,8 +164,8 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-015 Kern aus der Autoupdater-Codebasis ableiten
 
-* Status: **entschieden** (adorfer, 2026-09-04: "faktisch die gleiche
-  Codebasis wie der Gluon-Autoupdater")
+* Status: **entschieden** (2026-09-04: im Kern dieselbe
+  Codebasis wie der Gluon-Autoupdater)
 * Der Autoupdater (`packages`-Feed, `admin/autoupdater/src`, BSD-2-Clause)
   enthaelt bereits alles, was der Steuerkanal braucht:
   * `uclient.c`: HTTP-Download ueber libuclient (IPv6, Redirects,
@@ -193,7 +193,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-016 Manifest-Format: zeilenbasiert wie das Autoupdater-Manifest
 
-* Status: **entschieden** (Formatwahl an Claude delegiert, 2026-09-04)
+* Status: **entschieden** (Formatwahl delegiert, 2026-09-04)
 * Kein JSON, kein CSV. Gruende:
   * Die Signatur deckt den Text vor `---` byteweise ab. JSON muesste
     kanonisiert werden; jede Neuformatierung durch einen Editor braeche die
@@ -211,7 +211,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-017 Serverseite
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Keine Automatisierung, keine Server-Skripte im Projekt. Die Datei
   `nodeplacer.manifest` wird manuell editiert und manuell signiert, mit
   denselben Werkzeugen und Schluesseln wie die Firmware-Manifeste.
@@ -221,7 +221,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-018 Listen in einer Manifestzeile: wiederholbare `key=wert`-Token
 
-* Status: **entschieden** (Frage adorfer, Entscheidung Claude, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Nutzdatenzeile: `<node_id> <methode> key=wert [key=wert ...]`.
   Mirror-Listen als `mirror=URL mirror=URL ...`, Reihenfolge der Token
   beliebig, Wiederholung bildet die Liste.
@@ -236,7 +236,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-019 Keine Knotenregistrierung bei Neanderfunk, aber Doku-Pflicht
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Neanderfunk hat keine fastd-Schluessel- oder sonstige Knotenregistrierung;
   fuer die eigene Community ist das kein Thema.
 * In der Doku muss stehen: Hat die **Zieldomain** solche Mechanismen
@@ -246,8 +246,8 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-020 Umzug in Fremd-Domains: abgestimmtes Verfahren, sonst off limits
 
-* Status: **entschieden** (adorfer, 2026-09-04)
-* Begriff (adorfer): "Fremd-Domain" = Domain einer anderen Community in
+* Status: **entschieden** (2026-09-04)
+* Begriff: "Fremd-Domain" = Domain einer anderen Community in
   einer anderen Region. Andere Domains der eigenen Community sind keine
   Fremd-Domains, sondern der Normalfall.
 * Technisch: Sysupgrade behaelt die UCI-Konfiguration. Nach dem Flash einer
@@ -267,7 +267,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-021 C-Helfer gibt den ganzen Nutzdatenteil aus; Groessenannahmen
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * `nodeplacer-fetch` gibt den kompletten verifizierten Teil vor `---` aus,
   Lua filtert die eigene Node-ID heraus. Der C-Teil bleibt frei von
   Node-ID-Logik; Gruppenadressierung ist spaeter moeglich.
@@ -283,7 +283,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-022 Repo-Layout: Projekt-Repo ist der Feed
 
-* Status: **entschieden** (Claude, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Das Paket liegt unter `neanderfunk-nodeplacer/` im Projekt-Repo. OpenWrt-Feeds
   suchen rekursiv nach `Makefile`s, das Repo kann also direkt als
   `GLUON_SITE_FEEDS`-Feed eingebunden werden. Docs, Skizzen und Tests
@@ -294,7 +294,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-023 Aufruf des C-Helfers per os.execute mit Ausgabedatei
 
-* Status: **entschieden** (Claude, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * `gluon.util.subprocess.popen` gibt es erst ab Gluon 2023.x, nicht in
   v2021.1.x. Fuer den Backport ruft das Lua-Hauptprogramm den Helfer
   deshalb per `os.execute('nodeplacer-fetch > /tmp/nodeplacer.body')` auf
@@ -303,7 +303,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-024 Abbruch bei laufendem Autoupdater
 
-* Status: **entschieden** (adorfer, 2026-09-04; ersetzt den ersten Vorschlag
+* Status: **entschieden** (2026-09-04; ersetzt den ersten Vorschlag
   "keine Pruefung")
 * Der Autoupdater lockt per `flock(2)` und haelt den Lock ueber den exec
   von sysupgrade hinweg. luaposix kann flock-Locks nicht testen (nur
@@ -317,7 +317,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-025 Autoupdater-Quellen aus dem zu Gluon passenden Feed-Stand
 
-* Status: **entschieden** (Claude, 2026-09-04, nach Build-Fehler)
+* Status: **entschieden** (2026-09-04, nach Build-Fehler)
 * Die zuerst uebernommene `uclient.c` aus dem `main`-Branch des
   packages-Feeds benutzt `uclient_new_ssl_context()` (HTTPS-Support),
   das in libuclient von OpenWrt 23.05 (2023-04-13) nicht existiert:
@@ -332,7 +332,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-026 Multidomain deutlich zurueckgestellt
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Bis zum ersten finalen Release wird nur mit Single-Domain-Firmware
   gearbeitet und getestet (Methode `firmware`). Multidomain-Firmware und
   damit die Methode `domain` kommen erst danach; dafuer sind mehrere
@@ -344,17 +344,17 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-027 Release wartet auf Aenderungen im Buildsystem
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Kein Release, keine Feed-Einbindung und keine Aenderung an den
   Site-Templates, bevor die noetigen Aenderungen im Buildsystem
   gemacht sind. Die Release-Schritte aus
   DESIGN/TESTING bleiben als Liste stehen, werden aber nicht angegangen,
-  bis adorfer das Signal gibt.
+  bis das Signal zur Freigabe kommt.
 
-## D-028 Entwicklungs-Repo bei Adorfer, Teilmenge im Community-Feed
+## D-028 Eigenes Entwicklungs-Repo, Teilmenge im Community-Feed
 
-* Status: **entschieden** (adorfer, 2026-09-04)
-* Das **gesamte** Projekt liegt in `Adorfer/neanderfunk-nodeplacer-dev` (privat).
+* Status: **entschieden** (2026-09-04)
+* Das **gesamte** Projekt liegt in einem eigenen, privaten Entwicklungs-Repo.
 * In den Community-Feed `Neanderfunk/packages`, Branch `v2023.2.x`, wandert
   nur die veroeffentlichte Teilmenge, eingebettet als Verzeichnis
   `neanderfunk-nodeplacer/`, weil OpenWrt-Feeds ein Paket je Verzeichnis
@@ -366,10 +366,9 @@ Status: **offen** / **entschieden** / **verworfen**.
 * Synchronisation mit `scripts/sync-to-feed.sh`: ein Commit je Lauf, nur
   das Paketverzeichnis wird angefasst, die Historie des Feeds wird
   nicht umgeschrieben. Kein Force-Push, kein `filter-branch` auf dem Feed.
-* Verworfen: ein eigenes abgeleitetes GitHub-Repo
-  (`Adorfer/neanderfunk-nodeplacer`) mit gefilterter Historie. Es war ein
-  Zwischenschritt vor dieser Entscheidung und wurde von adorfer wieder
-  geloescht.
+* Verworfen: ein eigenes abgeleitetes GitHub-Repo mit gefilterter
+  Historie. Es war ein Zwischenschritt vor dieser Entscheidung und wurde
+  wieder geloescht.
 * Wichtig: Dateien im Feed zu haben ist noch **kein** Release. Solange
   keine Site ihren `modules`-Commit hochzieht und `nodeplacer` in
   `image-customization.lua` listet, aendert sich an keinem Build etwas
@@ -377,9 +376,9 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-029 Community-Praefix im Paketnamen
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Das Paket heisst `neanderfunk-nodeplacer`, das Entwicklungs-Repo
-  `Adorfer/neanderfunk-nodeplacer-dev`, das Projektverzeichnis
+  `neanderfunk-nodeplacer-dev`, das Projektverzeichnis
   `neanderfunk-nodeplacer`.
 * Grund: die Herkunft soll am Namen ablesbar sein. Die uebrigen Pakete des
   Feeds (`eulenfunk-*`, `gluon-*`) werden demnaechst ebenfalls umbenannt,
@@ -398,7 +397,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-030 Zielschluessel und Zielschwelle im Manifest, Vertrauensanker
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Drei Eigenschaften der Zieldomain sind **unabhaengig** voneinander und
   werden im Manifest einzeln angegeben, wenn sie abweichen:
   Branchname (`branch=`), Signaturschluessel (`pubkey=`) und Mindestzahl
@@ -419,7 +418,7 @@ Status: **offen** / **entschieden** / **verworfen**.
   bei einer neu angelegten Branch-Section, gilt die Zahl der uebergebenen
   Schluessel.
 * **Vertrauensanker:** Bei diesem Eingriff sind es zu 100 Prozent die
-  Signaturen unter `nodeplacer.manifest` (adorfer), weil damit fast
+  Signaturen unter `nodeplacer.manifest`, weil damit fast
   beliebige Dinge gemacht werden koennen. Die eingebackenen
   Firmware-Schluessel wirken hier nicht mehr als zweiter Anker. Wer
   `nodeplacer.good_signatures` in der site.conf setzt, bestimmt damit das
@@ -427,7 +426,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-031 Vertrauensanker ist der aktive Autoupdater-Branch
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Die Steuerdatei wird mit den Schluesseln **und** der Mindestzahl
   Signaturen des Branches geprueft, auf dem der Knoten laut Flash steht
   (`autoupdater.settings.branch`, dann `autoupdater.<branch>.pubkey` und
@@ -437,7 +436,7 @@ Status: **offen** / **entschieden** / **verworfen**.
   Signaturen verlangt drei auch fuer die Steuerdatei; einer auf `broken`
   mit einer verlangt eine.
 * `nodeplacer.good_signatures` und `nodeplacer.pubkeys` in site.conf sind
-  damit **optionale Overrides** und laut adorfer "eher nicht sinnvoll".
+  damit **optionale Overrides** und in der Regel nicht sinnvoll.
   Der Override gewinnt, wenn er gesetzt ist; das ist getestet.
 * Vorher war `nodeplacer.good_signatures` Pflicht in site.conf, waehrend
   die Schluessel schon auf den Branch zurueckfielen. Das war unsymmetrisch
@@ -446,7 +445,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 * Fail closed: fehlt der aktive Branch in der Autoupdater-Konfiguration
   und steht auch nichts in site.conf, bricht `nodeplacer-fetch` mit
   Konfigurationsfehler ab, statt eine Schwelle zu raten.
-* Klarstellung (adorfer, 2026-09-04): das `branch=` in einer
+* Klarstellung (2026-09-04): das `branch=` in einer
   Firmware-Zeile der Steuerdatei hat **keinen** Einfluss auf diese
   Schwelle. `nodeplacer-fetch` verifiziert die Steuerdatei komplett,
   bevor er auch nur eine Zeile daraus parst; er kennt zu diesem Zeitpunkt
@@ -457,7 +456,7 @@ Status: **offen** / **entschieden** / **verworfen**.
   Firmware am **neuen** Mirror sucht (`<mirror>/<branch>.manifest`);
   das ist ein voellig getrennter Vorgang mit eigener Signaturpruefung
   durch den Autoupdater selbst (siehe Abschnitt 3.2 in DESIGN.md).
-* Geprueft und bestaetigt (adorfer): im Auftrag stand als Beispiel, ein
+* Geprueft und bestaetigt: im Auftrag stand als Beispiel, ein
   Knoten im `broken`-Branch solle "dann 3" verlangen; das war ein
   Tippfehler. Es gilt der Wert des **aktiven** Branches, im Beispiel also
   zwei. Ein Maximum ueber alle konfigurierten Branches ist ausdruecklich
@@ -465,7 +464,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-032 Zielschwelle folgt dem eigenen Vertrauensniveau, nicht dem Zielbranch-Namen
 
-* Status: **entschieden** (adorfer, 2026-09-04, echter Bug auf dem
+* Status: **entschieden** (2026-09-04, echter Bug auf dem
   Testknoten gefunden und behoben)
 * Fehler: Ohne `good_signatures=` im Eintrag fiel die Schwelle fuer die
   Zielfirmware bisher auf `autoupdater.<zielbranch>.good_signatures`
@@ -483,7 +482,7 @@ Status: **offen** / **entschieden** / **verworfen**.
   den Knoten auch auf eine mit N Signaturen versehene Firmware schicken -
   unabhaengig vom Namen des Zielbranches. `good_signatures=` im Eintrag
   bleibt ein explizites Override obendrauf.
-* Klargestellt (adorfer): `branch=` im Eintrag beeinflusst **nur**, unter
+* Klargestellt: `branch=` im Eintrag beeinflusst **nur**, unter
   welchem Namen der spaeter aufgerufene Autoupdater die Firmware am neuen
   Mirror sucht (`<mirror>/<branch>.manifest`); es hat nichts mit dieser
   Schwelle zu tun (siehe Klarstellung in D-031).
@@ -493,7 +492,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-033 Kein UCI-Rueckstand nach einem nicht-flashenden Lauf
 
-* Status: **entschieden** (adorfer, 2026-09-04)
+* Status: **entschieden** (2026-09-04)
 * Zusaetzlich zum Fehler in D-032 fiel auf: weder ein `-n`-Trockenlauf noch
   ein fehlgeschlagener echter Lauf setzten das UCI-Delta der
   Autoupdater-Branch-Section zurueck. Eine ueberschriebene (zu niedrige
@@ -511,7 +510,7 @@ Status: **offen** / **entschieden** / **verworfen**.
   <branch>)` verwirft genau das Delta dieser einen Section, ohne
   zusaetzliche Eintraege in `uci changes` zu hinterlassen.
 * Verworfen: alte Werte manuell merken und per `uci:set()` zurueckschreiben
-  (erster Vorschlag adorfer). Funktional gleichwertig, aber `uci:revert()`
+  (erster Vorschlag). Funktional gleichwertig, aber `uci:revert()`
   ist einfacher, weniger fehleranfaellig und hinterlaesst kein Journal.
 * Auf dem Testknoten nachgewiesen: nach einem erzwungenen Fehlschlag
   (unerreichbarer Zielmirror) stand `autoupdater.stable.good_signatures`
@@ -521,15 +520,14 @@ Status: **offen** / **entschieden** / **verworfen**.
 ## D-034 Config-Mode-Web-UI als eigenes, optionales Paket
 
 * Status: **entschieden, Paketaufteilung durch D-039 wieder aufgehoben**
-  (adorfer, 2026-09-04: "Kannst Du fuer den Configmode ein luci-modul
-  dazufuegen ... damit im Web-UI des Configmodes das disable gesetzt
-  werden kann")
+  (2026-09-04: ein Modul fuer den Config-Mode, damit sich `disable` in
+  dessen Web-UI setzen laesst)
 * Neues Paket `neanderfunk-web-nodeplacer`, analog zu
   `ff-ap-timer`/`ff-web-ap-timer`: der Kern (`neanderfunk-nodeplacer`)
   bleibt ohne `gluon-web-admin`-Abhaengigkeit installierbar, das Web-Modul
   ist optional und haengt zusaetzlich von `+gluon-web-admin
   +neanderfunk-nodeplacer` ab.
-* Platzierung (adorfer: "Keine Ahnung, mach wie es einfacher ist"): ein
+* Platzierung (freigestellt, das Einfachere): ein
   eigener Tab "Nodeplacer" auf der bestehenden "Advanced settings"-Seite
   (`admin`-Menu von `gluon-web-admin`), Gewicht 85, gedacht als "direkt
   nach 'Automatic updates' (80)". Kein neues Untermenue, keine Aenderung
@@ -554,9 +552,9 @@ Status: **offen** / **entschieden** / **verworfen**.
   Gluons Config-Mode in einem eigenen Boot-Modus mit eigenem uhttpd
   laeuft (`/lib/gluon/setup-mode/rc.d/S50uhttpd`), der nur nach
   explizitem (Re-)Start in diesen Modus erreichbar ist - einen
-  zusaetzlichen Reboot des Testknotens dafuer wollte ich nicht ungefragt
-  ausloesen.
-* **Visuell bestaetigt (adorfer, Screenshot, 2026-09-05):** Tab
+  zusaetzlicher Reboot des Testknotens dafuer wurde nicht ungefragt
+  ausgeloest.
+* **Visuell bestaetigt (Screenshot, 2026-09-05):** Tab
   "Nodeplacer" erscheint korrekt unter "Erweiterte Einstellungen",
   Titel, Beschreibungstext und Checkbox-Label sind aus der de.po
   uebersetzt ("Aktiviert", Haekchen gesetzt = disable=0), Formular
@@ -567,10 +565,10 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-035 Optionales target=<site_code> als "schon da"-Kurzschluss
 
-* Status: **entschieden** (adorfer, 2026-09-04: "mach den fix, dass das
-  Target mit angegeben werden muss. Wenn es nicht gesetzt ist, dann halt
-  die Gefahr einer Dauerschleife, muss aber moeglich sein ... target-domain
-  ist optional aber sehr stark empfohlen zur Verhinderung von Loops")
+* Status: **entschieden** (2026-09-04: Das Ziel soll mit angegeben
+  werden; ohne Ziel bleibt die Gefahr einer Dauerschleife, das muss aber
+  moeglich bleiben. Die Ziel-Domain ist optional, aber dringend empfohlen,
+  um Schleifen zu verhindern)
 * Anlass: die Methode `domain` hat einen Kurzschluss ("Zieldomain =
   aktuelle Domain -> nichts tun"), die Methode `firmware` hatte keinen.
   Da `--force-version` den Versionsvergleich bewusst uebergeht (Zielfirmware
@@ -598,10 +596,10 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-036 Manifest-Linter als eigenstaendiges Python-3-Skript
 
-* Status: **entschieden** (adorfer, 2026-09-04: "praktisch waere ein
-  linter (als bash-script? oder python mit moeglichst wenig includes),
-  der die Gueltigkeit des nodeplacer.manifest files lokal auf dem
-  Firmwareserver verifizieren kann, mit errorlevel, vor dem signen")
+* Status: **entschieden** (2026-09-04: ein Linter, der die
+  Gueltigkeit von nodeplacer.manifest vor dem Signieren lokal auf dem
+  Firmwareserver prueft, mit Exit-Code; Shell oder Python mit moeglichst
+  wenig Abhaengigkeiten)
 * `scripts/lint-nodeplacer-manifest.py`, reine Python-3-Standardbibliothek
   (`re`, `sys`, `datetime`, `argparse`), keine Abhaengigkeiten, laeuft auf
   jedem halbwegs aktuellen Firmwareserver ohne Installation.
@@ -631,7 +629,7 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-037 `firmware` auch auf Multidomain-Firmware erlaubt
 
-* Status: **entschieden** (adorfer, 2026-09-04: "Ja!")
+* Status: **entschieden** (2026-09-04)
 * Beantwortet die letzte offene Design-Frage aus DESIGN.md Abschnitt 14:
   ein Knoten mit Multidomain-Firmware darf per `firmware`-Eintrag auf ein
   anderes Image umgezogen werden, auch wenn ein reiner Domain-Wechsel
@@ -648,10 +646,12 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-038 Backport v2021.1.x zurueckgestellt bis zu ausreichender Praxiserfahrung
 
-* Status: **entschieden** (adorfer, 2026-09-05: "Bitte zurueckstellen, bis
-  wir einen vollen Testing + echten Produktiveinsatz mit >12 echten
-  Einsaetzen gesehen haben. Weil das sonst zu viel Back/Forthporting wird
-  ... Es ist noch nicht mature genug. Aber ist definitiv auf der Todo")
+* Status: **entschieden** (2026-09-05: zurueckgestellt, bis ein
+  vollstaendiger Test und ein echter Produktiveinsatz mit mehr als 12
+  echten Einsaetzen vorliegen; sonst wird es zu viel Hin- und
+  Herportieren, das Paket ist noch nicht reif genug. Bleibt auf der
+  Liste.) **Ueberholt:** Der Backport kam am 04.10.2026 doch, als Branch
+  v2021.1.x (siehe README).
 * Kein Backport-Build, keine v2021.1.x-spezifischen Anpassungen, bevor
   nodeplacer auf v2023.2.x mit mindestens 12 echten Praxiseinsaetzen
   (nicht nur Testknoten) gelaufen ist. Grund: das Paket ist noch in
@@ -668,10 +668,9 @@ Status: **offen** / **entschieden** / **verworfen**.
 
 ## D-039 Config-Mode-Paket wieder in neanderfunk-nodeplacer zusammengelegt
 
-* Status: **entschieden** (adorfer, 2026-09-05: "Bitte fuehre die beiden
-  Pakete neanderfunk-nodeplacer und neanderfunk-nodeplacer-web zusammen
-  und mache lediglich in der site-conf konfigurierbar, ob es die Option
-  (Das Menue) im Setup-Mode geben soll")
+* Status: **entschieden** (2026-09-05: neanderfunk-nodeplacer und
+  neanderfunk-nodeplacer-web zusammenlegen; nur in der site.conf
+  einstellbar, ob es die Option (das Menue) im Setup-Mode gibt)
 * Revidiert D-034s Paketaufteilung: `neanderfunk-web-nodeplacer` entfaellt
   komplett, dessen Dateien (Controller, Modell, `i18n/de.po`) wandern
   zurueck in `neanderfunk-nodeplacer/`.
@@ -727,7 +726,7 @@ ist DEPENDS-Syntax; OpenWrt entfernt es nur dort.
 
 ## D-041 Branch-Ueberschreibung vor gluon-reconfigure verwerfen
 
-* Status: **entschieden** (adorfer, 2026-09-12)
+* Status: **entschieden** (2026-09-12)
 * Anlass: Die Autoupdater-Branch fuer einen `firmware`-Umzug steht nur im
   UCI-Delta (D-012/D-033). Committet waehrend des Laufs jemand anderes -
   ein nacktes `uci commit`, `uci commit autoupdater`, oder ein
@@ -749,9 +748,9 @@ ist DEPENDS-Syntax; OpenWrt entfernt es nur dort.
 
 ## D-042 Installiert heisst aktiv: Voreinstellungen ohne Site-Block
 
-* Status: **entschieden** (adorfer, 2026-09-12): "Wenn die Site keinen
-  Nodeplacer-Block hat, das Paket aber geladen ist, dann sollte es den
-  Block geben und der Nodeplacer mit den Default-Werten aktiviert sein."
+* Status: **entschieden** (2026-09-12): Hat die Site keinen
+  nodeplacer-Block, ist das Paket aber installiert, soll es den Block
+  geben und nodeplacer mit den Vorgaben aktiv sein.
 * Bisher: ohne `nodeplacer`-Block blieb das Paket untaetig (keine Mirrors,
   kein Cron), respondd meldete trotzdem `enabled`, der Config-Mode zeigte
   den Tab. `check_site.lua` verlangte die Mirrors sogar zwingend.

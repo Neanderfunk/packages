@@ -2,7 +2,7 @@ neanderfunk-respondd
 ====================
 
 **Branch v2021.1.x (Sackgasse, OpenWrt 19.07):** Port des Moduls aus
-v2025.1.x (Wunsch adorfer, 04.10.2026). Unterschiede: json-c 0.12 hat kein
+v2025.1.x (Wunsch 04.10.2026). Unterschiede: json-c 0.12 hat kein
 `json_object_deep_copy` (ersetzt durch eine Kopie per Serialisieren und
 Parsen), iwinfo 2019-10-16 hat keine Operation `htmode` (der konfigurierte
 htmode wird aus `/etc/config/wireless` gelesen; Gluon 2021.1 hat kein ACS,
@@ -126,7 +126,7 @@ existiert (OWE und privates nur, wenn sie laufen).
   oder ssid-changer) oder fehlt; per nl80211 vom laufenden Interface.
 - `private`: ob das private WLAN (`wl-wan<N>`) gerade laeuft. Bewusst ohne
   SSID: die respondd-Daten gehen an Karte und Kollektoren, und die SSID
-  eines privaten WLANs verraet oft Name oder Adresse (adorfer). Die
+  eines privaten WLANs verraet oft Name oder Adresse. Die
   Statusseite zeigt sie lokal. Die Zugangsdaten liest das Modul nie, auch
   nicht in den Speicher. Aus
   demselben Grund kein libuci mehr: `preserve_channels` kommt per
@@ -195,7 +195,7 @@ gelesen.
   MT7981/MT7986 und MT7916 so). Doppelte Namen bekommen `_1`, `_2` …
 - Ein hwmon, der nur eine Thermal-Zone spiegelt (MT798x: `cpu_thermal` →
   `thermal_zone0`), fällt weg.
-- Gültig ist **−40 … +150 °C** (adorfer, 14.09.2026): Außenknoten haben im
+- Gültig ist **−40 … +150 °C** (14.09.2026): Außenknoten haben im
   Winter Minusgrade, SoCs in der Sonne werden heiß, bis 150 °C bleibt ein
   Knoten kurz vor der Notabschaltung noch sichtbar. **Genau 0** gilt als
   Fehlerwert. Werte ab 2³¹ werden als vorzeichenbehaftete 32-Bit-Zahl

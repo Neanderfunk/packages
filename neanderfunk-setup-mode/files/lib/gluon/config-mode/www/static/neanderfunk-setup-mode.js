@@ -212,7 +212,7 @@
 	// Ebene tiefer, in .ctl; es kam also nie an. Eine Karte, die angelegt
 	// wurde, solange "Knotenposition setzen" aus war, blieb nach dem
 	// Einschalten ohne Kacheln, bis das Fenster seine Groesse aenderte
-	// (adorfer, Firefox, 30.09.2026). Das Ereignis an das Elternelement der
+	// (Firefox, 30.09.2026). Das Ereignis an das Elternelement der
 	// Karte weiterreichen.
 	document.addEventListener('gluon-show', function (e) {
 		if (!e.target.querySelectorAll) return;

@@ -2,7 +2,7 @@ neanderfunk-banner
 ==================
 
 **Branch v2021.1.x (Sackgasse, OpenWrt 19.07, swconfig):** Kern des Pakets
-aus v2025.1.x (Entscheidung adorfer 04.10.2026: nodestatus beim Login, ohne
+aus v2025.1.x (Entscheidung 04.10.2026: nodestatus beim Login, ohne
 portrole, channel, offlinescan, scan-guard, flash und den
 sysupgrade-Wrapper; ersetzt neanderfunk-gluonbanner-tiny). In nodestatus
 angepasst: Rollen aus `network.mesh_wan`/`mesh_lan` (2021.1 hat kein

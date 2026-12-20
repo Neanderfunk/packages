@@ -1,5 +1,5 @@
 #!/bin/sh
-# cc0, maintained by adorfer@nadeshda.org 
+# cc0, gepflegt von projekt@neanderfunk.de
 
 # check_disabled(), uptime_ok(), reboot_uptime_limit(), now_reboot(),
 # safety_exit() - uci-Schluessel siehe common.sh (hotfix.<check>.disabled,
@@ -92,12 +92,12 @@ fi
 #           restarting hardware" gefolgt von "already restarting", alle ~9 s.
 #           Die Chip-Firmware stuerzt ab, der Treiber-Neustart kommt nicht
 #           durch. Hier zaehlen wir: Ein einzelnes "restarting hardware" kann
-#           ein Ausrutscher sein, nach dem der Treiber sich faengt (adorfer,
-#           16.09.) - erst ab hotfix.settings.ath10k_restart_min Vorkommen
+#           ein Ausrutscher sein, nach dem der Treiber sich faengt
+#           (16.09.) - erst ab hotfix.settings.ath10k_restart_min Vorkommen
 #           (Vorgabe 3) im Ringpuffer ist es eine Schleife.
 #
 # Die Meldung nennt das Fehlerbild, damit in der Auswertung nicht nur "ath10k"
-# steht (adorfer, 16.09.). Der wifi_firmware-Check deckt nur mt76 ab
+# steht (16.09.). Der wifi_firmware-Check deckt nur mt76 ab
 # (rf_regval), fuer ath10k gab es bis hier keinen. Wie die anderen
 # dmesg-Checks: nach dem Reboot ist der Ringpuffer leer, also kein Loop;
 # reboot_uptime_min gilt (kein Boot-Loop bei einem Geraet, das den Fehler

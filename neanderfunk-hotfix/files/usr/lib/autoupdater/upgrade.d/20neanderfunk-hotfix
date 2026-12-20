@@ -14,7 +14,7 @@ touch /tmp/hotfix.autoupdater-flashing
 # dann nicht mehr lesen; der Knoten rebootet und bleibt auf der alten
 # Firmware.
 #
-# Beleg (adorfer, 16.09.2026): An einem R6120 im Feld scheiterten so zwei von
+# Beleg (16.09.2026): An einem R6120 im Feld scheiterten so zwei von
 # drei sysupgrade-Versuchen; der erfolgreiche unterschied sich nur dadurch,
 # dass watchdog.sh vorher von Hand beendet worden war. Am freien Speicher lag
 # es nicht: 22,9 MB scheiterte, 23,9 MB ging, 13,4 MB scheiterte. Dasselbe

@@ -11,7 +11,7 @@ UCI-Config, der site.conf-Block und die Steuerdatei. Arbeitstitel war
 
 ## Repositories
 
-* https://github.com/Adorfer/neanderfunk-nodeplacer-dev: dieses Entwicklungs-Repo, das
+* ein eigenes, privates Entwicklungs-Repo: das
   vollstaendige Projekt (Paket, Doku, Skizzen, Hilfsskripte, Tests).
   Hier wird gearbeitet.
 * https://github.com/Neanderfunk/packages, Branch `v2023.2.x`: der

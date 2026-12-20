@@ -94,7 +94,7 @@ eth2 pcnet in der Client-Bridge):
   `neanderfunk_legacy_migrated=v2014.4-57-g8f853aa`.
 - Danach weiter auf 2025.1 (26100600bro, x86-legacy-MBR): alles erhalten.
 
-Auf echter Hardware nicht getestet; die Emulation reicht (adorfer 06.10.2026).
+Auf echter Hardware nicht getestet; die Emulation reicht (06.10.2026).
 
 Verwaiste Konfigurationen (`990-neanderfunk-orphan-configs`)
 -----------------------------------------------------------
@@ -105,7 +105,7 @@ nicht im Image ist (`/usr/sbin/alfred`, luci-base, `/usr/bin/socat`;
 `keep_settings` ist ein Fremdpaket alter Communities). Solche Dateien schleppt
 ein sysupgrade aus alten Firmwares mit, oder aus einem Image, das das Paket
 noch hatte (Sackgasse: socat seit 04.10.2026 raus). Bewusst nicht:
-`/etc/config/fastd` mit dem alten Schlüssel (adorfer 05.10.2026) und
+`/etc/config/fastd` mit dem alten Schlüssel (05.10.2026) und
 `dhcp.local_client` (legt Gluon selbst an). Getestet in der Emulation (oben).
 
 Manifeste für alte Knoten
@@ -142,7 +142,7 @@ zurückgeholt. Die Werkzeuge führen sie wieder (`ubiquiti-loco-m-xw`,
 der schon Gluon fährt, hat beschreibbaren Flash, und eine NanoStation XW in
 der Domain Radevormwald (48_rdvw) ist per handgemachtem Manifest aus der
 Sackgasse nach 2023.1.5 gesprungen und
-ohne Eingriff wieder online gekommen (Entscheidung adorfer, 05.10.2026).
+ohne Eingriff wieder online gekommen (Entscheidung 05.10.2026).
 
 Ohne Weg per Autoupdater (bewusst nicht im Manifest, von Hand umstellen):
 

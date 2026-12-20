@@ -9,7 +9,7 @@
 # jede Minute die Lua-Laufzeit auf 4/32.
 #
 # Umschalten: SSID in /var/run/hostapd-phyN.conf tauschen und HUP. hostapd
-# reagiert darauf oft NICHT (adorfer); deshalb danach an der laufenden
+# reagiert darauf oft NICHT; deshalb danach an der laufenden
 # Schnittstelle (iwinfo ESSID) pruefen und sonst hart neu starten (wifi down,
 # killall hostapd, wifi up) unter der gemeinsamen WLAN-Sperre. Damit der harte
 # Neustart, der die hostapd-Konfiguration aus uci neu baut, die richtige SSID

@@ -14,7 +14,7 @@
 -- ersten Moment an kaputt ist, weil der gesunde State nie eintritt und sie nie
 -- scharf werden.
 --
--- Den Fall gibt es wirklich: adorfer berichtet von Knoten, die seit dem Boot
+-- Den Fall gibt es wirklich: Gemeldet wurden Knoten, die seit dem Boot
 -- unerklaerlich gar keine Clients hatten und bei denen nur ein Reboot half.
 -- Einer davon war ein Aruba AP-303 (ipq40xx), das ist also keine Sache von
 -- ath9k, und der Check haengt an keinem Treiber. Die Vorgaengerversion hiess
@@ -298,7 +298,7 @@ if n <= setting('restarts_before_reboot', 1) then
 	-- Laufzeit-Aenderungen (Offline-SSID, ap-timer). Fuer den Neustart unnoetig.
 	-- Das "killall hostapd" ist Absicht, auch wenn procd hostapd (wpad) sonst
 	-- selbst verwaltet: im Feld hingen hostapds, die auf wifi down/up nicht
-	-- mehr reagierten (adorfer). procd startet ihn neu, netifd wartet per
+	-- mehr reagierten. procd startet ihn neu, netifd wartet per
 	-- "ubus wait_for hostapd". Bitte nicht als Aufraeumarbeit entfernen.
 	local rc = os.execute("flock -n /var/lock/neanderfunk-wifi.lock -c '" ..
 		"wifi down; killall hostapd >/dev/null 2>&1; " ..

@@ -116,7 +116,7 @@ Ein Knoten, der im Setup-Mode vergessen wird, kommt nach einer Frist (Vorgabe
 24 h) von allein zurück ins Netz: Nach Ablauf geschieht dasselbe wie bei
 „Speichern & Neustarten“ (configured=1, `gluon-reconfigure`, Neustart). Auf
 einem nie eingerichteten Knoten bleiben es die Standardwerte. Anlass: ein Cudy
-in der Werkstatt, gut 25 h im Setup-Mode vergessen (adorfer, 04.10.2026).
+in der Werkstatt, gut 25 h im Setup-Mode vergessen (04.10.2026).
 
 Dateien: `/lib/gluon/setup-mode/rc.d/S98neanderfunk-setup-autoexit` startet
 beim Eintritt in den Setup-Mode eine procd-Instanz mit

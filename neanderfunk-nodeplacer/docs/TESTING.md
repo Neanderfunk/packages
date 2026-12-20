@@ -45,7 +45,7 @@ vorhanden: `ecdsautil`-CLI (wie erwartet), Toolchain.
 
 Hinweis: Die Meldungen "error downloading manifest: Connection failed"
 des regulaeren Autoupdaters im Log sind Normalzustand; meist ist nur einer
-der vier konfigurierten Mirrors erreichbar (adorfer).
+der vier konfigurierten Mirrors erreichbar.
 
 Hinweis zum Prozess-Scan-Test: `cp /bin/sleep /tmp/autoupdater` taugt
 nicht, weil `sleep` ein busybox-Applet ist und die Kopie mit dem Namen
@@ -148,13 +148,13 @@ verifiziert. Offen bleibt der echte Flash (ohne `-n`) und der
   Cronjob neu angelegt.
 
 Damit ist der Firmware-Pfad vollstaendig nachgewiesen, ohne den
-Testknoten von adorfer anzufassen. Ein echter Domainwechsel des
+Testknoten anzufassen. Ein echter Domainwechsel des
 Testknotens (21_dias nach 10_wlf ueber firmware.ffnef.de) ist mit
 Testschluesseln im UCI-Delta jederzeit moeglich, braucht aber das Go.
 
 ### Protokoll 2026-09-04, vierter Teil: echter Domainwechsel des Testknotens
 
-Zweiter Testknoten (x86_64-VM im LAN von adorfer, Gluon v2023.2.5, Release
+Zweiter Testknoten (x86_64-VM in einem Heimnetz, Gluon v2023.2.5, Release
 25122513sta, Site `nef-21_dias`, Node-ID bc241158f1c6, Hostname
 `dias-x64-upgradetest-f1c6`, mit Backup).
 
@@ -226,7 +226,7 @@ Der Knoten laesst sich also in beide Richtungen verschieben.
 Betriebshinweise vom Knoten: busybox dort kennt weder `setsid` noch
 `nohup`; um `nodeplacer` ueber das Ende der SSH-Sitzung hinaus laufen zu
 lassen, genuegt `(nodeplacer > /tmp/np-run.log 2>&1 &)`. Der Reboot nach
-dem Flash dauert rund zehn Sekunden (adorfer), die VM ist also sehr schnell
+dem Flash dauert rund zehn Sekunden, die VM ist also sehr schnell
 wieder da.
 
 ### Protokoll 2026-09-04: Zielschluessel und Zielschwelle (D-030)
@@ -311,7 +311,7 @@ UCI-Aenderungen.
 
 Nach dem Pin-Bump auf der separaten Build-VM (Feed-Commit `104991a`, D-032/D-033
 enthalten) hat ein Knoten ueber diesen Produktionsbuild erfolgreich die Domain
-gewechselt (Bestaetigung adorfer). Das ist der erste Nachweis ausserhalb meiner
+gewechselt (bestaetigt). Das ist der erste Nachweis ausserhalb der
 eigenen Container-Testbuilds und Testknoten: das ganze Zusammenspiel aus
 Site-Templates, Feed-Pin, gebautem Image und `nodeplacer` funktioniert im
 regulaeren Build-Prozess.
@@ -357,14 +357,14 @@ nodeplacer: already at the target site (nef-02_met), nothing to do
 
 Kein Flash, keine UCI-Aenderung. Der zuvor beobachtete Reflash-Loop
 (vgl. Screenshot vom selben Tag, altes Szenario ohne `target=`) tritt mit
-dem Fix nicht mehr auf. Bestaetigt von adorfer auf dem echten
+dem Fix nicht mehr auf. Bestaetigt auf dem echten
 Produktionsbuild, nicht nur im Container-Test.
 
 ### Nachtrag 2026-09-05: Config-Mode-Tab visuell bestaetigt
 
-adorfer hat einen Screenshot des echten Setup-Modes geschickt (Config-Mode
-ist nur ueber einen eigenen Boot-Modus mit eigenem uhttpd erreichbar, siehe
-oben - ich kann da selbst nicht hinschauen). Tab "Nodeplacer" erscheint auf
+Ein Screenshot des echten Setup-Modes liegt vor (der Config-Mode ist nur
+ueber einen eigenen Boot-Modus mit eigenem uhttpd erreichbar, siehe oben,
+aus der Ferne also nicht einsehbar). Tab "Nodeplacer" erscheint auf
 der "Erweiterte Einstellungen"-Seite, zwischen "Taster" (fremdes Paket) und
 "Firmware aktualisieren"; Titel, Beschreibungstext und Checkbox-Label
 ("Aktiviert") sind korrekt aus der `de.po` uebersetzt, Haekchen gesetzt
@@ -386,9 +386,9 @@ neuen Pfad) und luacheck laufen gruen.
 
 ### Protokoll 2026-09-14: Signaturschwelle aus der site.conf, echter Domainwechsel im Serienimage
 
-Auftrag adorfer (RC 2023.2.6): noch einmal belegen, dass Nodeplacer auch mit
+Auftrag (RC 2023.2.6): noch einmal belegen, dass Nodeplacer auch mit
 weniger Signaturen arbeitet - und dass zu wenige abgewiesen werden. Ohne
-eigenen Build (adorfer: vorhandenes Image nehmen), mit dem Serienimage
+eigenen Build (vorhandenes Image genommen), mit dem Serienimage
 `gluon-nef-21_dias-26091411bro-x86-64` (Feed 377c7f5) aus dem Lauf
 images-1789377119.
 

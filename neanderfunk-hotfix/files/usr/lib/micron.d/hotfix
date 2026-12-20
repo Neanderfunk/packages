@@ -1,4 +1,4 @@
-# Minuten versetzt (Auftrag adorfer/Buildsystem 05.10.2026): nicht alle Jobs zur
+# Minuten versetzt (Auftrag 05.10.2026): nicht alle Jobs zur
 # vollen Stunde und zu jeder Fuenferminute, wo schon Gluons
 # tunneldigger-watchdog (*/5) laeuft. Plan ueber alle Feed-Jobs: linkcheck :x2,
 # watchdog :x3, healthcheck 5-59/7, gateway.sh 6-59/8, wifi-blackout 1-59/10,

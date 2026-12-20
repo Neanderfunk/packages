@@ -1,7 +1,7 @@
 neanderfunk-txpowerfix (Sackgasse 2021.1)
 =========================================
 
-Port von `neanderfunk-txpowerfix` aus `v2025.1.x` (Entscheidung adorfer,
+Port von `neanderfunk-txpowerfix` aus `v2025.1.x` (Entscheidung
 04.10.2026): Country-Logik und htmode bleiben, festgepinnte txpower-Werte
 werden entfernt, ein neuer wird nie gesetzt.
 

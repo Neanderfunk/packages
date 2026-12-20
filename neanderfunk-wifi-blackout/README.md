@@ -2,7 +2,7 @@ neanderfunk-wifi-blackout
 =========================
 
 **Branch v2021.1.x (Sackgasse):** Port des Pakets aus v2025.1.x
-(Entscheidung adorfer, 04.10.2026), ersetzt das tote
+(Entscheidung 04.10.2026), ersetzt das tote
 `eulenfunk-ath9kblackout`. Ohne `neanderfunk-common`: Der Reboot läuft
 inline (sync im Hintergrund, `reboot -f`, sysrq als Fallback), der Grund des
 Reboots geht nur ins Syslog, und `pgrep` ersetzt `nf-pgrep`. Den

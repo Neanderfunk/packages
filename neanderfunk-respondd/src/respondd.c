@@ -387,7 +387,7 @@ static long long get_flash_bytes(void) {
  * Nicht ueber libuci: uci_load() laedt immer das ganze Paket, und in
  * /etc/config/gluon steht seit Gluon 2025.1 auch gluon.wireless.private_key,
  * der Schluessel des privaten WLANs. Der soll nie im Speicher dieses Daemons
- * landen, der im Mesh auf Anfragen antwortet (adorfer, 01.10.2026). "uci get"
+ * landen, der im Mesh auf Anfragen antwortet (01.10.2026). "uci get"
  * in einem eigenen Prozess liefert nur den einen Wert zurueck. Kostet einen
  * fork, aber nur je nodeinfo-Abfrage, und die cacht respondd 5 Minuten.
  */
@@ -626,7 +626,7 @@ static struct json_object * collect_wireless(void) {
 		 * Vom privaten WLAN (wl-wanN) nur, OB es laeuft - keine SSID: die
 		 * respondd-Daten holen Karte und Kollektoren ab, und die SSID eines
 		 * privaten WLANs verraet oft Name oder Adresse des Betreibers
-		 * (adorfer, 01.10.2026). Die Statusseite zeigt sie lokal. Die
+		 * (01.10.2026). Die Statusseite zeigt sie lokal. Die
 		 * Zugangsdaten liest dieses Modul ohnehin nie, auch nicht in den
 		 * Speicher.
 		 */
@@ -782,7 +782,7 @@ static struct json_object * get_system(void) {
  *    das schon ist. Ein hwmon, der nur eine Thermal-Zone spiegelt (MT798x:
  *    cpu_thermal -> thermal_zone0), faellt weg.
  *
- * Gueltig ist -40 ... +150 C (adorfer, 14.09.2026). Aussenknoten haben im
+ * Gueltig ist -40 ... +150 C (14.09.2026). Aussenknoten haben im
  * Winter Minusgrade (auch x86 in Kisten); ein laufender SoC ist zwar immer
  * deutlich waermer als die Umgebung, -40 C ist aber die Untergrenze
  * industrieller Bauteile und laesst Luft. In der Sonne werden SoCs heiss; ueber
