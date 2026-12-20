@@ -13,10 +13,10 @@ define Package/$(PKG_NAME)
   CATEGORY:=Gluon
   TITLE:=wöchentlicher Reboot donnerstags
   DEPENDS:=+neanderfunk-common +gluon-core +micrond
-  # ffac-weeklyreboot installs the same two paths (the worker and the micron.d
-  # entry) and does the same job; gluon-weeklyreboot is what this package was
-  # called before the rename and still exists upstream. Either together with
-  # this one means two weekly reboots fighting over the same files.
+  # ffac-weeklyreboot installiert dieselben zwei Pfade (das Skript und den
+  # micron.d-Eintrag) und tut dasselbe; gluon-weeklyreboot ist der fruehere Name
+  # dieses Pakets und existiert upstream noch. Eins davon zusammen mit diesem
+  # heisst zwei Wochen-Reboots, die sich um dieselben Dateien streiten.
   CONFLICTS:=ffac-weeklyreboot gluon-weeklyreboot
 endef
 

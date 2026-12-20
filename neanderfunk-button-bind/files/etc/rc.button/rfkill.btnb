@@ -31,7 +31,7 @@ else
 fi
 ;;
 
-*) # Default, WLAN on/off - hand over to OpenWrt's own handler.
+*) # Default, WLAN an/aus - an den eigenen Handler von OpenWrt uebergeben.
 # Abgesichert: 888-neanderfunk-button-bind sichert ihn nur, wenn das Target
 # einen mitbrachte; auf einem Target ohne rfkill-Handler riefe das hier sonst
 # bei jedem Tastendruck eine Datei auf, die es nicht gibt.

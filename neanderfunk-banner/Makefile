@@ -14,9 +14,9 @@ define Package/$(PKG_NAME)
   CATEGORY:=Customization
   TITLE:=Ersatz für die Banner-Datei
   DEPENDS:=+gluon-core +gluon-neighbour-info +busybox
-  # ffmuc-custom-banner also owns /etc/banner.gluon and also replaces the login
-  # banner, just by templating it from an upgrade script instead of symlinking.
-  # Both installed at once would clobber each other's file.
+  # ffmuc-custom-banner besitzt ebenfalls /etc/banner.gluon und ersetzt ebenfalls
+  # das Login-Banner, nur erzeugt aus einem Upgrade-Skript statt per Symlink.
+  # Beide zugleich installiert, ueberschrieben sich gegenseitig die Datei.
   CONFLICTS:=ffmuc-custom-banner gluon-banner neanderfunk-gluonbanner-tiny
   MAINTAINER:=Eulenfunk www.eulenfunk.de Andreas Dorfer
   URL:=https://github.com/Neanderfunk/packages
@@ -49,10 +49,10 @@ endef
 define Package/$(PKG_NAME)/preinst
 #!/bin/sh
 cd "$${IPKG_INSTROOT}/etc/"
-# Back up the original file exactly once, ever. Guarded by ".openwrt" already
-# existing so a re-install/upgrade (banner/profile already our symlink from a
-# prior install) can never re-run this and clobber the one true backup with
-# whatever transient content happened to be there instead.
+# Die Originaldatei genau einmal sichern, fuer immer. Geschuetzt durch ein schon
+# vorhandenes ".openwrt", damit eine Neuinstallation/ein Upgrade (banner/profile
+# aus frueherer Installation schon unser Symlink) das nie wiederholt und die
+# einzige echte Sicherung mit zufaellig gerade vorhandenem Inhalt ueberschreibt.
 if [ ! -e "./banner.openwrt" ] && [ -f "./banner" ] && [ ! -h "./banner" ] ; then
 	/bin/mv "./banner" "./banner.openwrt"
 fi

@@ -1,25 +1,28 @@
 -- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
 -- SPDX-License-Identifier: BSD-3-Clause
 --
--- The whole config mode on one page: the wizard and every form of
--- "Advanced settings", saved together by one "Save & restart".
+-- Der ganze Config-Mode auf einer Seite: der Wizard und jedes Formular aus
+-- "Erweiterte Einstellungen", gemeinsam gespeichert mit einem "Speichern &
+-- Neustarten".
 --
--- The forms stay what they are. They are loaded, parsed and written the way
--- gluon-web-model does it; this module only decides which forms go on the
--- page, how they are rendered and in which order and under which rules
--- they are written:
+-- Die Formulare bleiben, was sie sind. Sie werden so geladen, geparst und
+-- geschrieben, wie gluon-web-model es tut; dieses Modul entscheidet nur,
+-- welche Formulare auf die Seite kommen, wie sie dargestellt werden und in
+-- welcher Reihenfolge und nach welchen Regeln sie geschrieben werden:
 --
---   * all or nothing: nothing is written unless every form is valid,
---   * only forms the user actually changed are written (the wizard always:
---     it is the one that finishes the setup),
---   * the advanced forms first, the wizard last - its write sets
---     "configured", runs gluon-reconfigure and reboots,
---   * while the advanced forms are written, uci commits become saves and
---     gluon-reconfigure / upgrade-script calls are skipped: the wizard's
---     gluon-reconfigure runs them all and commits everything once
---     (001-reset-uci starts with "uci commit"). On one page, the forms'
---     cursors were all loaded before the first write, so a form committing a
---     package it did not change would otherwise write back a stale copy.
+--   * alles oder nichts: Es wird nichts geschrieben, solange nicht jedes
+--     Formular gueltig ist,
+--   * geschrieben werden nur Formulare, die tatsaechlich geaendert wurden
+--     (der Wizard immer: er schliesst das Setup ab),
+--   * zuerst die erweiterten Formulare, der Wizard zuletzt; sein Schreiben
+--     setzt "configured", laesst gluon-reconfigure laufen und rebootet,
+--   * waehrend die erweiterten Formulare geschrieben werden, werden aus
+--     uci-Commits Saves, und Aufrufe von gluon-reconfigure und
+--     Upgrade-Skripten fallen aus: Das gluon-reconfigure des Wizards laesst
+--     sie alle laufen und committet alles einmal (001-reset-uci beginnt mit
+--     "uci commit"). Auf einer Seite sind die Cursor aller Formulare vor dem
+--     ersten Schreiben geladen; ein Formular, das ein Paket committet, das es
+--     nicht geaendert hat, schriebe sonst eine veraltete Kopie zurueck.
 
 local glob = require 'posix.glob'
 local classes = require 'gluon.web.model.classes'
@@ -34,8 +37,9 @@ local BASE = '/lib/gluon/config-mode'
 local PKG = 'neanderfunk-setup-mode'
 M.PKG = PKG
 
--- Wizard modules (lib/gluon/config-mode/wizard/NNNN-<name>.lua) and the group
--- of the page they go into. Modules not listed get a group of their own.
+-- Wizard-Module (lib/gluon/config-mode/wizard/NNNN-<name>.lua) und die Gruppe
+-- der Seite, in die sie kommen. Nicht aufgefuehrte Module bekommen eine eigene
+-- Gruppe.
 local WIZARD_GROUP = {
 	['hostname'] = 'node',
 	['domain-select'] = 'node',
@@ -53,8 +57,9 @@ local WIZARD_GROUPS = {
 	{key = 'outdoor', title = 'Outdoor installation'},
 }
 
--- Gluon's standard templates and their one-page counterparts. Nodes with any
--- other template (custom sections, warnings, the map) are left alone.
+-- Gluons Standard-Templates und ihre Gegenstuecke fuer die eine Seite. Knoten
+-- mit irgendeinem anderen Template (eigene Sektionen, Warnungen, die Karte)
+-- bleiben unberuehrt.
 local TEMPLATES = {
 	['model/form'] = PKG .. '/form',
 	['model/section'] = PKG .. '/section',
@@ -70,17 +75,18 @@ local function walk(node, fn)
 end
 
 
--- Evaluates the controllers once more, as the dispatcher does, but in an
--- environment that records instead of building the tree: which entries are
--- forms (model()), with which package, title and order. The dispatcher's tree
--- keeps only closures, from which the model name cannot be read back.
--- Our own controller is skipped, so the original wizard entry is found.
+-- Wertet die Controller noch einmal aus, wie der Dispatcher, aber in einer
+-- Umgebung, die mitschreibt, statt den Baum zu bauen: welche Eintraege
+-- Formulare sind (model()), mit welchem Paket, Titel und Rang. Der Baum des
+-- Dispatchers behaelt nur Closures, aus denen sich der Name des Models nicht
+-- zuruecklesen laesst. Unser eigener Controller wird uebersprungen, damit der
+-- urspruengliche Wizard-Eintrag gefunden wird.
 function M.scan()
 	local entries = {}
 
 	local files = {}
 	for _, pattern in ipairs({'*.lua', '*/*.lua'}) do
-		-- luaposix 33 (2021.1): glob() takes no flags argument
+		-- luaposix 33 (2021.1): glob() nimmt kein Flags-Argument
 		for _, path in ipairs(glob.glob(BASE .. '/controller/' .. pattern) or {}) do
 			if not path:find('/' .. PKG .. '/', 1, true) then
 				table.insert(files, path)
@@ -144,9 +150,9 @@ function M.scan()
 end
 
 
--- Loads a model file. Mirrors load() in gluon/web/model.lua, which is not
--- exported: the file runs in an environment of the model classes and the
--- i18n of its package, and returns one or more forms.
+-- Laedt eine Model-Datei. Entspricht load() in gluon/web/model.lua, das nicht
+-- exportiert wird: Die Datei laeuft in einer Umgebung aus den Model-Klassen und
+-- der i18n ihres Pakets und liefert ein oder mehrere Formulare.
 local function load_model(renderer, name, pkg)
 	local func = assert(loadfile(BASE .. '/model/' .. name .. '.lua'))
 
@@ -170,11 +176,13 @@ local function load_model(renderer, name, pkg)
 	return maps
 end
 
--- Loads the wizard and notes which module added which section. wizard.lua
--- runs every module as "setfenv(assert(loadfile(file)), getfenv())()(f, uci)";
--- for that one call loadfile is wrapped so the module function reports the
--- sections it appended. Should wizard.lua ever load its modules differently,
--- the origins stay empty and the page falls back to one untitled group.
+-- Laedt den Wizard und vermerkt, welches Modul welche Sektion hinzugefuegt
+-- hat. wizard.lua fuehrt jedes Modul als
+-- "setfenv(assert(loadfile(file)), getfenv())()(f, uci)" aus; fuer genau
+-- diesen Aufruf wird loadfile umhuellt, damit die Modul-Funktion meldet,
+-- welche Sektionen sie angehaengt hat. Laedt wizard.lua seine Module einmal
+-- anders, bleiben die Herkuenfte leer, und die Seite faellt auf eine Gruppe
+-- ohne Titel zurueck.
 local function load_wizard(renderer, wizard)
 	local origin = {}
 	local real = loadfile
@@ -221,7 +229,7 @@ local function normalize(node, value)
 				table.insert(list, tostring(v))
 			end
 		end
-		-- MultiListValue is new in Gluon 2023.1, absent in 2021.1
+		-- MultiListValue ist neu in Gluon 2023.1, fehlt in 2021.1
 		if classes.MultiListValue and instanceof(node, classes.MultiListValue) then
 			table.sort(list)
 		end
@@ -232,13 +240,13 @@ local function normalize(node, value)
 	end
 	value = tostring(value)
 	if instanceof(node, classes.TextValue) then
-		-- Browsers send textarea lines with CRLF.
+		-- Browser schicken Textarea-Zeilen mit CRLF.
 		value = util.trim(value:gsub('\r', ''))
 	end
 	return value
 end
 
--- What the page showed, per field, taken before the request is parsed.
+-- Was die Seite je Feld zeigte, festgehalten, bevor der Request geparst wird.
 local function snapshot(map)
 	walk(map, function(node)
 		if instanceof(node, classes.AbstractValue) then
@@ -289,8 +297,8 @@ local function retemplate(map)
 end
 
 
--- The message under a field that failed its check, from what the field
--- expects. gluon-web-model itself only knows "invalid".
+-- Die Meldung unter einem Feld, dessen Pruefung scheiterte, aus dem, was das
+-- Feld erwartet. gluon-web-model selbst kennt nur "invalid".
 local function error_text(t, node)
 	if instanceof(node, classes.Flag) then
 		return nil -- a switch cannot be wrong
@@ -328,7 +336,7 @@ local function error_text(t, node)
 	return t('Please check this input.')
 end
 
--- Whether root has a password (gluon-web-admin locks it with passwd -l).
+-- Ob root ein Passwort hat (gluon-web-admin sperrt es mit passwd -l).
 local function password_is_set()
 	for line in io.lines('/etc/shadow') do
 		local hash = line:match('^root:([^:]*):')
@@ -339,11 +347,11 @@ local function password_is_set()
 	return false
 end
 
--- On the one page an empty password field means "unchanged", so removing a
--- password needs a switch of its own. It is added to gluon-web-admin's
--- password form and hides both fields; the form's own write() then does
--- what it always did with empty fields: passwd -l root. Only offered while
--- a password is set.
+-- Auf der einen Seite heisst ein leeres Passwortfeld "unveraendert", ein
+-- Passwort zu entfernen, braucht also einen eigenen Schalter. Er kommt in das
+-- Passwort-Formular von gluon-web-admin und blendet beide Felder aus; das
+-- eigene write() des Formulars tut dann, was es mit leeren Feldern immer tat:
+-- passwd -l root. Nur angeboten, solange ein Passwort gesetzt ist.
 local function add_password_removal(t, map)
 	local pw1, pw2 = find_option(map, 'pw1'), find_option(map, 'pw2')
 	if not (pw1 and pw2 and pw1.parent == pw2.parent) or not password_is_set() then
@@ -355,7 +363,7 @@ local function add_password_removal(t, map)
 		t('Log in with the SSH keys above only. Without keys there is no remote access at all.'))
 	remove.default = false
 
-	-- first in the section, above the password fields
+	-- als Erstes in der Sektion, ueber den Passwortfeldern
 	table.insert(section.children, 1, table.remove(section.children))
 	for i, child in ipairs(section.children) do
 		child.index = i
@@ -366,8 +374,8 @@ local function add_password_removal(t, map)
 end
 
 
--- Runs fn with commits turned into saves and reconfigure calls skipped, see
--- the top of this file.
+-- Fuehrt fn aus, mit Saves statt Commits und ohne Reconfigure-Aufrufe, siehe
+-- oben in dieser Datei.
 local function deferred(fn)
 	local Cursor = getmetatable(require('simple-uci').cursor()).__index
 	local execute = os.execute
@@ -423,12 +431,13 @@ local function build(renderer, scan)
 		table.insert(page.groups, group)
 	end
 
-	-- Outdoor installation is asked twice upstream: in the wizard
-	-- (gluon-config-mode-outdoor, outdoor devices only) and in the WLAN
-	-- settings. On one page it appears once. The WLAN one stays - its HT mode
-	-- options and the 5 GHz mesh switch depend on it. Where the wizard asked
-	-- (outdoor devices), it moves up into the setup part in place of the
-	-- wizard's; elsewhere it stays in the WLAN settings.
+	-- Die Outdoor-Installation wird upstream zweimal abgefragt: im Wizard
+	-- (gluon-config-mode-outdoor, nur Outdoor-Geraete) und in den
+	-- WLAN-Einstellungen. Auf einer Seite erscheint sie einmal. Die aus den
+	-- WLAN-Einstellungen bleibt, an ihr haengen die HT-Mode-Optionen und der
+	-- Schalter fuer das 5-GHz-Mesh. Wo der Wizard fragte (Outdoor-Geraete),
+	-- rueckt sie an seiner Stelle nach oben in den Setup-Teil; sonst bleibt sie
+	-- in den WLAN-Einstellungen.
 	local wizard_asks_outdoor = false
 	for _, name in pairs(origin) do
 		if name == 'outdoor' then
@@ -472,7 +481,7 @@ local function build(renderer, scan)
 			table.insert(page.intro, section)
 			table.insert(kept, section)
 		elseif key == 'outdoor' and outdoor_moved then
-			-- dropped: not parsed, not written, not shown
+			-- verworfen: nicht geparst, nicht geschrieben, nicht gezeigt
 		else
 			key = key or 'wizard'
 			if not groups[key] then
@@ -486,8 +495,9 @@ local function build(renderer, scan)
 	wizard.children = kept
 
 	if outdoor_moved then
-		-- Still a section of the WLAN form (parsed and written with it); the
-		-- form template skips it, the setup part renders it.
+		-- Weiter eine Sektion des WLAN-Formulars (mit ihm geparst und
+		-- geschrieben); das Formular-Template uebergeht sie, der Setup-Teil
+		-- stellt sie dar.
 		outdoor_moved.nf_moved = true
 		outdoor_moved.title = nil -- the group heading says it already
 		table.insert(groups.outdoor.sections, outdoor_moved)
@@ -560,8 +570,8 @@ local function submit(http, page)
 			state.invalid = true
 		end
 
-		-- Password and confirmation (gluon-web-admin) are compared only in the
-		-- form's write, after everything else would have been written.
+		-- Passwort und Bestaetigung (gluon-web-admin) werden erst im write des
+		-- Formulars verglichen, nachdem alles andere geschrieben waere.
 		local pw1, pw2 = find_option(map, 'pw1'), find_option(map, 'pw2')
 		if pw1 and pw2 and pw1.data ~= pw2.data then
 			pw2.error = true
@@ -604,12 +614,13 @@ function M.run(http, renderer, scan)
 	local page = build(renderer, scan)
 	local state = {}
 
-	-- A "Save & restart" is already running or done: with the firmware's
-	-- wizard-save-lock patch, wizard.lua then waits for it and returns an
-	-- empty form with the reboot template instead of the wizard. Show the
-	-- reboot page - for a GET, and above all for a second POST (double tap),
-	-- which must not write the advanced forms again. Without the patch the
-	-- template is never the reboot one at this point.
+	-- Ein "Speichern & Neustarten" laeuft schon oder ist fertig: Mit dem
+	-- Firmware-Patch fuer den Lock beim Speichern im Wizard wartet wizard.lua
+	-- dann darauf und liefert statt des Wizards ein leeres Formular mit dem
+	-- Reboot-Template. Die Reboot-Seite zeigen, bei einem GET und vor allem
+	-- bei einem zweiten POST (Doppeltipp), der die erweiterten Formulare nicht
+	-- noch einmal schreiben darf. Ohne den Patch ist das Template an dieser
+	-- Stelle nie das Reboot-Template.
 	if page.wizard.template == 'wizard/reboot' then
 		renderer.render_layout(PKG .. '/reboot', {wizard = page.wizard}, PKG, {hidenav = true})
 		return

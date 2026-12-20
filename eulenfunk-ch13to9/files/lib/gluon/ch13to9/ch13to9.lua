@@ -3,7 +3,7 @@
 site = require("gluon.site")
 local uci = require("simple-uci").cursor()
 
---- wrapper for calling systemcommands
+--- Wrapper fuer Systembefehle
 function cmd(_command)
         local f = io.popen(_command)
         local l = f:read("*a")
@@ -51,7 +51,7 @@ if uci:get('wireless', 'radio0', 'hwmode') then
                 os.exit(0) -- something went wrong
         end
 end
---- switch channel if needed
+--- Kanal wechseln, falls noetig
 if interface24 then
         channel24 = uci:get('wireless', interface24, 'channel')
         if channel24 == '13' then

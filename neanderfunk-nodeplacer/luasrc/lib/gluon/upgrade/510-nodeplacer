@@ -1,24 +1,25 @@
 #!/usr/bin/lua
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- Writes /etc/config/nodeplacer from site.conf and installs the cron job.
--- Runs after 500-autoupdater because nodeplacer-fetch falls back to the
--- pubkeys of the configured autoupdater branch.
+-- Schreibt /etc/config/nodeplacer aus der site.conf und legt den Cron-Job an.
+-- Laeuft nach 500-autoupdater, weil nodeplacer-fetch auf die pubkeys des
+-- eingestellten Autoupdater-Branches zurueckfaellt.
 
 local site = require 'gluon.site'
 local uci = require('simple-uci').cursor()
 
 local cronfile = '/usr/lib/micron.d/nodeplacer'
 
--- Installed means active (D-042): without a nodeplacer block in site.conf,
--- or with parts of it missing, the defaults apply - the mirrors, keys and
--- threshold of the autoupdater branch the node is running, resolved at run
--- time by nodeplacer-fetch. site.nodeplacer.<key>() returns nil for a
--- missing block just like for a missing key.
+-- Installiert heisst aktiv (D-042): Ohne nodeplacer-Block in der site.conf
+-- oder wenn Teile davon fehlen, gelten die Vorgaben, also Mirrors, Keys und
+-- Threshold des Autoupdater-Branches, auf dem der Knoten laeuft, zur
+-- Laufzeit von nodeplacer-fetch aufgeloest. site.nodeplacer.<key>() liefert
+-- fuer einen fehlenden Block nil, genau wie fuer einen fehlenden Schluessel.
 
--- mirrors, good_signatures and pubkeys are rewritten from site.conf on
--- every upgrade, like the autoupdater branch sections; where site.conf says
--- nothing, the option is removed so the fallback applies
+-- mirrors, good_signatures und pubkeys werden bei jedem Upgrade aus der
+-- site.conf neu geschrieben, wie die Sektionen der Autoupdater-Branches; wo
+-- die site.conf nichts sagt, wird die Option entfernt, damit der Fallback
+-- greift
 uci:section('nodeplacer', 'nodeplacer', 'settings', {})
 
 local mirrors = site.nodeplacer.mirrors()
@@ -28,7 +29,7 @@ else
 	uci:delete('nodeplacer', 'settings', 'mirror')
 end
 
--- Keys and threshold are optional overrides as well (D-031).
+-- Keys und Threshold sind ebenfalls optionale Overrides (D-031).
 local good_signatures = site.nodeplacer.good_signatures()
 if good_signatures then
 	uci:set('nodeplacer', 'settings', 'good_signatures', good_signatures)
@@ -43,7 +44,7 @@ else
 	uci:delete('nodeplacer', 'settings', 'pubkey')
 end
 
--- 'disable' belongs to the node owner: only initialise it when unset
+-- 'disable' gehoert den Betreibenden: nur setzen, wenn es fehlt
 if uci:get('nodeplacer', 'settings', 'disable') == nil then
 	local disable = site.nodeplacer.disable(0)
 	if disable == true or disable == 1 then
@@ -56,9 +57,9 @@ end
 
 uci:save('nodeplacer')
 
--- one check per hour at a random minute (same idea as the autoupdater
--- fallback runs); the actual switch time is controlled by publishing the
--- manifest, not by the node
+-- eine Pruefung pro Stunde zu einer zufaelligen Minute (dieselbe Idee wie
+-- bei den Fallback-Runs des Autoupdaters); den eigentlichen Zeitpunkt des
+-- Wechsels steuert die Veroeffentlichung des Manifests, nicht der Knoten
 local urandom = io.open('/dev/urandom', 'r')
 local seed1, seed2 = urandom:read(2):byte(1, 2)
 math.randomseed(seed1 * 0x100 + seed2)

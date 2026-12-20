@@ -73,7 +73,7 @@ if [ -z "$(uci -q get hotfix.load.per_cpu)" ] ; then
 	esac
 fi
 
-# checks the community wants switched off by default
+# Checks, die die Community von Haus aus abgeschaltet haben will
 for c in $(jsonfilter -i "$sitefile" -e '@.hotfix.disabled_checks[*]' 2>/dev/null) ; do
 	uci -q get hotfix."$c" >/dev/null || uci -q set hotfix."$c"=check
 	[ -z "$(uci -q get hotfix."$c".disabled)" ] && uci -q set hotfix."$c".disabled=1

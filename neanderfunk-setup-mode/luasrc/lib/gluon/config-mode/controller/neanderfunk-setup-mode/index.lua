@@ -1,13 +1,15 @@
 -- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
 -- SPDX-License-Identifier: BSD-3-Clause
 --
--- Puts the one-page setup on {"wizard"} (and so on {}, which aliases it).
+-- Legt das Einseiten-Setup auf {"wizard"} (und damit auf {}, das darauf
+-- verweist).
 --
--- This works because of the load order: the dispatcher loads
--- controller/*.lua, then controller/*/*.lua, each sorted by posix.glob, and
--- "neanderfunk-setup-mode/" sorts after "admin/" and "gluon-config-mode/".
--- entry() on an existing path replaces its target. Should the order ever
--- change, Gluon's wizard simply comes back; nothing breaks.
+-- Das klappt wegen der Ladereihenfolge: Der Dispatcher laedt
+-- controller/*.lua, dann controller/*/*.lua, jeweils nach posix.glob
+-- sortiert, und "neanderfunk-setup-mode/" sortiert hinter "admin/" und
+-- "gluon-config-mode/". entry() auf einem vorhandenen Pfad ersetzt dessen
+-- Ziel. Aendert sich die Reihenfolge einmal, kommt einfach Gluons Wizard
+-- zurueck; nichts geht kaputt.
 
 package 'neanderfunk-setup-mode'
 
@@ -18,10 +20,10 @@ local scan = setup.scan()
 if scan.wizard then
 	scan.links = {}
 
-	-- The forms of "Advanced settings" are on the setup page now. Its other
-	-- pages (Information, Upgrade firmware, ...) move up into the top menu,
-	-- with the same target, package and upload handler. The old addresses
-	-- below admin/ keep working.
+	-- Die Formulare aus "Erweiterte Einstellungen" stehen jetzt auf der
+	-- Setup-Seite. Ihre uebrigen Seiten (Info, Firmware aktualisieren,
+	-- ...) ruecken ins obere Menue, mit demselben Ziel, Paket und
+	-- Upload-Handler. Die alten Adressen unter admin/ funktionieren weiter.
 	local admin = node('admin')
 	if admin then
 		for _, p in ipairs(scan.pages) do

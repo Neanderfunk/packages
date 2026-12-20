@@ -122,7 +122,7 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
   kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
   ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}"
 fi
-# batman-adv crash when removing interface in certain configurations
+# batman-adv stuerzt in bestimmten Konfigurationen beim Entfernen eines Interfaces ab
 check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug] gluon issue #680" ; true ; }
 # ath/ksoftirq-malloc-errors (upcoming oom scenario)
 check_disabled ath_malloc || { [ "$ath_malloc" = 1 ] && now_reboot "[ath_malloc] ath0 malloc fail" ; true ; }
@@ -148,7 +148,7 @@ check_disabled ath10k_rxhang || {
 # damit fand dieses grep nichts - am Knoten gemessen null Treffer, das Skript
 # wurde nie aufgerufen. Es zaehlt seine Interfaces jetzt selbst auf.
 check_disabled hostapd_pids || /lib/gluon/neanderfunk-hotfix/check_hostapd.sh
-#check if hostapd-DFS scanning is broken according to sylogs
+# pruefen, ob der DFS-Scan von hostapd laut Syslog kaputt ist
 # -l 200 statt -l 5: der Check laeuft alle 7 Minuten, und in dieser Zeit
 # entstehen auf einem normalen Knoten weit mehr als fuenf Logzeilen (allein
 # node-whisperer schreibt alle 30 Sekunden). Die Meldung haette also in genau
@@ -254,7 +254,7 @@ if ! check_disabled load ; then
   fi
 fi
 
-# respondd or dropbear not running
+# respondd oder dropbear laeuft nicht
 check_disabled respondd || reboot_when_not_running respondd
 check_disabled dropbear || reboot_when_not_running dropbear
 

@@ -155,7 +155,7 @@ list_count() {
 }
 
 
-# 1) running over existing batman-interface, looking for direct neighbors
+# 1) ueber die vorhandenen batman-Interfaces nach direkten Nachbarn suchen
 checkgroup='batadv_neighbours'
 if ! check_disabled "$checkgroup" ; then
 linkname='batadv'
@@ -326,8 +326,8 @@ if ! check_disabled "$checkgroup" ; then
    done
  fi
 
-# 3) check for disappearing batman-interfaces
-  # (a companion list "wirebatlinks" used to sit here, assigned and never read)
+# 3) auf verschwindende batman-Interfaces pruefen
+  # (hier stand frueher eine Begleitliste "wirebatlinks", gesetzt und nie gelesen)
   # Ausnahmeliste, keine Pruefliste: was hier drinsteht, wird vom
   # Originator-Check weiter unten NICHT als Reboot-Bedingung gewertet. Ein
   # fehlender Eintrag heisst also nicht "wird uebersehen", sondern "wird
@@ -353,7 +353,7 @@ if ! check_disabled "$checkgroup" ; then
     *) wifibatlinks='mesh0 mesh1 mesh2 mesh3' ;;
   esac
 
-  # inventory of bat-interfaces, from all possible sources, probably unneccesary
+  # Bestand der batman-Interfaces aus allen moeglichen Quellen, wohl unnoetig
   # aus "batctl if" und den Interfaces mit Nachbarn in "batctl n" (beides
   # oben einmal geholt), ohne sort|uniq
   batinterfaces=' '
@@ -366,11 +366,11 @@ if ! check_disabled "$checkgroup" ; then
   done
 #  echo batinterfaces $batinterfaces
 
-  # create flag files in /tmp
+  # Flag-Dateien in /tmp anlegen
   for batinterface in ${batinterfaces}; do
 : > /tmp/linkcheck.batinterface${ifnameseparator}${batinterface}${ifnameseparator}up
    done
-  # get all previously seen interfaces by flag files
+  # alle frueher gesehenen Interfaces aus den Flag-Dateien holen
   for batupfiles in "/tmp/linkcheck.batinterface${ifnameseparator}*${ifnameseparator}up"; do
     :
    done
@@ -563,7 +563,7 @@ if ! check_disabled "$checkgroup" ; then
   done
 fi
 
-## 6) unicast through each wifi mesh radio
+## 6) Unicast ueber jedes WLAN-Mesh-Radio
 #
 # Belegt am 29.09.2026 am MERCUSYS MR90X (MT7986, Gluon 2023.2): nach einem
 # WLAN-Scan (iw scan lowpri wie iwinfo scan, nur auf einem Radio) kam auf

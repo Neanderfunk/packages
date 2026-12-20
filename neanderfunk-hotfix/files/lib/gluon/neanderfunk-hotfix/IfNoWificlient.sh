@@ -8,7 +8,7 @@
 # Guard, der nichts tut, soll hier nicht stehenbleiben.
 autoupdater_busy && exit 0
 check_disabled no_wifi_clients && exit 0
-# nothing at all within the first hotfix.settings.check_uptime_min minutes
+# gar nichts in den ersten hotfix.settings.check_uptime_min Minuten
 checks_ok || exit 0
 
 cliifs=$(/usr/sbin/brctl show | sed -n -e '/^br-client[[:space:]]/,/^\S/ { /^\(br-client[[:space:]]\|\t\)/s/^.*\t//p }' | grep -v "bat0\|eth\|local-port" | tr '\n' ' ')

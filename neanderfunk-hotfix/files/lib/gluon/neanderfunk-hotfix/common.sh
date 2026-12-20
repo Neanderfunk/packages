@@ -208,10 +208,10 @@ safety_exit() {
 	exit 2
 }
 
-# true while the autoupdater is downloading or writing the flash.
+# wahr, solange der Autoupdater laedt oder den Flash schreibt.
 #
-# The markers come from our own hooks in /usr/lib/autoupdater/*.d - see
-# 20neanderfunk-hotfix there.
+# Die Marker kommen aus unseren eigenen Hooks in /usr/lib/autoupdater/*.d,
+# siehe 20neanderfunk-hotfix dort.
 #
 # Zusaetzlich der Lock und die Prozessnamen, damit der Schutz auch dann traegt,
 # wenn die Hooks einmal nicht greifen: der Autoupdater nimmt

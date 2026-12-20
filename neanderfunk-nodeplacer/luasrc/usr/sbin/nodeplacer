@@ -1,12 +1,12 @@
 #!/usr/bin/lua
 -- SPDX-License-Identifier: BSD-2-Clause
 --
--- nodeplacer: policy side. nodeplacer-fetch (C) downloads the manifest,
--- verifies the signatures and the header and prints the verified body.
--- This program decides whether and how this node has to move.
+-- nodeplacer: die Policy-Seite. nodeplacer-fetch (C) laedt das Manifest,
+-- prueft Signaturen und Header und gibt den geprueften Body aus. Dieses
+-- Programm entscheidet, ob und wie dieser Knoten umziehen muss.
 --
--- Nothing here is written to flash (see docs/DECISIONS.md D-012); the only
--- exception is gluon-switch-domain, which commits by itself.
+-- Hier wird nichts in den Flash geschrieben (siehe docs/DECISIONS.md D-012);
+-- einzige Ausnahme ist gluon-switch-domain, das selbst committet.
 
 -- Sackgasse 2021.1: kein lua-bit32 in OpenWrt 19.07, luabitop hat dieselbe bor()
 local bit = require 'bit'
@@ -21,14 +21,14 @@ local state = require 'nodeplacer.state'
 local FETCH = '/usr/sbin/nodeplacer-fetch'
 local BODY_FILE = '/tmp/nodeplacer.body'
 local LOCKFILE = '/var/lock/nodeplacer.lock'
--- names the autoupdater branch section whose uci delta this run overrides
+-- nennt die Sektion des Autoupdater-Branches, deren uci-Delta dieser Run ueberschreibt
 local OVERRIDE_MARKER = '/tmp/nodeplacer.autoupdater-override'
 
 local MAX_ATTEMPTS = 3
 local ATTEMPT_WINDOW = 7 * 86400 -- seconds, rolling (D-012)
 
--- -n / --no-action: go through everything, but only report what would be
--- done; the autoupdater is called with -n (download, verify, no flash).
+-- -n / --no-action: alles durchgehen, aber nur melden, was getan wuerde; der
+-- Autoupdater wird mit -n aufgerufen (Download, Pruefung, kein Flash).
 local no_action = false
 for _, a in ipairs(arg) do
 	if a == '-n' or a == '--no-action' then
@@ -46,7 +46,7 @@ local function log(msg)
 	util.log('nodeplacer: ' .. msg, true)
 end
 
--- os.execute() returns the raw wait status on Lua 5.1 (exit code << 8)
+-- os.execute() liefert unter Lua 5.1 den rohen Wait-Status (Exit-Code << 8)
 local function exit_status(v)
 	if type(v) ~= 'number' then
 		return 255
@@ -77,7 +77,7 @@ end
 
 -- Preconditions -------------------------------------------------------------
 
--- any spelling OpenWrt accepts for "true"; simple-uci's get_bool knows only "1"
+-- jede Schreibweise von "true", die OpenWrt annimmt; get_bool von simple-uci kennt nur "1"
 local disable = uci:get('nodeplacer', 'settings', 'disable')
 if disable == '1' or disable == 'true' or disable == 'yes' or disable == 'on' or disable == 'enabled' then
 	os.exit(0)
@@ -87,9 +87,9 @@ if unistd.access('/var/gluon/setup-mode') == 0 then
 	os.exit(0)
 end
 
--- Without mirrors in the site configuration the manifest is looked for on
--- the mirrors of the autoupdater branch this node is running (D-042);
--- nodeplacer-fetch does that fallback itself.
+-- Ohne Mirrors in der Site-Konfiguration wird das Manifest auf den Mirrors
+-- des Autoupdater-Branches gesucht, auf dem dieser Knoten laeuft (D-042);
+-- diesen Fallback macht nodeplacer-fetch selbst.
 if not uci:get('nodeplacer', 'settings', 'mirror') then
 	local branch = uci:get('autoupdater', 'settings', 'branch')
 	if not (branch and uci:get('autoupdater', branch, 'mirror')) then
@@ -98,9 +98,9 @@ if not uci:get('nodeplacer', 'settings', 'mirror') then
 	end
 end
 
--- Never interfere with a running update. The autoupdater keeps its flock
--- across the exec of sysupgrade, but luaposix cannot test flock(2) locks,
--- so look for the processes themselves.
+-- Nie in ein laufendes Update eingreifen. Der Autoupdater behaelt seinen
+-- flock ueber das exec von sysupgrade hinweg, aber luaposix kann
+-- flock(2)-Locks nicht pruefen; also nach den Prozessen selbst suchen.
 local function process_running(names)
 	for _, path in ipairs(util.glob('/proc/[0-9]*/comm')) do
 		local f = io.open(path, 'r')
@@ -126,7 +126,7 @@ end
 os.remove(BODY_FILE)
 local rc = exit_status(os.execute(string.format('%s > %s', FETCH, BODY_FILE)))
 if rc == 2 then
-	-- no manifest on any mirror: the normal, quiet case
+	-- auf keinem Mirror ein Manifest: der normale, stille Fall
 	os.remove(BODY_FILE)
 	os.exit(0)
 elseif rc ~= 0 then
@@ -154,12 +154,12 @@ end
 local node_id = util.node_id()
 local entry = m.entries[node_id]
 if not entry then
-	-- A valid manifest, just not about us. Like the fruitless fetch, this is
-	-- a normal outcome and gets exactly one line - no list of who else is in
-	-- it. The line earns its place by separating "nodeplacer ran and this
-	-- manifest does not concern me" from "nodeplacer did not run at all",
-	-- which otherwise look identical in the log.
-	-- m.entries is keyed by node_id, so "#" does not count it.
+	-- Ein gueltiges Manifest, nur nicht ueber uns. Wie der ergebnislose
+	-- Fetch ist das ein normales Ergebnis und bekommt genau eine Zeile, keine
+	-- Liste, wer sonst drinsteht. Die Zeile ist es wert, weil sie "nodeplacer
+	-- lief, und dieses Manifest betrifft mich nicht" von "nodeplacer lief gar
+	-- nicht" unterscheidet; im Log saehe beides sonst gleich aus.
+	-- m.entries ist nach node_id geschluesselt, "#" zaehlt es also nicht.
 	local listed = 0
 	for _ in pairs(m.entries) do listed = listed + 1 end
 	log(string.format('manifest dated %s addresses %d node(s), not this one',
@@ -204,7 +204,7 @@ if entry.method == 'domain' then
 		os.exit(1)
 	end
 	if uci:get('gluon', 'core', 'domain') == entry.target then
-		-- already there; the manifest line is stale
+		-- schon da; die Zeile im Manifest ist veraltet
 		os.exit(0)
 	end
 
@@ -221,19 +221,21 @@ if entry.method == 'domain' then
 	os.exit(1)
 
 elseif entry.method == 'firmware' then
-	-- D-035: without a target site_code we cannot tell "still needs to
-	-- move" from "already moved, the line just wasn't removed yet" - with
-	-- one, this is the exact same short-circuit the 'domain' method has.
+	-- D-035: Ohne site_code des Ziels laesst sich "muss noch umziehen" nicht
+	-- von "ist schon umgezogen, die Zeile wurde nur noch nicht entfernt"
+	-- unterscheiden; mit ihm ist das genau dieselbe Abkuerzung wie bei der
+	-- Methode 'domain'.
 	if entry.target and site.site_code() == entry.target then
 		log('already at the target site (' .. entry.target .. '), nothing to do')
 		os.exit(0)
 	end
 
-	-- D-037: 'firmware' is allowed on multi-domain firmware too, even
-	-- where a plain domain switch (no reboot, no flash) might have been
-	-- possible instead - the operator writing the manifest knows why a
-	-- full firmware move was asked for (e.g. leaving the multi-domain
-	-- image's set of domains behind). Just make that visible in the log.
+	-- D-037: 'firmware' ist auch auf Multi-Domain-Firmware erlaubt, auch wo
+	-- stattdessen ein schlichter Domainwechsel (kein Reboot, kein Flash)
+	-- moeglich gewesen waere: Wer das Manifest schreibt, weiss, warum ein
+	-- vollstaendiger Firmware-Umzug verlangt wurde (etwa, um die Domains des
+	-- Multi-Domain-Images hinter sich zu lassen). Das wird nur im Log
+	-- sichtbar gemacht.
 	if unistd.access('/lib/gluon/domains/') == 0 then
 		log('this is multi-domain firmware; installing another image via "firmware" '
 			.. 'instead of switching domains locally')
@@ -252,15 +254,16 @@ elseif entry.method == 'firmware' then
 		os.exit(1)
 	end
 
-	-- The signature threshold is a trust decision, not a property of the
-	-- branch name: by default it is this node's own current operational
-	-- trust level, i.e. exactly what was required to accept the control
-	-- file itself (site.conf override, else the ACTIVE autoupdater
-	-- branch's good_signatures) - not whatever autoupdater.<branch>
-	-- .good_signatures already happens to hold, which may belong to a
-	-- branch this node is not currently running and so may be stale or
-	-- unrelated to the present move. The manifest entry may still
-	-- override it explicitly (D-030/D-031).
+	-- Der Signatur-Threshold ist eine Vertrauensentscheidung, keine
+	-- Eigenschaft des Branch-Namens: Von Haus aus ist er die aktuelle
+	-- Vertrauensstufe dieses Knotens im Betrieb, also genau das, was
+	-- verlangt war, um die Steuerdatei selbst anzunehmen (Override aus der
+	-- site.conf, sonst good_signatures des AKTIVEN Autoupdater-Branches).
+	-- Nicht das, was autoupdater.<branch>.good_signatures zufaellig schon
+	-- enthaelt; das kann zu einem Branch gehoeren, auf dem der Knoten gerade
+	-- nicht laeuft, und damit veraltet sein oder nichts mit diesem Umzug zu
+	-- tun haben. Der Manifest-Eintrag kann ihn trotzdem ausdruecklich
+	-- ueberschreiben (D-030/D-031).
 	local own_threshold = tonumber(uci:get('nodeplacer', 'settings', 'good_signatures'))
 		or tonumber(uci:get('autoupdater', uci:get('autoupdater', 'settings', 'branch'), 'good_signatures'))
 
@@ -273,18 +276,19 @@ elseif entry.method == 'firmware' then
 		os.exit(1)
 	end
 
-	-- Anything written here goes to the UCI delta only (/tmp/.uci); it is
-	-- meant to apply to this single autoupdater run. uci:revert() discards
-	-- just this section's pending delta afterwards, restoring exactly what
-	-- was on flash (nothing, or the node's own values) - so a failed
-	-- attempt, or a -n run, which must never leave a trace, cannot affect
-	-- the node's regular, cron-triggered autoupdater before the next
-	-- reboot (D-012).
-	-- Until then the override lives in the delta only. Anyone committing
-	-- in the meantime - a bare "uci commit", "uci commit autoupdater", or a
-	-- gluon-reconfigure, whose 001-reset-uci commits everything first -
-	-- would store it on flash (D-041). The marker tells 000-nodeplacer
-	-- which section to drop before that happens.
+	-- Alles, was hier geschrieben wird, geht nur ins uci-Delta (/tmp/.uci);
+	-- es soll fuer genau diesen einen Autoupdater-Run gelten. uci:revert()
+	-- verwirft danach nur das offene Delta dieser Sektion und stellt genau
+	-- das wieder her, was im Flash stand (nichts oder die eigenen Werte des
+	-- Knotens). Ein gescheiterter Versuch oder ein Run mit -n, die nie eine
+	-- Spur hinterlassen duerfen, koennen also den regulaeren, per Cron
+	-- ausgeloesten Autoupdater des Knotens vor dem naechsten Reboot nicht
+	-- beeinflussen (D-012).
+	-- Bis dahin lebt der Override nur im Delta. Wer zwischendurch committet
+	-- (ein nacktes "uci commit", "uci commit autoupdater" oder ein
+	-- gluon-reconfigure, dessen 001-reset-uci zuerst alles committet),
+	-- wuerde ihn im Flash speichern (D-041). Der Marker sagt 000-nodeplacer,
+	-- welche Sektion es vorher verwerfen soll.
 	local function restore()
 		uci:revert('autoupdater', branch)
 		os.remove(OVERRIDE_MARKER)
@@ -322,16 +326,18 @@ elseif entry.method == 'firmware' then
 	log(string.format('installing firmware from %s (branch %s)%s', entry.mirrors[1], branch,
 		no_action and ' (no-action: download only)' or ''))
 
-	-- -f: ignore 'enabled' and the update probability
-	-- --force-version: the target usually has the same version number
-	-- mirrors on the command line replace the configured ones, in order
+	-- -f: 'enabled' und die Update-Wahrscheinlichkeit ignorieren
+	-- --force-version: das Ziel hat meist dieselbe Versionsnummer
+	-- Mirrors auf der Kommandozeile ersetzen die konfigurierten, in dieser
+	-- Reihenfolge
 	--
-	-- Run as a child (fork+wait via os.execute), not exec(): on a real
-	-- success sysupgrade reboots the whole machine and control never
-	-- returns here, so restoring the branch section above is moot - the
-	-- next boot reads it fresh from flash anyway. On any other outcome -
-	-- a failed attempt, or -n, which never flashes - control does return,
-	-- and the override must be undone (D-012).
+	-- Als Kindprozess (fork+wait ueber os.execute), nicht per exec(): Bei
+	-- echtem Erfolg rebootet sysupgrade die ganze Maschine, und die
+	-- Kontrolle kehrt nie hierher zurueck; die Branch-Sektion oben
+	-- wiederherzustellen, ist dann hinfaellig, der naechste Boot liest sie
+	-- ohnehin frisch aus dem Flash. Bei jedem anderen Ausgang (ein
+	-- gescheiterter Versuch oder -n, das nie flasht) kehrt die Kontrolle
+	-- zurueck, und der Override muss rueckgaengig gemacht werden (D-012).
 	local function shquote(v)
 		return "'" .. v:gsub("'", '') .. "'"
 	end

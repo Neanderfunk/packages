@@ -14,9 +14,9 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   TITLE:=Funktion für die WLAN-Taste
   DEPENDS:=+gluon-web-admin
-  # Ported from ffffm-button-bind (Freifunk Frankfurt am Main, MIT, see
-  # LICENSE and README.md). Installs the same paths and takes over the same
-  # rfkill handler, so the two must never end up in one image.
+  # Portiert aus ffffm-button-bind (Freifunk Frankfurt am Main, MIT, siehe
+  # LICENSE und README.md). Installiert dieselben Pfade und uebernimmt denselben
+  # rfkill-Handler, die beiden duerfen also nie in einem Image landen.
   CONFLICTS:=ffffm-button-bind
   MAINTAINER:=Freifunk im Neanderland <projekt@neanderfunk.de>
 endef

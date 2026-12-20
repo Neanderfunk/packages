@@ -54,7 +54,7 @@ SETTINGS_SUFFIX="$(uci -q get ssid-changer.settings.suffix)"
 
 if [ $SETTINGS_SUFFIX = 'nodename' ]; then
 	SUFFIX="$(uname -n)"
-	# 32 would be possible as well
+	# 32 ginge auch
 	if [ ${#SUFFIX} -gt $((30 - ${#PREFIX})) ]; then
 		# Laenge des ersten Teils der Knotenkennung in der Offline-SSID
 		HALF=$(( (28 - ${#PREFIX} ) / 2 ))
@@ -99,7 +99,7 @@ count_event() {
 TMP=/tmp/ssid-changer-count
 [ -f $TMP ] || echo 0 > $TMP
 OFF_COUNT=$(cat $TMP)
-# an empty or broken counter file (killed while writing) counts as 0
+# eine leere oder kaputte Zaehlerdatei (beim Schreiben beendet) zaehlt als 0
 case "$OFF_COUNT" in ''|*[!0-9]*) OFF_COUNT=0 ;; esac
 
 # jede Schreibweise von true in OpenWrt (Backport aus v2025.1.x 45f6829)

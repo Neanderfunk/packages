@@ -37,8 +37,8 @@ local site = require 'gluon.site'
 local util = require 'gluon.util'
 local uci = require('simple-uci').cursor()
 
--- uci booleans like OpenWrt's shell get_bool / netifd: 1/true/yes/on/enabled.
--- simple-uci's get_bool knows only "1".
+-- uci-Booleans wie get_bool der Shell von OpenWrt / netifd: 1/true/yes/on/enabled.
+-- get_bool von simple-uci kennt nur "1".
 local function uci_true(...)
 	local v = uci:get(...)
 	return v == '1' or v == 'true' or v == 'yes' or v == 'on' or v == 'enabled'

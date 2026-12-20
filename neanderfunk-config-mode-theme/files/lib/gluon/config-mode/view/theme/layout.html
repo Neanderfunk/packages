@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
 SPDX-License-Identifier: BSD-3-Clause
 
-Replaces Gluon's theme/layout. Same inputs (content, scope, pkg, hidenav)
-and the same menu logic: top level = the visible categories of the
-dispatcher tree, below that the pages of the current category as tabs.
+Ersetzt theme/layout von Gluon. Dieselben Eingaben (content, scope, pkg,
+hidenav) und dieselbe Menue-Logik: oberste Ebene = die sichtbaren Kategorien
+des Dispatcher-Baums, darunter die Seiten der aktuellen Kategorie als Tabs.
 -%>
 <%
 	local pretty_hostname = require 'pretty_hostname'
@@ -44,35 +44,37 @@ dispatcher tree, below that the pages of the current category as tabs.
 	local categories = children(root)
 	local tabs = category and children(root.nodes[category]) or {}
 
-	-- /static/ comes without Cache-Control and with a fixed Last-Modified;
-	-- the release in the URL makes browsers fetch the new stylesheet after
-	-- an update instead of keeping last month's.
+	-- /static/ kommt ohne Cache-Control und mit festem Last-Modified; das
+	-- Release in der URL laesst Browser nach einem Update das neue Stylesheet
+	-- holen, statt das vom letzten Monat zu behalten.
 	local v = '?v=' .. urlencode(release)
 
 	http:prepare_content('text/html')
 -%>
 <!DOCTYPE html>
-<%# The language of the page: our catalog translates "en" to its own code. %>
+<%# Die Sprache der Seite: unser Katalog uebersetzt "en" in seinen eigenen Code. %>
 <html lang="<%|t.translate('en')%>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <%#
-	Referrer only to the node itself: the map tile proxy (tiles.ffdus.de)
-	answers 403 to any referrer outside its map domains, and the config
-	mode's own (http://192.168.1.1/, http://198.51.100.1/) is one, so the map
-	stayed empty. Cross-origin requests now go without a referrer and get
-	their tiles. NOT "no-referrer": with it browsers send "Origin: null" on
-	the form POST, and gluon-web rejects every save with "POST request with
-	invalid Origin header". (30.09.2026)
+	Referrer nur an den Knoten selbst: Der Tile-Proxy der Karte
+	(tiles.ffdus.de) antwortet auf jeden Referrer ausserhalb seiner
+	Karten-Domains mit 403, und der des Config-Mode (http://192.168.1.1/,
+	http://198.51.100.1/) ist so einer; die Karte blieb also leer.
+	Cross-Origin-Requests gehen jetzt ohne Referrer und bekommen ihre Kacheln.
+	NICHT "no-referrer": Damit schicken Browser beim POST des Formulars
+	"Origin: null", und gluon-web weist jedes Speichern mit "POST request with
+	invalid Origin header" ab. (30.09.2026)
 %>
 <meta name="referrer" content="same-origin">
 <link rel="stylesheet" href="/static/neanderfunk.css<%=v%>">
 <%#
-	Without an icon link browsers ask for /favicon.ico, which Gluon answers
-	with a redirect to the config mode, so every page view rendered the whole
-	page a second time on the node (Firefox profile, 30.09.2026).
+	Ohne Icon-Link fragen Browser nach /favicon.ico, das Gluon mit einer
+	Weiterleitung in den Config-Mode beantwortet; jeder Seitenaufruf
+	renderte die ganze Seite also ein zweites Mal auf dem Knoten
+	(Firefox-Profil, 30.09.2026).
 %>
 <link rel="icon" type="image/svg+xml" href="/static/neanderfunk-logo.svg<%=v%>">
 <title><%| hostname .. ((rnode and rnode.title) and ' - ' .. title(rnode) or '') %></title>
@@ -113,11 +115,11 @@ dispatcher tree, below that the pages of the current category as tabs.
 		</div>
 	</noscript>
 	<%
-		-- The browser a phone or laptop opens for a captive portal (the
-		-- "sign in to network" notice, e.g. over neanderfunk-setup-wifi)
-		-- cannot upload files: the button is inert, without an error.
-		-- Detecting that browser is unreliable, so the upgrade page always
-		-- says it, with the address this page came in on.
+		-- Der Browser, den ein Handy oder Laptop fuer ein Captive Portal oeffnet
+		-- (der Hinweis "im Netzwerk anmelden", etwa ueber neanderfunk-setup-wifi),
+		-- kann keine Dateien hochladen: Der Button tut nichts, ohne Fehlermeldung.
+		-- Diesen Browser zu erkennen, ist unzuverlaessig, also sagt die
+		-- Upgrade-Seite es immer, mit der Adresse, ueber die diese Seite kam.
 		if content == 'admin/upgrade' then
 			local addr = http:getenv('SERVER_ADDR') or ''
 			if addr == '' then addr = '192.168.1.1' end
@@ -137,15 +139,16 @@ dispatcher tree, below that the pages of the current category as tabs.
 </div>
 </div>
 <script>
-	// Location picker (gluon-config-mode-geo-location): once coordinates are
-	// entered - typed, or by a click into the map, which sets the fields and
-	// fires "gluon-revalidate" - tick "Advertise node position" as well
-	// (adorfer, 30.09.2026). Only on a change, never on load, so a node that
-	// keeps its position private stays so, and unticking afterwards sticks.
-	// gluon-web takes fields whose dependency is unmet out of the document,
-	// so nothing is looked up in advance: one capturing listener on the
-	// document (capture also sees the non-bubbling "gluon-revalidate") and
-	// the checkbox is searched at the moment of the change.
+	// Standortwahl (gluon-config-mode-geo-location): Sobald Koordinaten
+	// eingetragen sind (getippt oder per Klick in die Karte, der die Felder
+	// setzt und "gluon-revalidate" feuert), auch "Knotenposition
+	// veröffentlichen" ankreuzen (30.09.2026). Nur bei einer Aenderung, nie
+	// beim Laden: Ein Knoten, der seine Position privat haelt, bleibt dabei, und
+	// ein spaeteres Abwaehlen bleibt bestehen. gluon-web nimmt Felder, deren
+	// Dependency nicht erfuellt ist, aus dem Dokument, also wird nichts vorab
+	// gesucht: ein Capturing-Listener am Dokument (Capture sieht auch das
+	// nicht bubbelnde "gluon-revalidate"), und die Checkbox wird im Moment der
+	// Aenderung gesucht.
 	(function() {
 		function handler(e) {
 			var el = e.target;
@@ -164,9 +167,9 @@ dispatcher tree, below that the pages of the current category as tabs.
 		});
 	})();
 
-	// Invalid fields turn red only after they were left or changed, or once a
-	// save was tried (CSS: .nf-touched / .nf-tried). Capturing on the
-	// document, because gluon-web adds and removes fields.
+	// Ungueltige Felder werden erst rot, nachdem sie verlassen oder geaendert
+	// wurden oder ein Speichern versucht wurde (CSS: .nf-touched / .nf-tried).
+	// Capturing am Dokument, weil gluon-web Felder hinzufuegt und entfernt.
 	(function() {
 		function touch(e) {
 			var el = e.target;
@@ -177,10 +180,11 @@ dispatcher tree, below that the pages of the current category as tabs.
 		document.addEventListener('submit', function(e) { e.target.classList.add('nf-tried'); }, true);
 	})();
 
-	// Band headings: Gluon's German "2,4GHz-WLAN" becomes "2.4GHz-WLAN" (dot,
-	// as everywhere in Neanderfunk texts), the unit stays "GHz" in the
-	// uppercase headings, and where the heading would wrap, the unit goes:
-	// "2.4-WLAN". Display only, Gluon's catalog stays as it is.
+	// Band-Ueberschriften: Gluons deutsches "2,4GHz-WLAN" wird zu "2.4GHz-WLAN"
+	// (Punkt, wie ueberall in Neanderfunk-Texten), die Einheit bleibt in den
+	// Ueberschriften in Grossbuchstaben "GHz", und wo die Ueberschrift
+	// umbraechen wuerde, faellt die Einheit weg: "2.4-WLAN". Nur Anzeige,
+	// Gluons Katalog bleibt, wie er ist.
 	(function() {
 		var rx = /(\d)(?:[,.](\d))?\s?GHz/;
 		function fix(el) {
@@ -223,8 +227,8 @@ dispatcher tree, below that the pages of the current category as tabs.
 		window.addEventListener('gluon-update', fit);
 	})();
 
-	// Swipeable tab row on phones (CSS): bring the current tab into view and
-	// fade only the side where more tabs are.
+	// Wischbare Tab-Zeile auf Handys (CSS): den aktuellen Tab ins Bild holen
+	// und nur die Seite ausblenden, auf der weitere Tabs liegen.
 	(function() {
 		var tabs = document.querySelector('.tabs');
 		if (!tabs) return;

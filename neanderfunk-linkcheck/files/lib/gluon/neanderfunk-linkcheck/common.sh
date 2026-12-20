@@ -120,7 +120,7 @@ checks_ok() {
 	[ "$NF_UP" -gt "$((NF_VAL * 60))" ]
 }
 
-# reboot_uptime_limit in minutes, for log messages
+# reboot_uptime_limit in Minuten, fuer Logmeldungen
 reboot_uptime_min() {
 	nf_minutes reboot_uptime_min 60
 	echo "$NF_VAL"
@@ -153,7 +153,7 @@ unstrike() {
 	rm -f "$@" 2>/dev/null
 }
 
-# true while the autoupdater is downloading or flashing.
+# wahr, solange der Autoupdater laedt oder flasht.
 #
 # Beide Skripte dieses Pakets haben sich bisher allein mit /tmp/autoupdate.lock
 # geschuetzt - der Datei, die niemand anlegt (kein Gluon-Paket, kein Patch

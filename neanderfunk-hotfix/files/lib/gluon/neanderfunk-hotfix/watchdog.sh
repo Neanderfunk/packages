@@ -83,7 +83,7 @@ stale_s=$((stale * 60))
 # laeuft, wenn diese startet.
 echo $$ > "$PIDFILE"
 
-# fork-free from here on
+# ab hier ohne Fork
 reboot_now() {
 	# Niemals in einen laufenden Flash-Vorgang hinein rebooten - unabhaengig
 	# davon, aus welchem Zweig der Aufruf kommt. Der Test steht hier und nicht
@@ -92,7 +92,7 @@ reboot_now() {
 	# Schleife vorbei und rebootete hart mitten im sysupgrade.
 	[ -f "$FLASHMARK" ] && return 1
 
-	# best effort, still fork-free: /dev/kmsg shows up in logread
+	# so gut es geht, weiter ohne Fork: /dev/kmsg erscheint in logread
 	echo "neanderfunk-hotfix: [watchdog] $1, rebooting via sysrq" > /dev/kmsg 2>/dev/null
 
 	# Und in das Log, das den Neustart ueberlebt. Der Ringpuffer tut es nicht,
@@ -178,7 +178,7 @@ while : ; do
 
 	# noch da: niemand hat uns abgeloest, also startet micrond keine Jobs mehr
 
-	# never interrupt a flash write
+	# nie einen Flash-Schreibvorgang unterbrechen
 	[ -f "$FLASHMARK" ] && continue
 
 	if [ -f "$RUNMARK" ] ; then
@@ -187,7 +187,7 @@ while : ; do
 		now=${now%.*}
 		case "$started" in ''|*[!0-9]*) started=$now ;; esac
 		case "$now" in ''|*[!0-9]*) now=$started ;; esac
-		# updater still within its allowance: keep watching, do not reboot
+		# Updater noch in seinem Rahmen: weiter wachen, nicht rebooten
 		[ $((now - started)) -lt "$stale_s" ] && continue
 		reboot_now "autoupdater stuck for more than ${stale} min"
 		# reboot_now kehrt nur zurueck, wenn weder sysrq noch /sbin/reboot

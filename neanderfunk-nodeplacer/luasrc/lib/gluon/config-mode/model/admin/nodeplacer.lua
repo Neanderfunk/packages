@@ -1,18 +1,18 @@
 -- SPDX-License-Identifier: BSD-2-Clause
 -- SPDX-FileCopyrightText: 2026 Neanderfunk / Eulenfunk
 --
--- One flag: nodeplacer.settings.disable. The UCI option is a negative
--- switch (D-009, matching other packages' *-disable options), but a
--- checkbox reading "Disable" would be the odd one out on this page next
--- to "Automatic updates" and "Remote access" - like every other tab here
--- it shows a positive "Enabled" flag and inverts it on write.
+-- Ein Flag: nodeplacer.settings.disable. Die uci-Option ist ein negativer
+-- Schalter (D-009, passend zu den *-disable-Optionen anderer Pakete), aber
+-- eine Checkbox "Deaktivieren" fiele auf dieser Seite neben "Automatische
+-- Updates" und "Remotezugriff" aus der Reihe. Wie jeder andere Tab hier zeigt
+-- sie ein positives Flag "Aktiviert" und dreht es beim Schreiben um.
 
 local uci = require('simple-uci').cursor()
 
 local pkg_i18n = i18n 'neanderfunk-nodeplacer'
 
--- 510-nodeplacer always creates this section, but do not assume nodeplacer
--- itself has already run (e.g. right after an opkg install).
+-- 510-nodeplacer legt diese Sektion immer an, aber nicht davon ausgehen,
+-- dass nodeplacer selbst schon gelaufen ist (etwa direkt nach opkg install).
 if not uci:get('nodeplacer', 'settings') then
 	uci:section('nodeplacer', 'nodeplacer', 'settings')
 	uci:save('nodeplacer')
