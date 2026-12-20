@@ -1,16 +1,17 @@
 # Feldgeräte: DSA oder swconfig
 
-Flash und RAM derselben Flotte: [feldgeraete-flash-ram.md](feldgeraete-flash-ram.md).
-Was das zur Laufzeit für Shell-Pakete heißt (Port eines Nachbarn, batman je
-Port trennen, `arl_table`): [gluon-laufzeit-fallen.md](gluon-laufzeit-fallen.md).
-
 Stand 2026-09-10. Welche Geräte im Feld ihre LAN-Ports über **DSA** führen,
 welche hinter **swconfig**, und ob sich daran mit Gluon 2025.1 etwas ändert.
+
+Siehe auch: Flash und RAM derselben Flotte in
+[feldgeraete-flash-ram.md](feldgeraete-flash-ram.md); was das zur Laufzeit für
+Shell-Pakete heißt (Port eines Nachbarn, batman je Port trennen, `arl_table`),
+in [gluon-laufzeit-fallen.md](gluon-laufzeit-fallen.md).
 
 ## Kurzfassung
 
 * Rund **die Hälfte der Knoten auf 2023.2 (263 von 531)** hängt hinter
-  swconfig: ath79 (TP-Link, Ubiquiti UniFi AC Pro/Mesh Pro) und ramips
+  swconfig: ath79 (vor allem TP-Link, dazu Ubiquiti, Netgear, Joy-IT) und ramips
   mt76x8/mt7620.
 * **Keines dieser Modelle wechselt mit Gluon 2025.1 (OpenWrt 24.10) auf DSA.**
   Alle haben im 24.10-Baum weiterhin `ucidef_add_switch`.
@@ -37,7 +38,7 @@ Die Namensheuristik allein führt in die Irre: der EdgeRouter X nennt seine
 DSA-Ports `eth0`–`eth4`, unter 24.10 per `openwrt,netdev-name`; der
 IPQ4019-Switch hat seine Labels in der Kernel-dtsi, nicht im OpenWrt-Baum.
 
-## swconfig — 263 Knoten
+## swconfig: 263 Knoten
 
 In 23.05 und 24.10 gleich.
 
@@ -72,7 +73,7 @@ Der **Archer C25 v1** ist in Gluon als `broken` markiert, in 2023.2 wie in
 (QCA9887). Unser Build setzt `BROKEN=1` (`build.conf`), das Image entsteht
 also in beiden Versionen.
 
-## DSA — 138 Knoten
+## DSA: 138 Knoten
 
 In 23.05 und 24.10 gleich.
 
@@ -87,7 +88,7 @@ In 23.05 und 24.10 gleich.
 Der **ZyXEL NWA55AXE** ist in Gluon als `broken` markiert, in 2023.2 wie in
 2025.1: „Missing LED / Reset button". Auch er wird wegen `BROKEN=1` gebaut.
 
-## Ohne Switch — 130 Knoten
+## Ohne Switch: 130 Knoten
 
 | Art | Modelle (Knoten) |
 | --- | --- |
@@ -103,13 +104,12 @@ Das Paket gibt es nur für Gluon 2025.1 (Branch `v2025.1.x`).
 | --- | --- | --- | --- |
 | DSA | ja | ja | `isolate` in Hardware bei mt7530/mt7531 und qca8k (mt7621, filogic, ipq40xx), sonst `auto` → `separate` (etwa lantiq `gswip`) |
 | eigene Karten | ja | ja | `isolate` wirkt immer (Software-Bridge) |
-| swconfig | nein, eine Rolle für alle LAN-Ports wie bei Gluon | nein | ohne Wirkung zwischen den LAN-Ports: der Switch bridged sie in Hardware in VLAN 1, der Kernel sieht nur `eth0.1` |
+| swconfig | nein, eine Rolle für alle LAN-Ports wie bei Gluon | nein | ohne Wirkung zwischen den LAN-Ports: der Switch verbindet sie in Hardware in VLAN 1, der Kernel sieht nur `eth0.1` |
 
 Auf swconfig-Geräten leistet das Paket also nichts über Gluons eigene Seite
-„Netzwerk" hinaus; die Seite „Ports" sagt das dort ausdrücklich.
+„Netzwerk“ hinaus; die Seite „Ports" sagt das dort ausdrücklich.
 
-**Denkbar, nicht gebaut** (Vorüberlegung 2026-09-10, zurückgestellt bis 2023.2
-fertig ist): Rollen je Port auch hinter swconfig, indem jeder LAN-Port ein
+**Denkbar, nicht gebaut** (Vorüberlegung 2026-09-10, zurückgestellt): Rollen je Port auch hinter swconfig, indem jeder LAN-Port ein
 eigenes, ungetaggtes Switch-VLAN bekommt (`eth0.1`, `eth0.N` …).
 
 *Wozu:* Hinter swconfig flutet der Switch des Uplink-Routers VLAN 1 in Hardware.

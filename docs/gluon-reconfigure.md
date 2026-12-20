@@ -6,7 +6,7 @@ ist, steht ausdrücklich dabei.
 
 Anlass: Die offizielle Doku beschreibt `gluon-reconfigure` nur knapp. Beim
 Bauen von `neanderfunk-txpowerfix` und `neanderfunk-preserve-wifichannel` haben
-wir uns an mehreren Stellen auf Annahmen gestützt, die nicht stimmten — etwa,
+wir uns an mehreren Stellen auf Annahmen gestützt, die nicht stimmten, etwa
 dass im Setup-Mode keine Upgrade-Skripte laufen. Das hier ist das, was im Code
 steht.
 
@@ -36,7 +36,7 @@ done
 | --- | --- | --- |
 | `/etc/uci-defaults/zzz-gluon-upgrade` | erster Boot nach Flash oder sysupgrade | läuft über `S10boot`, mit `sleep 3` davor (Gluon #2779). **Auch im Setup-Mode:** `gluon-setup-mode` verlinkt `S10boot` und `S10gluon-core-reconfigure` per Makefile (`init_links`) in sein rc.d, in der Dateiliste des Pakets tauchen die Links nicht auf. Der erste Lauf einer Neuinstallation findet also beim Erstboot statt, **vor** dem Config-Mode-Wizard. |
 | `/etc/init.d/gluon-core-reconfigure` (S10) | Boot, wenn `gluon.core.reconfigure=1` | gesetzt von `gluon-switch-domain`; gelöscht von `998-commit` |
-| Config-Mode-Wizard (`wizard.lua`) | „Speichern & Neustarten" | läuft im CGI-Prozess von uhttpd, siehe [Zeitlimit](#zeitlimit-im-config-mode) |
+| Config-Mode-Wizard (`wizard.lua`) | „Speichern & Neustarten" | läuft im CGI-Prozess von uhttpd, siehe [Zeitlimit](#zeitlimit-im-setup-mode) |
 | `gluon-switch-domain <domain>` | Domainwechsel, z. B. durch den nodeplacer | im Setup-Mode direkt `gluon-reconfigure`; sonst `reconfigure=1` und Reboot, mit `--no-reboot` stattdessen `gluon-reload` (stoppt Netz und Dienste, ruft über `reload.d/710-gluon-core-reconfigure-start` den Reconfigure auf, startet wieder). Der nodeplacer nimmt den Weg über den Reboot. |
 | Erweiterte Einstellungen | Speichern | **nur 2025.1**: `wifi-config` (seit Upstream `e742f024`) und `privatewifi` rufen `gluon-reconfigure`. In 2023.2 ruft `wifi-config` nur `/lib/gluon/upgrade/200-wireless` auf; die übrigen Skripte laufen dann nicht. |
 | von Hand | per SSH | siehe [Per SSH](#per-ssh) |
@@ -58,7 +58,7 @@ Laufreihenfolge. Unsere Skripte stehen mit dabei.
 | `215-neanderfunk-txpower-fix` | unser | Country, htmode; einmalig festgeschriebene txpower entfernen |
 | `225-neanderfunk-preserve-wifichannel` | unser | Aufhebung zurücknehmen, Vormerkung einlösen, Stand merken |
 | `300-setup-mode` | gluon-setup-mode | bei `setup_mode.skip` → `configured=1`. **Läuft nach allen 2xx-Skripten**; wer vorher wissen will, ob ein Wizard kommt, liest `site.setup_mode.skip` selbst. |
-| `320-gluon-client-bridge-wireless` | gluon-client-bridge | legt `client_radioN`/`owe_radioN` an — wer die aufzählen will, muss danach laufen |
+| `320-gluon-client-bridge-wireless` | gluon-client-bridge | legt `client_radioN`/`owe_radioN` an. Wer die aufzählen will, muss danach laufen |
 | `490` … `910` | unser | übrige Neanderfunk-Pakete |
 | `997-migrate-preserved` | gluon-core | holt **benannte** Sektionen mit `gluon_preserve='1'` aus `*_gluon-old` zurück (`system`, `network`; 2025.1 auch `wireless`), ohne vorhandene zu überschreiben |
 | `998-commit` | gluon-core | `gluon.core.reconfigure` löschen, **`uci commit` für alles**, `*_gluon-old` löschen |
@@ -95,7 +95,7 @@ die erst ein späteres Skript setzt (`300-setup-mode`), sind noch nicht da.
 
 **Nur Config erzeugen, nichts betreiben.** Kein `wifi reconf`, kein
 Dienst-Neustart, keine Messung am laufenden Radio. Übernommen wird die Config
-ohnehin erst beim nächsten Start: im Config-Mode folgt der Reboot direkt, und
+ohnehin erst beim nächsten Start: im Setup-Mode folgt der Reboot direkt, und
 beim ersten Boot nach einem sysupgrade laufen die Radios noch gar nicht. Gluons
 eigene Upgrade-Skripte rufen nirgends `/sbin/wifi` auf.
 
@@ -103,14 +103,14 @@ eigene Upgrade-Skripte rufen nirgends `/sbin/wifi` auf.
 `logread | grep <paketname>` nichts mehr (so geschehen mit
 `neanderfunk-preserve-wifichannel`).
 
-## Zeitlimit im Config-Mode
+## Zeitlimit im Setup-Mode
 
 „Speichern & Neustarten" im Wizard ruft `gluon-reconfigure` innerhalb des
 CGI-Prozesses von uhttpd auf; erst danach forkt `wizard.lua` den Reboot. Der
 Setup-Mode-uhttpd läuft ohne `-t`, also mit `script_timeout` 60 s. Der Timer
 wird beim Start des CGI **einmal** gesetzt und nie verlängert, auch nicht durch
-Ausgabe. Nach 60 s wird der CGI mit SIGKILL beendet: der Browser zeigt „Bad
-Gateway — The process did not produce any response", der Reboot findet nie
+Ausgabe. Nach 60 s wird der CGI mit SIGKILL beendet: der Browser zeigt
+„Bad Gateway“ („The process did not produce any response“), der Reboot findet nie
 statt, und der verwaiste `gluon-reconfigure` läuft im Hintergrund zu Ende.
 
 Am 2026-09-10 auf einem Xiaomi 4A Gigabit genau so nachgestellt: die damalige
@@ -134,12 +134,13 @@ langsamsten Geräten.
 ## Per SSH
 
 Nach Änderungen an der Konfiguration braucht es `gluon-reconfigure` und einen
-Reboot — ohne übernimmt Gluon die meisten Änderungen nicht. Weil dabei das Netz
+Reboot. Ohne übernimmt Gluon die meisten Änderungen nicht. Weil dabei das Netz
 neu aufgesetzt wird, **fliegt man vermutlich aus der SSH-Sitzung**. Dann den
 Lauf von der Sitzung lösen, sonst stirbt er womöglich mit ihr.
 
 Auf 2023.2-Images gibt es weder `nohup` noch `setsid`, wohl aber
-`start-stop-daemon` (2025.1 hat zusätzlich `setsid`):
+`start-stop-daemon` (2025.1 hat zusätzlich `setsid`, aber auch kein `nohup`;
+geprüft am 26122000bro):
 
 ```sh
 start-stop-daemon -S -b -m -p /tmp/gluon-reconfigure.pid -x /bin/sh -- \
@@ -166,7 +167,7 @@ uci add_list gluon.iface_lan.role=mesh
 `uci set gluon.iface_lan.role=mesh` erzeugt dagegen eine Option. Gluons
 Upgrade-Skripte `021`, `110` und `210` brechen daran ab („pairs: table
 expected, got string“), das Netz ist danach ohne WAN, Client-Bridge und
-Kabel-Mesh (beobachtet am 06.10.2026 am TL-WR1043N/ND v2).
+Kabel-Mesh (beobachtet am 06.10.2026 am TL-WR1043ND v2).
 
 ## Testen, ohne den Flash anzufassen
 
@@ -197,7 +198,7 @@ Eine Neuinstallation lässt sich so simulieren, indem `mem` ohne `gluon_version`
 startet und der Rückfall auf `real` für diesen Schlüssel unterbleibt.
 
 Vorsicht bei Skripten, die mehr tun als Config zu schreiben. Ein älteres
-`neanderfunk-txpowerfix` auf dem Knoten löst `wifi reconf` aus — nie das
+`neanderfunk-txpowerfix` auf dem Knoten löst `wifi reconf` aus. Deshalb nie das
 installierte laufen lassen, nur die neue Fassung aus dem Repo.
 
 ## Quellen im Gluon-Baum

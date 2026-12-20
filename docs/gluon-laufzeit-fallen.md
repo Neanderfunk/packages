@@ -1,10 +1,11 @@
 Gluon zur Laufzeit: Fallen für Shell-Pakete
 ==========================================
 
-Beobachtet auf Knoten mit Gluon 2025.1 (OpenWrt 24.10), beim Bau von
-neanderfunk-domainhelper 0.11 am 22.11.2026. Geprüft auf einem M60
-(mediatek, DSA), einem NWA50AX Pro (ein LAN-Port) und einem TL-WR1043ND v2
-(ath79, swconfig, Switch AR8327).
+Fallen, auf die wir beim Schreiben von Shell- und Lua-Paketen für Gluon 2025.1
+(OpenWrt 24.10) gestoßen sind. Begonnen beim Build von neanderfunk-domainhelper
+0.11 am 22.11.2026, geprüft auf einem M60 (mediatek, DSA), einem NWA50AX Pro
+(ein LAN-Port) und einem TL-WR1043ND v2 (ath79, swconfig, Switch AR8327).
+Spätere Abschnitte nennen ihr eigenes Gerät und Datum.
 
 Werkzeuge, die im Image fehlen
 ------------------------------
@@ -34,7 +35,8 @@ Hex-Umrechnung in der Shell: `$((0x$b ^ 2))`, `printf '%x'`.
 busybox `sort`
 --------------
 
-busybox `sort` kennt nur `-n -r -u -s -z`. Alles andere wird **ohne
+busybox `sort` kennt in unseren Images (ohne `FEATURE_SORT_BIG`) nur
+`-n -r -u -s -z`. Alles andere wird **ohne
 Fehlermeldung ignoriert**:
 
 - `-t` und `-k`: Die Ausgabe ist nicht nach dem gewünschten Feld sortiert.
@@ -123,8 +125,8 @@ Keine Zahlen wie `0.1` in `luasrc/`
 -----------------------------------
 
 Gluon kürzt Lua unter `luasrc/` beim Bau mit luasrcdiet 1.0.0. Das macht aus
-`0.1` die Kurzform `.1` und lext die eigene Ausgabe danach zur Kontrolle
-neu. Das Host-Lua von OpenWrt hat den LNUM-Patch, und dort ist
+`0.1` die Kurzform `.1` und liest die eigene Ausgabe danach zur Kontrolle
+noch einmal mit dem Lexer ein. Das Host-Lua von OpenWrt hat den LNUM-Patch, und dort ist
 `tonumber(".1")` **nil**. Der Build bricht dann ab:
 
 ```
@@ -159,8 +161,8 @@ gluon-web-model.js markiert ungültige Felder mit
 führendem Leerzeichen**. Ein eigenes `el.classList.add(...)` am selben Feld
 schreibt `className` normalisiert neu, und dann steht das Wort am Anfang,
 ohne Leerzeichen: Die Markierung geht nie mehr weg. Gesehen im Setup-Mode
-(neanderfunk-config-mode-theme bis 1): Ein angefangenes Passwort ließ sich
-nicht mehr leeren, Speichern verweigert. Eigene Zustände an diesen Feldern
+(neanderfunk-config-mode-theme bis Version 1): Ein angefangenes Passwort ließ
+sich nicht mehr leeren, Speichern wurde verweigert. Eigene Zustände an diesen Feldern
 deshalb als Datenattribut setzen (`el.setAttribute('data-...', '')`), nie
 als Klasse.
 

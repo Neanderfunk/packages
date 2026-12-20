@@ -1,8 +1,15 @@
 # Konzept: Ortung und vereinfachtes Verschieben in der Domain 25_hvb
 
-Entwurf zur Diskussion und Entscheidung. Stand 20.11.2026: Die meisten
-Entscheidungen sind gefallen (Abschnitt 6). Gebaut ist bisher nur die
-Ankündigung im Wizard (Abschnitt 4.1).
+Knoten in `25_hvb` melden ihre WLAN-Umgebung an den Locator auf dem
+Mapserver; der verschiebt sie mit einem eigenen nodeplacer-Schlüssel. Am
+Kabel einer anderen Domain schaltet der Knoten selbst um.
+
+Stand 20.12.2026: Die Entscheidungen stehen in Abschnitt 6. Gebaut sind die
+Ankündigung im Wizard (4.1), `locate` in neanderfunk-domainhelper (seit 0.3),
+nodeplacer mit HVB-Schlüssel und das automatische HVB-Manifest auf dem
+Mapserver (Abschnitt 7). Nicht umgesetzt: Google als Ortungsanbieter, die
+Exit-IP-Prüfung per GeoIP, die vergröberte Speicherung und der Mailbericht
+(Einzelheiten jeweils im Text, „Stand 15.12.2026“).
 
 ## 1. Ausgangslage
 
@@ -24,20 +31,21 @@ Ankündigung im Wizard (Abschnitt 4.1).
 Ziel:
 
 - Ein Knoten, der in `25_hvb` läuft, meldet die WLANs in seiner Umgebung an
-  einen Dienst auf dem Mapserver.
-- Der Dienst bestimmt daraus die passende Domain: zuerst über Freifunk-Knoten
+  einen Dienst auf dem Mapserver (Locator, `locator.ffnef.de`).
+- Der Locator bestimmt daraus die passende Domain: zuerst über Freifunk-Knoten
   in Funkreichweite, sonst über einen Ortungsanbieter.
-- Ist das Ergebnis sicher genug, verschiebt der Dienst den Knoten selbst
+- Ist das Ergebnis sicher genug, verschiebt der Locator den Knoten selbst
   („abschleppen“). Dazu nutzt er einen eigenen Schlüssel, der nur für den
   Umzug aus `25_hvb` in eine andere Domain gilt.
 - Der Mapserver berichtet per Mail, welche Knoten wann abgeschleppt wurden.
 
 Nicht-Ziele:
 
-- Keine Ortung in anderen Domains. Ausschließlich `25_hvb`.
+- Keine Ortung im Betrieb außerhalb von `25_hvb` (zu einer einmaligen
+  Testdatensammlung siehe Abschnitt 7, Stufe 2).
 - Keine automatische Veröffentlichung der ermittelten Position auf der
   Karte.
-- Kein Ersatz für die Domainwahl durch den Betreiber im Wizard.
+- Kein Ersatz für die Domainwahl durch die Betreibenden im Wizard.
 - Kein Firmwarewechsel über diesen Weg, nur der Domainwechsel innerhalb der
   installierten Firmware.
 
@@ -86,7 +94,7 @@ Daraus für uns:
   - Patch `config-mode/domain-select-hint` im Patch-Repo.
   - Text im Site-i18n-Schlüssel `gluon-config-mode:domain-hint:25_hvb`
     (de, en, fr).
-- Kommt mit dem nächsten Multi-Bau.
+- Im Image spätestens seit 26121002sta, Sichtprüfung im Browser offen.
 
 ### 4.2 Konfiguration in der Domain-Datei
 
@@ -104,11 +112,11 @@ Daraus für uns:
   },
   ```
 
-- `check_site.lua` des neuen Pakets lässt den Schlüssel nur in der
+- `check_site.lua` von neanderfunk-domainhelper lässt den Schlüssel nur in der
   Domain-Datei zu (`in_domain`).
 - Fehlt er in der aktiven Domain, tut das Paket nichts. Im Code steht
   nirgends „25_hvb“.
-- Nach einer Verschiebung läuft beim Neustart `gluon-reconfigure`. Die neue
+- Nach einer Verschiebung läuft beim Reboot `gluon-reconfigure`. Die neue
   Domain hat den Schlüssel nicht, die Ortung ist damit aus.
 - **Öffentliche Adresse, kein Weg über ULA oder interne Namen.** Die Meldung
   geht direkt über das Internet zum Mapserver. Das hält das Konzept einfach,
@@ -120,7 +128,7 @@ Daraus für uns:
 - **TLS, wo der Knoten es kann:** Hat das Image TLS (`libustream-ssl`), nimmt
   der Knoten die `https`-Adresse. Sonst überspringt er sie und nimmt `http`.
 
-### 4.3 Knoten: Ortungsskript (neues Paket)
+### 4.3 Knoten: `neanderfunk-domainhelper locate`
 
 **Auslöser:**
 
@@ -128,7 +136,7 @@ Daraus für uns:
 - Danach einmal am Tag, solange der Knoten in `25_hvb` ist. Ohne
   Obergrenze: Es endet mit der Verschiebung.
 
-**LAN-Mesh-Nachbarn einer anderen Domain** (adorfer 20.11.): Hier
+**LAN-Mesh-Nachbarn einer anderen Domain** (Entscheidung 20.11.2026): Hier
 entscheidet der Knoten selbst, ohne den Mapserver.
 
 - Unsere Domains meshen am Kabel ohne VXLAN (`mesh.vxlan = false` in der
@@ -140,7 +148,7 @@ entscheidet der Knoten selbst, ohne den Mapserver.
   -r nodeinfo`. LAN-Mesh heißt jedes batman-Interface außer `mesh-vpn` und
   den WLAN-Meshes `meshN`.
 - Die Antworten kommen nicht immer sofort: Auf der Statusseite stehen
-  Nachbarn oft bis zu 30 s nur als MAC da (adorfer 20.11.). Der Knoten fragt
+  Nachbarn oft bis zu 30 s nur als MAC da (beobachtet 20.11.2026). Der Knoten fragt
   deshalb wiederholt, bis jeder batman-Nachbar am LAN geantwortet hat
   (erkannt an seinen MACs in `network.mesh` des nodeinfo), höchstens 60 s.
   Wer bis dahin schweigt, steht nur mit MAC in der Meldung und zählt nicht.
@@ -156,11 +164,13 @@ entscheidet der Knoten selbst, ohne den Mapserver.
   (der Knoten antwortet auf jedem Interface selbst).
 - **Ablauf:** erst die Meldung an den Locator, mit `lan_mesh` und
   `lan_switch`, damit der Knoten im Mailbericht steht. Dann
-  `gluon-switch-domain <domain>`, das ist ein Neustart. Die Meldung ist
+  `gluon-switch-domain <domain>`, das ist ein Reboot. Die Meldung ist
   Beiwerk: Kommt sie nicht an, schaltet der Knoten trotzdem um.
 - „Wer darf gehen?“ (E12, 4.4) gilt hier nicht. Wer am Kabel in der anderen
   Domain hängt, geht ohnehin über sie ins Netz. HVB-Knoten, die per WLAN an
-  ihm hängen, sehen danach die Mesh-ID der neuen Domain und folgen über E11.
+  ihm hängen, sehen danach die Mesh-ID der neuen Domain und folgen mit
+  eigenem VPN über den Locator (E11), ohne VPN über `island` Fall b
+  (siehe [matrix-domainwechsel.md](matrix-domainwechsel.md), A2).
 - Kein Schutz gegen falsche Antworten: Ein Nachbar am Kabel könnte eine
   falsche Domain melden. Wer schon am Kabel hängt, verbindet die Wolken aber
   ohnehin.
@@ -171,7 +181,7 @@ entscheidet der Knoten selbst, ohne den Mapserver.
   in `25_hvb` ohne eigenes WAN/VPN, per Kabel (WAN-Port mit Rolle `mesh`) an
   VM 2 in `21_dias` mit VPN. VM 1 bekam die Antwort von VM 2 im ersten
   Durchgang, meldete `lan_switch: 21_dias` an den Locator, schaltete per
-  `gluon-switch-domain` um und meshte nach dem Neustart in `21_dias` weiter.
+  `gluon-switch-domain` um und meshte nach dem Reboot in `21_dias` weiter.
 - Gegenprobe am selben Tag: beide VMs in `25_hvb`, VM 2 ohne WAN, also ohne
   VPN. VM 1 erkannte VM 2 als Nachbarn in `25_hvb`, setzte kein
   `lan_switch` und blieb in `25_hvb`. Die Meldung scheiterte mangels Uplink
@@ -184,8 +194,10 @@ zusätzlich zum Scan mit. Das gilt auch, wenn sie nicht veröffentlicht sind.
 **Scan:**
 
 - `iw dev <if> scan` auf einem der WLAN-Interfaces, 2.4 GHz und 5 GHz.
-- Ob der Scan auf einem AP-Interface geht oder `ap-force` braucht, ist an
-  den Zielgeräten zu prüfen [prüfen].
+- Ob der Scan auf einem AP-Interface geht oder `ap-force` braucht: geklärt
+  25.11.2026. Die Scans laufen seit domainhelper 0.15 passiv, auf `meshN`
+  ohne `ap-force` (Einzelheiten im
+  [Testprotokoll](domainhelper-testprotokoll.md), 25.11.2026).
 
 **Filter vor dem Senden:**
 
@@ -268,12 +280,12 @@ HVB-Manifest, Signieren, Berichte.
 
 **Zieldomains:**
 
-- **Über Mesh-Partner** (Schritt 1, Wifimesh) und über LAN-Mesh-Nachbarn
+- **Über Mesh-Partner** (Schritt 1, WLAN-Mesh) und über LAN-Mesh-Nachbarn
   in jede unserer Domains, auch in eine LVR- oder Unterkunfts-Domain. Der
-  LVR bietet Wifimesh ausdrücklich an: Unsere Bedingung für Freifunk dort
-  ist, dass an jedem Standort mindestens ein Knoten Wifimesh anbietet.
+  LVR bietet WLAN-Mesh ausdrücklich an: Unsere Bedingung für Freifunk dort
+  ist, dass an jedem Standort mindestens ein Knoten WLAN-Mesh anbietet.
 - **Über die Position** (Schritte 2 bis 4) nur in Ortsdomains und nach
-  `21_dias`, nie in eine **Mesh-only-Domain** (adorfer 20.11.):
+  `21_dias`, nie in eine LVR- oder Unterkunfts-Domain (Entscheidung 20.11.2026):
   - LVR-Domains: `11_lvr`, `31_lvrno` bis `36_lvrsw`;
   - Unterkunfts-Domains: `12_dusuk`, `18_nefuk`, `22_dusukn`, `23_dusuks`,
     `24_dusukw`.
@@ -287,7 +299,7 @@ Meldet ein Knoten `lan_switch`, hat er schon selbst entschieden (4.3). Der
 Locator führt ihn nur im Bericht; abgeschleppt ist er, sobald er in der
 Zieldomain auftaucht.
 
-1. **Bekanntes Wifimesh in Funkreichweite (Mesh-Partner).** Jede unserer
+1. **Bekanntes WLAN-Mesh in Funkreichweite (Mesh-Partner).** Jede unserer
    Domains hat eine eigene 802.11s-Mesh-ID, meist `<kurzname>-mesh` (etwa
    `vel-mesh`, `lvrno-mesh`), aber nicht immer: 43 bis 47 heißen
    `mesh-<kurzname>`. Der Locator liest die Zuordnung deshalb aus den
@@ -331,7 +343,7 @@ Zieldomain auftaucht.
      `21_dias` der naheliegende Vorschlag. Vorschlag: auch das erst von Hand
      bestätigen.
 5. **Einzelner schwacher Mesh-Punkt** (letzter automatischer Schritt, seit
-   15.12.2026, adorfer): Kommt sonst nichts (weder E11 noch eine brauchbare
+   15.12.2026): Kommt sonst nichts (weder E11 noch eine brauchbare
    Position aus Wizard-Koordinaten oder beaconDB), entscheidet ein einzelner
    Mesh-Punkt einer unserer Domains bis einschließlich -88 dBm.
    - Bei mehreren gilt der stärkste; `hvb-mesh` und unbekannte Mesh-IDs
@@ -375,7 +387,7 @@ von Hand.
 - Die MLS-Schnittstelle, die beaconDB übernimmt, hat dasselbe Feld. Ob
   beaconDB es sinnvoll füllt, ist ungeprüft [prüfen].
 
-**Wer darf gehen?** (adorfer 20.11.) Ein Knoten aus `25_hvb` darf nur
+**Wer darf gehen?** (Entscheidung 20.11.2026) Ein Knoten aus `25_hvb` darf nur
 verschoben werden, wenn er dabei niemanden vom Netz abschneidet, auch sich
 selbst nicht:
 
@@ -457,7 +469,9 @@ Danach bleiben nur `node_id`, Zieldomain und Zeit (für die Berichte).
 - 14 Tage das Zugriffslog des Webservers.
 - Zusätzlich die beaconDB-Position auf 200 m vergröbert. Bisher gibt es
   keine: In allen bisherigen Meldungen standen weniger als zwei fremde
-  WLANs, beaconDB wurde nie gefragt.
+  WLANs, beaconDB wurde nie gefragt. **Offen:** Das widerspricht dem Anlass
+  zu Schritt 5 oben (beaconDB kannte keine der 19 fremden BSSIDs); welche
+  Angabe stimmt, ist auf dem Mapserver zu klären.
 - Eine eigene Ablage „`node_id`, Zieldomain, Zeit“ gibt es nicht, nur das
   Systemjournal, das nach 4 Wochen gelöscht wird.
 
@@ -482,7 +496,7 @@ nodeplacer = {
   vollständig: `merge_json` in libgluonutil führt nur Objekte zusammen,
   keine Arrays. In `25_hvb` gilt dann nur der HVB-Schlüssel, die
   Release-Schlüssel gelten dort nicht.
-- Nach dem Verschieben gilt beim Neustart wieder die Schwelle des
+- Nach dem Verschieben gilt beim Reboot wieder die Schwelle des
   Autoupdater-Branches. Der HVB-Schlüssel wirkt in keiner anderen Domain.
 - Der private HVB-Schlüssel liegt nur auf dem Mapserver.
 
@@ -553,9 +567,10 @@ Stand der Recherche 20.11.2026:
   - Ohne `node_id` und ohne SSIDs zum Anbieter.
   - Keine Veröffentlichung.
   - `_nomap` beachten.
-  - 14 Tage Speicherung, Position auf 200 m vergröbert, Exit-IP ebenso
-    nur 14 Tage. Umgesetzt ist mehr: 14 Tage die vollständige Meldung samt
-    SSIDs und genauen Koordinaten (siehe 4.4, Schritt 7).
+  - 14 Tage Speicherung, Exit-IP ebenso nur 14 Tage.
+  - Geplant, nicht umgesetzt: Position auf 200 m vergröbert. Heute liegt
+    14 Tage die vollständige Meldung samt SSIDs und genauen Koordinaten
+    (siehe 4.4, Schritt 7).
 - **HVB-Schlüssel auf dem Mapserver:** Der Mapserver kann damit Knoten
   verschieben, aber nur Knoten in `25_hvb`, nur per Methode `domain` und nur
   in andere Domains derselben Firmware.
@@ -579,9 +594,9 @@ Stand der Recherche 20.11.2026:
 | E8 | Was passiert mit Knoten außerhalb aller Domains? | **19.11.:** nach `21_dias` |
 | E9 | Wiederholung? | **20.11.:** täglich, bis zur Verschiebung |
 | E10 | Grenze für den Genauigkeitsradius | **20.11.:** 5000 m, gilt nur an der Außengrenze (Abgrenzung zu `21_dias`); zwischen zwei Domains entscheidet die nähere |
-| E11 | Wie viele Mesh-Partner einer Domain reichen? | **20.11.:** ein bekanntes Wifimesh ab -75 dBm oder zwei mit beliebigem Pegel; LVR-Domains zählen mit |
+| E11 | Wie viele Mesh-Partner einer Domain reichen? | **20.11.:** ein bekanntes WLAN-Mesh ab -75 dBm oder zwei mit beliebigem Pegel; LVR-Domains zählen mit |
 | E12 | Welche HVB-Knoten dürfen überhaupt gehen? | **20.11.:** nur mit eigenem VPN-Uplink und nur, wenn kein Knoten ohne VPN dadurch abgeschnitten wird; zwei VPN-Knoten, die zueinander meshen, blockieren sich nicht |
-| E13 | Name des Pakets auf dem Router | **20.11.:** `neanderfunk-domainhelper` (adorfer), neutral, damit später weitere Hilfen rund um die Domain hineinpassen. Die Ortung ist darin der Teil `locate`: Befehl `neanderfunk-domainhelper locate`, Schlüssel `neanderfunk_domainhelper.locator.urls`, User-Agent `neanderfunk-domainhelper/<version>`, Langtext „Lokator und Abschleppdienst für Halteverbots-Defaultdomain“. Vorher `neanderfunk-hvblocator` (0.2), als Prototyp `neanderfunk-locate` |
+| E13 | Name des Pakets auf dem Router | **20.11.:** `neanderfunk-domainhelper`, neutral, damit später weitere Hilfen rund um die Domain hineinpassen. Die Ortung ist darin der Teil `locate`: Befehl `neanderfunk-domainhelper locate`, Schlüssel `neanderfunk_domainhelper.locator.urls`, User-Agent `neanderfunk-domainhelper/<version>`, Langtext „Lokator und Abschleppdienst für die Halteverbots-Defaultdomain“ (so im Makefile). Vorher `neanderfunk-hvblocator` (0.2), als Prototyp `neanderfunk-locate` |
 | E14 | Was gilt, wenn weder E11 noch eine Position greift? | **15.12.:** ein einzelner Mesh-Punkt einer unserer Domains bis -88 dBm, der stärkste gewinnt; Ziele wie E11, E12 gilt weiter (4.4, Schritt 2, Punkt 5) |
 
 Außerdem am 20.11. entschieden:
@@ -593,11 +608,11 @@ Außerdem am 20.11. entschieden:
 - die Exit-IP des Knotens geht als schwacher Hinweis mit,
 - in LVR- und Unterkunfts-Domains (11, 12, 18, 22 bis 24, 31 bis 36)
   verschiebt der Locator nur über Mesh-Partner oder LAN-Mesh, nie über die
-  Position (Unterkunfts-Domains: adorfer 20.11.).
+  Position (Unterkunfts-Domains: Entscheidung 20.11.2026).
 
 ## 7. Arbeitspakete und Reihenfolge
 
-**Zuerst ein Prototyp, der Daten liefert** (adorfer 20.11.). Was wir mit den
+**Zuerst ein Prototyp, der Daten liefert** (Entscheidung 20.11.2026). Was wir mit den
 Daten tun, entscheiden wir danach.
 
 - **Stufe 1, läuft seit 20.11.:**
@@ -609,14 +624,13 @@ Daten tun, entscheiden wir danach.
     eine erste Testfirmware.
   - Deren Position ist bekannt, das Ergebnis also vorhersehbar. Es geht erst
     einmal um Format, Scan und Übertragung.
-- **Stufe 2:** eine Ansible-Rolle für den Betrieb. Sie führt die
-  Datensammlung einmal auf Knoten aus, auf die wir per SSH kommen, auch
-  außerhalb von `25_hvb`. Das liefert Testdaten aus vielen Standorten, an
-  denen sich Ortung und E11 messen lassen.
+- **Stufe 2 (Stand offen):** eine einmalige Testdatensammlung auf
+  ausgewählten Knoten, auch außerhalb von `25_hvb`. Das liefert Testdaten
+  aus vielen Standorten, an denen sich Ortung und E11 messen lassen.
 
 Danach, für den echten Betrieb:
 
-1. **Ankündigung im Wizard:** erledigt, kommt mit dem nächsten Multi-Bau.
+1. **Ankündigung im Wizard:** erledigt, im Image spätestens seit 26121002sta.
 2. **nodeplacer** (**erledigt 20.11.**, nodeplacer D-045):
    - `good_signatures`/`pubkeys` auch in der Domain-Datei zulassen.
    - Einschränkung auf `domain`, Ziel nicht die eigene Domain (E2).
@@ -624,10 +638,10 @@ Danach, für den echten Betrieb:
    - Tests.
 3. **Mapserver, erster Teil (Abschleppen):**
    - HVB-Schlüssel erzeugen, Manifest unter eigenem Pfad ausliefern:
-     **erledigt 20.11.** Schlüssel nur auf map6, Manifest unter
+     **erledigt 20.11.** Schlüssel nur auf dem Mapserver, Manifest unter
      `http://locator.ffnef.de/hvb/nodeplacer/nodeplacer.manifest`, mit einer
      Signatur (gegen den Pubkey geprüft).
-   - Das Manifest entsteht automatisch aus E11 und E12 (adorfer 20.11.),
+   - Das Manifest entsteht automatisch aus E11 und E12 (Entscheidung 20.11.2026),
      alle 10 min neu, `EXPIRES` 3 Tage. Hinein kommt ein Knoten, dessen
      letzte Meldung aus `25_hvb` höchstens 3 Tage alt ist, ohne
      `lan_switch`, mit einem E11-Ziel außer `25_hvb` und E12 „ja“.
@@ -635,8 +649,8 @@ Danach, für den echten Betrieb:
    - Bericht per Mail, wer in der Zieldomain angekommen ist.
 4. **FirmwareConfigs:** `25_hvb` bekommt die nodeplacer-Mirrors auf dem
    Mapserver, den HVB-Schlüssel mit Schwelle 1 und
-   `neanderfunk_domainhelper.locator.urls`: **erledigt 20.11.**
-   (Buildsystem), kommt mit dem nächsten Testbau.
+   `neanderfunk_domainhelper.locator.urls`: **erledigt 20.11.**, im Image
+   seit dem Testbuild 26112017sta.
 5. **Mapserver, zweiter Teil (Ortung):**
    - Annahme der Meldungen, Abgleich mit den Kartendaten.
    - Mesh-Partner über die Mesh-ID erkennen.
@@ -644,17 +658,18 @@ Danach, für den echten Betrieb:
      Position Ziel sein dürfen (ohne LVR- und Unterkunfts-Domains).
    - Anbieterabfrage, Exit-IP-Prüfung, Genauigkeitsprüfung, Speicherung
      14 Tage.
-6. **Neues Paket auf dem Knoten:** Scan, Filter, Exit-IP, Meldung, tägliche
+6. **Paket auf dem Knoten** (erledigt: `neanderfunk-domainhelper locate`
+   seit 0.3): Scan, Filter, Exit-IP, Meldung, tägliche
    Wiederholung. Dazu die Prüfung der LAN-Mesh-Nachbarn bald nach dem Start,
    sobald batman Nachbarn hat, auch ohne Internet (im Prototyp schon drin).
 7. **Test:** Knoten im Labor in `25_hvb`, Meldung, Verschiebung per
-   HVB-Manifest, Rückkehr der normalen Schwelle nach dem Neustart, Bericht.
+   HVB-Manifest, Rückkehr der normalen Schwelle nach dem Reboot, Bericht.
    Dazu ein Knoten in `25_hvb` am Kabel an einem Knoten einer anderen
    Domain: Umschalten ohne Mapserver.
    **Gluon-Seite erledigt 21.11.** mit der Testfirmware 26112017sta:
    - Zwei Labor-VMs (mit und ohne Key) melden in `25_hvb` und ziehen per
      Handeintrag nach `21_dias` um.
-   - Ein M60 im Testfeld schaltet am Kabel selbst zurück (`lan_switch`).
+   - Ein M60 (Testgerät in `21_dias`) schaltet am Kabel selbst zurück (`lan_switch`).
    - Ohne LAN-Mesh nimmt ihn der Locator über E11 von selbst ins Manifest
      auf, und der planmäßige nodeplacer-Lauf schleppt ihn ab.
    - Nach dem Umzug hat nodeplacer überall wieder Schwelle 3 und die

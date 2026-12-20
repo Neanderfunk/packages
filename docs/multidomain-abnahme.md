@@ -2,22 +2,40 @@ Multi-Domain-Umstellung: was sich für die Feed-Pakete ändert
 ============================================================
 
 Checkliste für die Abnahme der Umstellung von je einer Firmware pro Domain
-(Single-Domain) auf ein Image für alle Domains (Multi-Domain, Gluon 2025.1;
-entstanden auf dem Feed-Zweig `v2025.1.x-next`, seit 04.12.2026 ist
-`v2025.1.x` die Produktionslinie und `-next` eingefroren). Sie sammelt alles, was beim Umbau an den Paketen
+(Single-Domain) auf ein Image für alle Domains (Multi-Domain, Gluon 2025.1).
+Entstanden auf dem Branch `v2025.1.x-next`; seit 04.12.2026 ist `v2025.1.x`
+die Produktionslinie, `-next` ist eingefroren. Sie sammelt alles, was beim Umbau an den Paketen
 dieses Feeds und an den Gluon-Patches aus `gluon-patches-packages` aufgefallen
 ist, und was bei der finalen Abnahme am Gerät zu prüfen ist. Was den Bau
 selbst betrifft (Site-Generator, Domain-Dateien, Autoupdater, Signaturen),
 steht nur dort, wo es ein Paket berührt.
 
-Angelegt am 18.11.2026 auf Wunsch adorfer. Beim Abhaken Datum und Image
-dazuschreiben.
+Angelegt am 18.11.2026. Beim Abhaken Datum und Image dazuschreiben.
 
 Die verbindliche Gesamtabnahme ist Test G (G1 bis G10) in der
-Release-Abnahme des Bausystems (`docs/release-abnahme.md` im internen
-Buildsystem-Repo). Diese Liste ist die paketseitige Detailliste dazu: Abschnitt
+Release-Abnahme des Firmware-Builds (nicht öffentlich). Diese Liste ist die paketseitige Detailliste dazu: Abschnitt
 1 gehört zu G1, 2 zu G2/G3, 3 zu G7, 4 zu G4/G6/G10 (Domainwechsel im Betrieb), 5 zu G9, 6 zu G5. Ein
 Haken hier ersetzt keinen in Test G.
+
+Aktueller Stand
+---------------
+
+Stand 15.12.2026 (Feld auf `26121002sta`, 817 Knoten online in 40 Domains):
+
+- Erledigt seit 19.11.: Domainwechsel am Testknoten mit Kontrolle von
+  ddhcpd, next_node und Mirrors (4); nodeplacer-Wechsel per Manifest, im
+  Feld (4); `domainswitch` im Image (2, 4); Entscheidung über die Branches
+  (8).
+- Im Image vorhanden, Sichtprüfung im Browser offen (2): Beschriftung und
+  Sortierung der Domain-Auswahl, Nodeplacer-Seite, Erklärtext Autoupdater,
+  Halteverbot-Hinweis, Seite zum Firmware-Upgrade.
+- Wahrscheinlich erledigt, Bestätigung am Knoten fehlt: Fehler von ddhcpd
+  beim Booten (4, seit 28.11. nicht mehr im Syslog); feste Altadressen (1,
+  kein Feldknoten in `25_hvb` gelandet).
+- Weiter offen, Test an echten Geräten: realer Config-Mode-Test mit
+  Bestandsknoten und mit neuem Knoten bis „online in der gewählten Domain“
+  (2), NodeMonitor-App am Handy (6).
+- Weiter offen auf Seite der Supernodes: Kea außerhalb 10.NN.128.0/19 (4).
 
 Grundregeln, die überall gelten
 -------------------------------
@@ -29,8 +47,9 @@ Grundregeln, die überall gelten
   zusammenführen, die Domain zuerst.
 - **check_site.** `in_site(...)` verbietet einen Schlüssel in den Domains,
   `in_domain(...)` verbietet ihn im Multi-Image in der site.conf. Ohne beides
-  darf er an beiden Stellen stehen, aber Gluon führt Listen elementweise
-  zusammen: eine Liste gehört ganz an eine Stelle.
+  darf er an beiden Stellen stehen. Gluon (`merge_json` in libgluonutil)
+  führt dabei nur Objekte zusammen; eine Liste aus der Domain ersetzt die der
+  Site ganz. Eine Liste gehört also ganz an eine Stelle.
 - **Domainwechsel.** `gluon-switch-domain` setzt `gluon.core.switch_domain`;
   beim nächsten `gluon-reconfigure` übernimmt `005-set-domain` den Wert. Alles,
   was Upgrade-Skripte aus der Domain ableiten, folgt dem Wechsel nur, wenn das
@@ -100,17 +119,17 @@ Gluon-Feature `config-mode-domain-select`, dazu Patch
       Mit `configured=1` ist die aktuelle Domain (`21_dias`) vorbelegt.
 - [x] Knoten mit erkannter Altdomain: diese ist vorbelegt.
 - [x] Speichern ohne Änderung lässt die Domain, wie sie ist.
-- Beide 26111810bro, 18.11.2026 (Buildsystem): t1.sh Single 21_dias auf
+- Beide 26111810bro, 18.11.2026 (Build-Test): per Test-Upgrade Single 21_dias auf
   Multi, dann `configured=0`, Setup-Modus. Vorbelegt 21_dias; hin und
   zurück umgeschaltet und gespeichert: 21_dias, Name, Position, Mesh-VPN und
   next_node 10.21.0.1 unverändert.
 - [x] Bei `configured=0` tauscht der Präfix-Schritt auch bei einem eigenen
   Namen mit Domain-Präfix (`dias-mt-labor` wird beim Umschalten auf 06_han
-  `HAN-mt-labor`). Gewollt (adorfer 18.11.2026): solange das Setup nicht
+  `HAN-mt-labor`). Gewollt (Entscheidung 18.11.2026): solange das Setup nicht
   einmal durchgelaufen ist, wandert das Domain-Präfix mit.
 
 Beschriftung der Auswahl, Patch `config-mode/domain-select-code`
-(gluon-patches-packages `99e35d7`, Wunsch adorfer 19.11.2026): Code vor dem
+(gluon-patches-packages `99e35d7`, 19.11.2026): Code vor dem
 Namen („01_vel: Velbert“), sortiert nach Code. Anlass: Im Wizard heißen
 sieben Domains „LVR-HPH“ (M60 bb31, 26111822bro).
 
@@ -124,7 +143,7 @@ sieben Domains „LVR-HPH“ (M60 bb31, 26111822bro).
       „LVR-HPH NordWest“, `33_lvrmo` „LVR-HPH MitteOst“, `34_lvrmw`
       „LVR-HPH MitteWest“, `35_lvrso` „LVR-HPH SüdOst“, `36_lvrsw`
       „LVR-HPH SüdWest“; `11_lvr` bleibt „LVR-HPH“.
-  - [x] `36_lvrsw` = SüdWest, bestätigt von adorfer 19.11.2026: „SüdOst“
+  - [x] `36_lvrsw` = SüdWest, bestätigt 19.11.2026: „SüdOst“
         im Langnamen der alten Stammdaten war ein Fehler.
 
 Karte im Wizard, Patch `config-mode/geo-location-domain-map`
@@ -141,7 +160,7 @@ Karte im Wizard, Patch `config-mode/geo-location-domain-map`
       Knoten mit Position: Umschalten verschiebt nichts, Koordinaten bleiben.
       Klick und Tippen bestanden (26111810bro, 18.11.2026); Knoten mit
       gespeicherter Position: Start dort mit Zoom 18, Umschalten verschiebt
-      nichts (Buildsystem, 18.11.2026).
+      nichts (Build-Test, 18.11.2026).
 
 Vorgabe-Hostname (`neanderfunk-default-hostname`, Präfix je Domain):
 
@@ -160,10 +179,10 @@ Vorgabe-Hostname (`neanderfunk-default-hostname`, Präfix je Domain):
   b) Formular ohne Handler der Seite abgeschickt, gespeichert
   `dias-x86-1101`. c) `Testknoten-Kirchstrasse` bleibt im Browser und
   gespeichert. d) nach a erneut in den Setup-Modus, auf `06_han` (Mesh-VPN
-  aus) gespeichert: Name `dias-x86-1101` bleibt. e) mit t1.sh (Single
+  aus) gespeichert: Name `dias-x86-1101` bleibt. e) per Test-Upgrade (Single
   `26101610sta` auf Multi `26111803bro`): hostname übernommen.
 
-Realer Test im Config-Mode (echte Geräte, nicht Labor-VM; adorfer):
+Realer Test im Config-Mode (echte Geräte, nicht Labor-VM):
 
 - [ ] Bestandsknoten: ein Knoten aus dem Feld bzw. mit Single-Firmware, auf
       das Multi-Image gebracht, dann in den Config-Mode (Reset-Knopf etwa
@@ -173,7 +192,7 @@ Realer Test im Config-Mode (echte Geräte, nicht Labor-VM; adorfer):
       vorbelegt; Domain wählen, Karte, Vorgabename mit Präfix, speichern;
       danach in der gewählten Domain online.
       Erster Teil bestanden: D-Link M60 bb31, frisch mit 26111822bro,
-      19.11.2026 (Screenshot adorfer). Vorgabename `HVB-M60-bb31`, Domain
+      19.11.2026 (Screenshot). Vorgabename `HVB-M60-bb31`, Domain
       „Halteverbot ...“ vorbelegt, Kontakt leer. Offen: Domain wählen,
       speichern, online in der gewählten Domain. Nachtrag 15.12.2026: bb31
       ist per `island` von `25_hvb` nach `21_dias` gewechselt (respondd,
@@ -181,7 +200,7 @@ Realer Test im Config-Mode (echte Geräte, nicht Labor-VM; adorfer):
       bleibt offen.
 
 Weitere Befunde aus dem realen Test an der M60 bb31 (26111822bro,
-19.11.2026, adorfer):
+19.11.2026):
 
 - [x] Seite „Netzwerk“, Radio-Buttons je Rolle (Patch
       `config-mode/network-one-role`): funktionieren.
@@ -205,7 +224,7 @@ Punkten außer `domainswitch` noch aus.
 - [ ] Domain-Auswahl „01_vel: Velbert“, nach Code sortiert; LVR-Domains mit
       eigenen Namen; Vorratsdomains als „Werft: <Name>“, etwa
       „19_agi: Werft: Agios“ (19, 20, 26 bis 29; FirmwareConfigs `ad269e1`,
-      adorfer 19.11.2026). Im Image: Sortierung und Beschriftung in
+      19.11.2026). Im Image: Sortierung und Beschriftung in
       `0200-domain-select.lua`, `19_agi` heißt „Werft: Agios“.
 - [ ] Nodeplacer-Seite ohne Nachsatz. Im Image: „Ohne Haken“ kommt nicht
       mehr vor.
@@ -218,14 +237,14 @@ Punkten außer `domainswitch` noch aus.
 - [ ] Halteverbot-Hinweis: gelber Kasten unter der Domain-Auswahl nur,
       solange 25_hvb gewählt ist, beim Umschalten ein/aus (gluon-patches-packages
       `8618b19` config-mode/domain-select-hint, Text Site-i18n
-      `gluon-config-mode:domain-hint:25_hvb`, adorfer 19.11.2026;
+      `gluon-config-mode:domain-hint:25_hvb`, 19.11.2026;
       FirmwareConfigs `ce80316`). Im Image: Hinweis je Domain in
       `0200-domain-select.lua`, Text „Halteverbot“ im Site-Katalog.
 - [ ] Firmware-Upgrade über den Config-Mode, Seite „Die Firmware wird jetzt
       aktualisiert“: ohne „Einstellungen behalten“ Link auf 192.168.1.1 und
       nach 240 s zurück im Konfigurationsmodus; mit „Einstellungen behalten“
       an einem eingerichteten Knoten der Hinweis auf den Normalbetrieb, kein
-      Refresh (neanderfunk-config-mode-theme, Wunsch adorfer 19.11.2026;
+      Refresh (neanderfunk-config-mode-theme, 19.11.2026;
       FirmwareConfigs `7012e5a`). Im Image: 192.168.1.1 und 240 s in
       `layout.html`.
 
@@ -270,11 +289,11 @@ Punkten außer `domainswitch` noch aus.
       `block_network` 10.21.128.0/19, `foreign_network` 10.21.0.0/16; offen
       noch Statusseite und `ddhcpdctl -m` am WLAN-Testknoten 33f1.
       Im Feld 18.11.2026: Statusseite 4402 (26111810bro) „läuft“, Blöcke
-      eigen 1, fremd 1, frei 510. Client-Test auf kollektor6 (Namespace
-      `ffclient` an ovh-kollektor-839d, 26111816bro): vorher Kea
+      eigen 1, fremd 1, frei 510. Client-Test an einem Testknoten
+      (26111816bro): vorher Kea
       (`10.21.1.0` von 10.21.0.5), nach dem Update ab 21:23 in 38 von 40
       Läufen ddhcpd-Lease `10.21.148.80` von 10.21.0.1, Router 10.21.0.2,
-      Ping v4/v6 und HTTPS v4/v6 in Ordnung (die zwei Ausfälle: Neustart).
+      Ping v4/v6 und HTTPS v4/v6 in Ordnung (die zwei Ausfälle: Reboot).
       WLAN-Testknoten 33f1 (26111822bro, 19.11.2026): `ddhcpdctl -m` mit
       512 Blöcken, eigen 1, fremd 14; Login-Zeile „ddhcpd laeuft“ auf allen
       neun erreichbaren Testknoten.
@@ -282,7 +301,7 @@ Punkten außer `domainswitch` noch aus.
   mit Spitzen um 270 ms. Ursache war das DAT von batman-adv auf den
   Supernodes (abgelaufener Eintrag, danach ARP-Broadcast). DAT ist seit
   19.11.2026 auf allen Supernodes aus; seitdem keine Spitzen mehr, auch in
-  den anderen Domänen (ARP-Mitschnitt auf dem Supernode). Kein Thema der
+  den anderen Domains (ARP-Mitschnitt auf dem Supernode). Kein Thema der
   Firmware.
 - [ ] Beim Booten meldet ddhcpd in den ersten Minuten 1 bis 3 Fehler
       (`send_packet_mcast(...): Operation not permitted`, `Error in epoll`),
@@ -296,16 +315,17 @@ Punkten außer `domainswitch` noch aus.
       Seit ddhcpd `c615ed1` (27.11.2026) beendet sich der Daemon bei einem
       Socket-Fehler auch nicht mehr. Zum Abhaken fehlt nur, das an einem
       Knoten direkt nach dem Boot in `logread` zu bestätigen.
-- [ ] Kea vergibt in keiner Domain aus 10.NN.128.0/19 (laut adorfer 17.11.2026
+- [ ] Kea vergibt in keiner Domain aus 10.NN.128.0/19 (laut Betrieb 17.11.2026
       auf allen Supernodes umgesetzt); Clients mit Kea-Adresse bekommen kein
       NAK von ddhcpd. Prüfung auf Seite der Supernodes.
 - Domainwechsel von Hand: Befehl `domainswitch` (neanderfunk-banner, Feed
   `355d1b6`, FirmwareConfigs `58ef58a`). Ohne Argument alle Domains mit Code
   und Name, sonst Wechsel per Code, Nummer, Kürzel oder Name mit Rückfrage
-  (`-f` ohne, `-n` nur zeigen), dann `gluon-switch-domain` (Neustart,
+  (`-f` ohne, `-n` nur zeigen), dann `gluon-switch-domain` (Reboot,
   `gluon-reconfigure` beim Booten). Auf b483 mit Attrappe getestet
   (19.11.2026), im Image ab dem nächsten Multi-Bau.
-  - [ ] Im Image: `domainswitch` und `domainswitch 06 -n` am Testknoten.
+  - [x] Im Image: `domainswitch` und `domainswitch 06 -n` am Testknoten
+        (15.12.2026, siehe 2.).
 - [x] Nach einem Domainwechsel auf dem Testknoten: ddhcpd-Bereich,
       next_node-Adresse und nodeplacer-Mirrors (`uci show nodeplacer`) sind die
       der neuen Domain. Nur im Labor oder mit Mesh-VPN aus, Testknoten
@@ -315,9 +335,9 @@ Punkten außer `domainswitch` noch aus.
       ddhcpd 10.21.128.0/19 und 10.21.0.0/16, nodeplacer-Mirrors gleich
       denen in `21_dias.json`.
 - [x] nodeplacer im Multi-Image: Wechsel per Manifest (`method domain`,
-      `gluon-switch-domain`) an einem Testknoten (adorfer).
+      `gluon-switch-domain`) an einem Testknoten.
       Im Feld am 08.12.2026 drei Knoten per nodeplacer aus `25_hvb` in ihre
-      Domain gewechselt (respondd, `last_switch`); Einzelheiten in
+      Domain gewechselt, bis 18.12.2026 vier (respondd, `last_switch`); Einzelheiten in
       [matrix-domainwechsel.md](matrix-domainwechsel.md#im-feld-beobachtet).
 - [x] Vorgabe-Hostname neuer Knoten mit dem Präfix der gewählten Domain:
       siehe 2., Fall a (gespeichert `dias-x86-1101` nach Wahl von `21_dias`).
@@ -328,9 +348,8 @@ Im Multi-Image sehen sie nur Site-Werte. Bestandsaufnahme 18.11.2026:
 
 - **neanderfunk-hotfix `healthcheck.sh`, Check `br_client_ipv6`:** las
   `prefix6` aus `site.json`. Im Multi-Domain-Image legt Gluon `prefix6`
-  (`in_domain`) nur in die Domain-Datei: der Check lief dort still nicht
-  (gesehen an zwei Testknoten mit Multi-Domain-Testimages; eines hiess wegen
-  eines festen Namens im Bausystem `26101610sta` wie das Produktiv-stable).
+  (`in_domain`) nur in die Domain-Datei. Der Check lief dort still nicht,
+  gesehen an zwei Testknoten mit Multi-Domain-Testimages.
   Single-Domain-Images haben `prefix6` in `site.json`, dort lief er. **Behoben 18.11.2026** (Feed `afe4112`/`18465ad`): neue
   Funktion `nf_site_get` in neanderfunk-common (`/lib/gluon/neanderfunk/site.sh`),
   Domain vor Site.
@@ -361,22 +380,25 @@ Im Multi-Image sehen sie nur Site-Werte. Bestandsaufnahme 18.11.2026:
   der Daemon dort wieder (FirmwareConfigs `ae07154`).
   - Knotenseite geprüft (33f1, 26111822bro, 19.11.2026): Daemon läuft,
     `information` enthält `domain`, Interfaces `client0`/`client1`.
-  - [ ] NodeMonitor-App zeigt am Testknoten die Domain (vom Handy aus,
-        adorfer).
+  - [ ] NodeMonitor-App zeigt am Testknoten die Domain (vom Handy aus).
 - Statusseite ohne Domain-Zeile, `nodestatus` mit `site_name`: unverändert.
 
 ### 7. Site-weite Werte, die für alle Domains gleich bleiben müssen
 
 Mit `in_site` abgesichert: `setup_mode.*` (setup-mode, setup-wifi),
-`wifi_blackout.*`, `nodeplacer.good_signatures`, `pubkeys`, `disable`,
-`config_mode`. Ohne Absicherung, aber nur in der Site gelesen: `hotfix.*`,
-`linkcheck.*`, `neanderfunk.*` (siehe 5.). `ssid_changer.*` über
+`wifi_blackout.*`, `nodeplacer.disable`, `nodeplacer.config_mode`.
+`nodeplacer.good_signatures` und `pubkeys` dürfen seit nodeplacer D-045
+(20.11.2026) auch in einer Domain-Datei stehen (`25_hvb` setzt sie dort);
+eine Liste aus der Domain ersetzt dann die der Site. Ohne Absicherung:
+`hotfix.*`, `linkcheck.*`, `neanderfunk.*`; sie stehen nur in der Site, werden
+aber seit 18.11.2026 über `nf_site_get` gelesen, ein Wert in einer Domain würde
+also auch wirken (siehe 5.). `ssid_changer.*` über
 `gluon.site`, steht in der Site.
 
 - [x] Gluons check_site läuft im Multi-Bau ohne Fehler (sonst bricht der Bau
       ab). Die Multi-Bauten `26111803bro` bis `26111822bro` sind durchgelaufen.
 
-### 8. Zweige und Rückführung
+### 8. Branches und Rückführung
 
 - Alles oben entstand im Feed auf `v2025.1.x-next`. Seit 04.12.2026 liegt
   es auf `v2025.1.x`, samt `neanderfunk-domain-from-legacy` mit
@@ -384,15 +406,15 @@ Mit `in_site` abgesichert: `setup_mode.*` (setup-mode, setup-wifi),
 - [x] Vor dem Wechsel der Produktion auf Multi-Domain: entscheiden, ob
       `v2025.1.x-next` nach `v2025.1.x` zurückgeführt wird oder next zur
       Produktionslinie wird; dann die Patch-Repos (`gluon-patches-packages`
-      `v2025.1.x-next`) genauso. Stand 18.11.2026 (adorfer): eine
+      `v2025.1.x-next`) genauso. Stand 18.11.2026: eine
       Single-Domain-Firmware ist nicht mehr geplant, `v2025.1.x` nur noch
-      Rückfall für den Notfall; die formale Entscheidung über die Zweige
+      Rückfall für den Notfall; die formale Entscheidung über die Branches
       steht noch aus.
       Entschieden 04.12.2026: `v2025.1.x` ist die Produktionslinie,
       `v2025.1.x-next` ist eingefroren.
 
-Stand der Punkte
-----------------
+Frühere Stände
+--------------
 
 Offen bei Anlage: 1 (echtes Image), 2 (Browser: Auswahl, Karte, Hostname), 3, 4 (Gerät), 5
 (`br_client_ipv6` am Gerät, Code behoben), 6 (App), 8. Bestanden: Offline-Tests zu 1 und 2,
@@ -402,9 +424,9 @@ Stand 19.11.2026 (Image `26111822bro` auf 17 Knoten, 15 in `21_dias`):
 
 - Erledigt: 1 bis auf die festen Altadressen, 2 in Labor-VM und Browser, 3
   ganz, 5 ganz, 7. Aus 4: ddhcpd im Feld, Vorgabe-Hostname.
-- Offen bei adorfer: realer Config-Mode-Test mit Bestandsknoten und neuem
-  Knoten (2), nodeplacer-Wechsel per Manifest im Multi-Image (4),
-  NodeMonitor-App am Handy (6), Entscheidung über die Zweige (8).
+- Offen, Test an echten Geräten: realer Config-Mode-Test mit Bestandsknoten
+  und neuem Knoten (2), nodeplacer-Wechsel per Manifest im Multi-Image (4),
+  NodeMonitor-App am Handy (6); dazu die Entscheidung über die Branches (8).
 - Offen in diesem Feed: Domainwechsel am Testknoten mit Kontrolle von
   ddhcpd, next_node und Mirrors (4); Fehler von ddhcpd beim Booten ansehen
   (4); Liste „Im nächsten Multi-Bau prüfen“ (2).
@@ -412,20 +434,3 @@ Stand 19.11.2026 (Image `26111822bro` auf 17 Knoten, 15 in `21_dias`):
   der gewählten Domain noch offen (2).
 - Offen auf Seite der Supernodes: Kea außerhalb 10.NN.128.0/19 (4).
 - Wartet auf einen Feldknoten: feste Altadressen (1).
-
-Stand 15.12.2026 (Feld auf `26121002sta`, 817 Knoten online in 40 Domains):
-
-- Erledigt seit 19.11.: Domainwechsel am Testknoten mit Kontrolle von
-  ddhcpd, next_node und Mirrors (4); nodeplacer-Wechsel per Manifest, im
-  Feld (4); `domainswitch` im Image (2, 4); Entscheidung über die Zweige
-  (8).
-- Im Image vorhanden, Sichtprüfung im Browser offen (2): Beschriftung und
-  Sortierung der Domain-Auswahl, Nodeplacer-Seite, Erklärtext Autoupdater,
-  Halteverbot-Hinweis, Seite zum Firmware-Upgrade.
-- Wahrscheinlich erledigt, Bestätigung am Knoten fehlt: Fehler von ddhcpd
-  beim Booten (4, seit 28.11. nicht mehr im Syslog); feste Altadressen (1,
-  kein Feldknoten in `25_hvb` gelandet).
-- Weiter offen bei adorfer: realer Config-Mode-Test mit Bestandsknoten und
-  mit neuem Knoten bis „online in der gewählten Domain“ (2),
-  NodeMonitor-App am Handy (6).
-- Weiter offen auf Seite der Supernodes: Kea außerhalb 10.NN.128.0/19 (4).

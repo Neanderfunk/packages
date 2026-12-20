@@ -2,7 +2,7 @@
 
 Stand 07.10.2026. Paket `ffac-autoupdater-wifi-fallback` aus
 freifunk-gluon/community-packages (bei uns gepinnt auf `1900131`, unter 2025.1
-über den Feed `community`; für die Sackgasse 2021.1 als Kopie im Feed-Zweig
+über den Feed `community`; für die Sackgasse 2021.1 als Kopie im Feed-Branch
 `v2021.1.x`, Stand `1493e17`). Zwischen beiden Ständen hat sich am Paket nichts
 geändert; was hier steht, gilt für beide Linien. Die Beschreibung folgt dem Code
 (`/usr/sbin/autoupdater-wifi-fallback`, `autoupdater-wifi-fallback/util.lua`,
@@ -21,7 +21,7 @@ dessen Nachbarn schon auf einer neuen Firmware mit inkompatiblem Mesh sind.
 
 **Wann er läuft:** stündlich per micrond. Die Minute legt
 `510-autoupdater-wifi-fallback` fest: 10 Minuten nach der Minute des
-Autoupdaters (`/usr/lib/micron.d/autoupdater`). Beim 4402 lief der Autoupdater
+Autoupdaters (`/usr/lib/micron.d/autoupdater`). Auf dem Testknoten lief der Autoupdater
 zur :49, der Fallback zur :59. Eine Sperre (`/var/lock/autoupdater-wifi-fallback.lock`)
 verhindert parallele Läufe.
 
@@ -32,12 +32,12 @@ verhindert parallele Läufe.
 - `autoupdater.settings.enabled = 1`. Wer den Autoupdater abschaltet, schaltet
   damit auch den Fallback ab.
 - Uptime mindestens 3600 s.
-- Für den Zweig (`autoupdater.settings.branch`, mit `-b` überschreibbar) gibt
+- Für den Branch (`autoupdater.settings.branch`, mit `-b` überschreibbar) gibt
   es eine Sektion in `/etc/config/autoupdater`, sonst bricht er mit Fehler ab.
 
 **Was als „offline“ gilt:** keine Datei `/var/gluon/state/has_default_gw4`
 (gluon-state-check: kein Gateway in `batctl gwl`; in der 2021.1-Kopie direkt
-geprüft) **und** keiner der Mirror-Hosts des Zweigs antwortet auf
+geprüft) **und** keiner der Mirror-Hosts des Branches antwortet auf
 `ping -w2 -c1`. Ist eines davon erfüllt, gilt der Knoten als online und der
 Merker wird gelöscht.
 
@@ -45,7 +45,7 @@ Merker wird gelöscht.
 
 - Der erste Lauf, der offline feststellt, schreibt die Uhrzeit nach
   `autoupdater-wifi-fallback.settings.unreachable_since`, jeder weitere nach
-  `last_run`. Beides nur per `uci save`, also im RAM: **ein Neustart setzt die
+  `last_run`. Beides nur per `uci save`, also im RAM: **ein Reboot setzt die
   Zeit zurück.**
 - Fallback erst, wenn `unreachable_since + 7200 < jetzt`, also **streng mehr
   als 2 h**. Weil der Lauf stündlich zur selben Minute kommt, liegt der Lauf
@@ -61,13 +61,13 @@ Merker wird gelöscht.
 1. Log `going to fallback mode`, `wifi down`, wpad aus. Damit sind auch die
    eigenen Client-WLANs weg.
 2. Je Radio ein Scan (iwinfo), behalten werden SSIDs, die „freifunk“ in
-   beliebiger Groß/Kleinschreibung enthalten. Das trifft „Freifunk“ und
+   beliebiger Groß-/Kleinschreibung enthalten. Das trifft „Freifunk“ und
    „Freifunk verschluesselt“ (OWE), aber nicht die Offline-SSIDs anderer
    Knoten (`FF_Offline_...`). Die Reihenfolge ist die des Scans, nicht nach
    Signal sortiert.
 3. Je Treffer: Interface `fallback_if` (managed) auf dem phy, `iw connect`
    offen auf SSID und BSSID, dynamische Interfaces `fallback` (DHCP) und
-   `fallback6` (DHCPv6), 20 s warten, dann `autoupdater -f -b <zweig>`.
+   `fallback6` (DHCPv6), 20 s warten, dann `autoupdater -f -b <branch>`.
    Bei OWE scheitert der offene Connect; das kostet nur Zeit.
 4. Findet der Autoupdater ein neueres Image, flasht er, und der Knoten startet
    mit der neuen Firmware. Die Konfiguration bleibt.
@@ -88,7 +88,7 @@ Fallbacks.
 
 **Von Hand:** `autoupdater-wifi-fallback -f` überspringt Vorbedingungen und
 Zeitgrenze und geht sofort in den Fallback, sobald die Offline-Prüfung
-fehlschlägt, mit `-b <zweig>` auf einem anderen Zweig. **Das flasht**, wenn es
+fehlschlägt, mit `-b <branch>` auf einem anderen Branch. **Das flasht**, wenn es
 ein Image gibt.
 
 **respondd:** `nodeinfo.software.autoupdater.wifi-fallback` (true/false, nur
@@ -96,29 +96,32 @@ ein Image gibt.
 
 ## Zusammenspiel mit unseren Paketen
 
-- **wifi-blackout** (Neustart des WLANs, später Reboot, wenn lange keine Station
-  da ist): greift frühestens 281 min nach Boot oder letzter Aktion und nach
-  171 min ohne Station ein, zuerst nur mit WLAN-Neustart, den Reboot erst
-  281 min später. Der Fallback kommt bei einem offline gegangenen Knoten
-  davor. Während der Fallback läuft, ist kein WLAN-Interface oben, wifi-blackout
+- **wifi-blackout** (WLAN-Neustart, später Reboot, wenn lange keine Station
+  da ist):
+  - greift frühestens 281 min nach Boot oder letzter Aktion ein, und erst nach
+    171 min ohne Station;
+  - erste Stage ist ein WLAN-Neustart, der Reboot kommt frühestens 281 min
+    danach.
+
+  Der Fallback kommt bei einem offline gegangenen Knoten davor. Während der Fallback läuft, ist kein WLAN-Interface oben, wifi-blackout
   tut dann nichts. Nur Knoten, die schon vorher nie Clients hatten, können einen
   Zyklus Verzögerung bekommen.
-- **Weekly Reboot und andere Neustarts** setzen den Merker zurück (RAM). Ein
+- **Weekly Reboot und andere Reboots** setzen den Merker zurück (RAM). Ein
   Knoten, der in kürzeren Abständen als etwa 3 bis 4 h neu startet, kommt nie in
   den Fallback.
 - **ssid-changer** stellt ohne Gateway auf die Offline-SSID um; der Hostname
-  wird darin mit „...“ gekürzt (`FF_Offline_dias-104...est-4402`).
-- **neanderfunk-domainhelper** (durchgespielt 22.11.2026, #22 im
-  automesh-Entwurf): kein Konflikt, keine Anpassung nötig.
+  wird darin mit „...“ gekürzt (`FF_Offline_meinknoten-...-1234`).
+- **neanderfunk-domainhelper** (durchgespielt 22.11.2026, Punkt 22 in
+  [entwurf-automesh.md](entwurf-automesh.md)): kein Konflikt, keine Anpassung nötig.
   - `island` in 25_hvb (5 min ohne Gateway) und Fall a (Kanal, 60 min)
     greifen lange vor dem Fallback (frühestens gut 3 h nach dem Boot).
   - `follow`: Der Knoten sieht ein fremdes Gateway, `has_default_gw4`
     steht, der Fallback hält ihn für online und läuft nicht.
   - `island` Fall b (Domain über WLAN, 600 min): Hier kommt der Fallback
     vorher, stündlich. Die Wartezeit von `island` läuft weiter (Datei in
-    `/tmp`, kein Neustart); ein Scan während der Fallback-Minuten findet
+    `/tmp`, kein Reboot); ein Scan während der Fallback-Minuten findet
     nichts und wird 5 min später wiederholt. Findet der Fallback ein neueres
-    Image, flasht er, und die 600 min beginnen nach dem Neustart von vorn:
+    Image, flasht er, und die 600 min beginnen nach dem Reboot von vorn:
     gewollt, der Knoten ist dann aktuell.
 - **ap-timer**: Er schaltet das Client-WLAN über das uci-Delta ab. `wifi up` am
   Ende eines Fallbacks ohne Update baut die WLANs aus uci samt Delta neu, eine
@@ -127,24 +130,22 @@ ein Image gibt.
 
 ## Praxistest am 06.10.2026 (TL-WR1043ND v2, Gluon 2025.1)
 
-Knoten `dias-1043v2-test-4402`, Domain 21_dias. Ziel: Ein isolierter Knoten mit
+Testknoten TL-WR1043ND v2 in der Test-Domain 21_dias. Ziel: Ein isolierter Knoten mit
 herabgesetzter Versionsnummer soll ohne Eingriff per Fallback auf die aktuelle
 Testfirmware kommen.
 
-**Vorbereitung** (alles per uci und commit, danach Neustart):
+**Vorbereitung** (alles per uci und commit, danach Reboot):
 
 - Firmware 2025.1-Testbau, `/lib/gluon/release` auf `26100500-tst` gesetzt,
   damit `26100604bro` als neuer gilt.
-- Autoupdater Zweig `broken`, Mirror auf den Testbau-Server
-  (images-1791252771).
+- Autoupdater-Branch `broken`, Mirror auf den Server des Testbuilds.
 - WLAN-Mesh aus (2.4 GHz nur Client), Kanal 13, auf dem es keine eigenen
   Mesh-Nachbarn gab; VPN aus; LAN ohne Rolle; Checks von linkcheck und hotfix
   aus (außer dem Watchdog), wifi-blackout aus.
 - Rückweg ohne Handarbeit: ein Skript in `sysupgrade.conf`, aufgerufen aus
   `rc.local`, das nach dem ersten Boot mit echter Firmware die Testeinstellungen
   zurücknimmt und neu startet.
-- Mitschnitt des Syslogs über einen WLAN-Stick an einem PC in Reichweite,
-  verbunden mit dem Client-WLAN des Knotens.
+- Mitschnitt des Syslogs über einen Rechner im Client-WLAN des Knotens.
 
 **Zeitablauf:**
 
@@ -178,7 +179,7 @@ Wiederholung) und der Fall mehrerer Treffer mit fehlschlagendem ersten.
 **Fehler im Testaufbau** (nicht im Paket), als Hinweis für Wiederholungen:
 
 - Die Autoupdater-Einstellungen erst **nach** dem letzten `gluon-reconfigure`
-  ändern. Das Reconfigure schreibt die Zweige aus der site.conf neu, und
+  ändern. Das Reconfigure schreibt die Branches aus der site.conf neu, und
   neanderfunk-migrate-updatebranch stellt `broken` auf `stable` zurück. Beim
   ersten Anlauf stand der Knoten deshalb auf `stable` und hätte nichts gefunden
   (um 20:05 von Hand korrigiert).
@@ -189,6 +190,6 @@ Wiederholung) und der Fall mehrerer Treffer mit fehlschlagendem ersten.
   repariert, um 23:42 war der Knoten wieder normal im Netz.
 - Den Mitschnitt-Supplicant auf die Offline-SSID mit der **gekürzten** Form
   einstellen, sonst ist der Knoten nach der Umstellung nicht mehr erreichbar.
-- Nach einem Neustart ist `/tmp` leer. Testketten deshalb mit `set -e` bzw.
+- Nach einem Reboot ist `/tmp` leer. Testketten deshalb mit `set -e` bzw.
   `&&` bauen, sonst laufen die folgenden Schritte ohne die Dateien aus `/tmp`
   weiter.

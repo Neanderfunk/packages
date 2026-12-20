@@ -1,8 +1,10 @@
 # Muster im Syslog eines Freifunk-Knotens erkennen
 
-Anleitung für eine auswertende Instanz — zentraler Syslog-Empfänger, Zeitreihen,
-Alarmierung. Beschrieben ist der Stand der Neanderfunk-Pakete auf Gluon
-v2023.2.x (Firmware-Release `26090803bro` und neuer).
+Anleitung für eine auswertende Instanz (zentraler Syslog-Empfänger, Zeitreihen,
+Alarmierung). Geschrieben für die Neanderfunk-Pakete auf Gluon v2023.2.x
+(Firmware-Release `26090803bro` und neuer), am 20.12.2026 gegen v2025.1.x
+abgeglichen: Die Muster stehen so im Code, nur die von
+`neanderfunk-mt7915-backlog` gibt es dort nicht mehr (gekennzeichnet).
 
 Der Knoten selbst filtert und verdichtet **nicht**. Er schickt Zeilen, die
 Intelligenz sitzt hier. Das ist Absicht: verdichtet man auf dem Knoten, muss man
@@ -56,13 +58,13 @@ flottenweit klein, weil alle Knoten dieselben paar Dutzend Muster teilen.
 | --- | --- | --- |
 | `neanderfunk-healthcheck` | hotfix | Gesundheit *dieses Geräts* |
 | `neanderfunk-checkhostapd` | hotfix | hostapd bedient die AP-Interfaces |
-| `hotfix-IfNoWificlient` | hotfix | Clients waren da und sind alle weg |
+| `hotfix-IfNoWificlient` | hotfix | Clients waren da und sind alle weg (Ausnahme von `neanderfunk-<...>`, so im Code) |
 | `neanderfunk-hotfix` | hotfix | gemeinsame Meldungen, Reboots |
 | `neanderfunk-linkcheck` | linkcheck | Netz *um das Gerät herum* |
-| `neanderfunk-mt7915-backlog` | mt7915-backlog | mt7915-Treiber-Workaround |
+| `neanderfunk-mt7915-backlog` | mt7915-backlog | mt7915-Treiber-Workaround (nur v2023.2.x) |
 | `neanderfunk-ssid-changer` | ssid-changer | Offline-SSID |
 | `neanderfunk-wifi-blackout` | wifi-blackout | Radios oben, aber taub |
-| `neanderfunk-weeklyreboot` | weeklyreboot | wöchentlicher Neustart |
+| `neanderfunk-weeklyreboot` | weeklyreboot | wöchentlicher Reboot |
 
 In eckigen Klammern hinter dem Tag steht der **Check-Name**. Der ist zugleich der
 UCI-Schlüssel, mit dem der Check abschaltbar ist
@@ -73,7 +75,7 @@ einen Fehlalarm meldet, kann also direkt den Schalter mitliefern.
 
 Vier Klassen. Nur Klasse C und D sind Vorfälle.
 
-### A — Zustand, harmlos, wiederkehrend
+### A: Zustand, harmlos, wiederkehrend
 
 Zählen, nicht alarmieren.
 
@@ -81,30 +83,30 @@ Zählen, nicht alarmieren.
 | --- | --- |
 | `neanderfunk-linkcheck: batadv\.\S+:N .*` | die Zusammenfassung, eine Zeile mit allen Zählern. Seit Feed-Commit `7d031be` nur noch **bei Zustandsänderung**, sonst stündlich als Lebenszeichen. Bleibt sie länger als 70 min aus, ist der Knoten still oder tot |
 | `\[bsses\] \S+ is wifi6/mt7915, not scanning it` | einmal je Interface und Boot. Guter Boot-Marker |
-| `mt7915-backlog: \S+: backlog N \(below N\)` | Normalbetrieb |
+| `mt7915-backlog: \S+: backlog N \(below N\)` | Normalbetrieb (nur v2023.2.x) |
 | `ssid-changer: node is online` / `node is offline` | Zustandswechsel der Offline-SSID |
 | `weeklyreboot: scheduled reboot in N seconds` | geplant |
 
-### B — Absichtlich unterlassene Aktion
+### B: Absichtlich unterlassene Aktion
 
 Der Knoten hat etwas gefunden und **nicht** gehandelt. Das ist Auslegung, kein
-Fehler — aber es ist der Vorbote von C.
+Fehler, aber der Vorbote von C.
 
 | Muster | Bedeutung |
 | --- | --- |
 | `.* - no action taken, uptime below \S+\.settings\.reboot_uptime_min` | jünger als die Karenzzeit (Vorgabe 60 min) |
 | `wifi restart skipped, another check is already restarting wifi` | die gemeinsame Sperre `/var/lock/neanderfunk-wifi.lock` hat gegriffen. Sieben Stellen können WLAN neu starten, diese Sperre verhindert, dass sie ineinanderlaufen |
 | `wifi restart skipped, last one was Nmin ago \(hotfix\.settings\.hostapd_cooldown_min=N\)` | Abklingzeit |
-| `backlog N over N, but wifi was restarted Nmin ago` | dito, mt7915 |
+| `backlog N over N, but wifi was restarted Nmin ago` | dito, mt7915 (nur v2023.2.x) |
 | `safety checks failed .*, exiting with error code 2` | ein Autoupdater-Lauf läuft, alles gehalten |
 | `weeklyreboot: .*skipping this week's reboot` | Autoupdater oder Uptime < 1 h |
 
 **Wichtig:** Häuft sich B, ohne dass C folgt, blockiert etwas dauerhaft. Ein
 liegengebliebenes `/tmp/hotfix.autoupdater-flashing` etwa entwaffnet das gesamte
-Sicherheitsnetz still — sichtbar nur daran, dass `safety checks failed`
+Sicherheitsnetz still, sichtbar nur daran, dass `safety checks failed`
 unaufhörlich kommt.
 
-### C — Befund mit Eskalationsstufe
+### C: Befund mit Eskalationsstufe
 
 Hier steckt die eigentliche Semantik. Die Stufen sind **aufeinanderfolgende
 Läufe**, nicht Zeit.
@@ -116,7 +118,8 @@ neanderfunk-linkcheck: [<check>] lost neighbours 1st: <linkname>.<check>
                                               4th: ..., rebooting!
 ```
 
-`linkcheck.sh` läuft `*/5`. Also: 1st bis 4th ≈ 20 Minuten, wenn es durchläuft.
+`linkcheck.sh` läuft `*/5`. Vom 1st bis zum 4th sind es also drei Intervalle,
+rund 15 Minuten; ab Beginn der Störung bis zum Reboot bis zu 20 Minuten.
 
 Zwei Dinge, die man von außen nicht raten kann:
 
@@ -124,7 +127,7 @@ Zwei Dinge, die man von außen nicht raten kann:
   gesehen hat (`/tmp/linkcheck.<...>.inhood`). Ein Knoten, der legitim allein
   steht, eskaliert nie. Deshalb ist ein `1st` auf einem frisch aufgestellten
   Knoten unmöglich, und ein `1st` auf einem etablierten Knoten aussagekräftig.
-* Die Marker liegen in `/tmp`. Nach einem Reboot ist alles entschärft — eine
+* Die Marker liegen in `/tmp`. Nach einem Reboot ist alles entschärft. Eine
   Störung kostet also **höchstens einen Reboot**, danach wartet der Knoten, bis
   er wieder echte Nachbarn gesehen hat.
 
@@ -143,7 +146,7 @@ Weitere Befunde derselben Klasse:
 | `batman interface \S+ gone missing` | `batinterfaces` | dito |
 | `\[wifi_blackout\] no associated station on any radio for N min \(attempt N\)` | `wifi_blackout` | Neustart, dann Reboot |
 
-### D — Aktion ausgeführt
+### D: Aktion ausgeführt
 
 | Muster | Wirkung |
 | --- | --- |
@@ -151,20 +154,20 @@ Weitere Befunde derselben Klasse:
 | `\[bsses\] .*3rd: .*, wifi restart` | dito |
 | `\[no_wifi_clients\] .*restarting Wifi` | dito |
 | `\[dfs_failcheck\] hostapd DFS failcheck, restarting wifi` | dito |
-| `mt7915-backlog: .* - restarting wifi` | dito |
-| `ssid-changer: reconfiguring wifi to offline ssid` | SSID umgestellt, kein Neustart |
+| `mt7915-backlog: .* - restarting wifi` | dito (nur v2023.2.x) |
+| `ssid-changer: reconfiguring wifi to offline ssid` | SSID umgestellt, kein Reboot |
 | `rebooting\.\.\. reason: \[(\S+)\] .*` | **Reboot.** Der Grund in Klammern ist der Check-Name |
 | `.*4th: .*, rebooting!` | **Reboot** durch linkcheck |
-| `\[watchdog\] .*, rebooting via sysrq` | **Reboot**, micrond war 15 min tot. Geht über `/dev/kmsg`, nicht über syslog — im weitergeleiteten Log also evtl. nicht sichtbar |
+| `\[watchdog\] .*, rebooting via sysrq` | **Reboot**, micrond war 15 min tot. Geht über `/dev/kmsg`, nicht über syslog, im weitergeleiteten Log also evtl. nicht sichtbar |
 | `reboot did not take effect within \d+s, forcing via sysrq` | **Selten und ernst**: `reboot -f` ist im Kernel hängengeblieben, der Knoten wurde über sysrq `b` hart neu gestartet. Ebenfalls über `/dev/kmsg`. Häuft sich das auf einem Gerätetyp, hängt dort ein Treiber im `shutdown` |
 
-Die ersten sechs Reboot-Gründe überleben den Neustart in
-`/lib/gluon/neanderfunk/reboot.log` — eine Zeile je Reboot, mit Datum und dem
+Die ersten sechs Reboot-Gründe überleben den Reboot in
+`/lib/gluon/neanderfunk/reboot.log`, eine Zeile je Reboot, mit Datum und dem
 vollen Grund. Dort schreiben inzwischen alle Stellen hinein, die einen Knoten
 neu starten: `hotfix` (Checks und Watchdog), `linkcheck` (vierte Stufe und
 Gateway) und `wifi-blackout`. Wer per SSH nachsieht: das ist die erste Datei.
 
-Beim Watchdog ist sie sogar die einzige Quelle — dessen Meldung geht über
+Beim Watchdog ist sie sogar die einzige Quelle: Dessen Meldung geht über
 `/dev/kmsg` und taucht im weitergeleiteten Syslog unter Umständen gar nicht
 auf. Steht dort statt der Uhrzeit `uptime=NNNNs`, hat der Knoten beim
 Schreiben nicht einmal mehr `date` forken können; das ist für sich schon ein
@@ -191,15 +194,15 @@ Die Musterdimension bleibt klein; die Kardinalität steckt in `node`.
 
 ## 6. Alarmregeln, die sich lohnen
 
-* **`nf_action{action="reboot"}` > 2 pro Knoten und Tag** — ein Knoten, der sich
+* **`nf_action{action="reboot"}` > 2 pro Knoten und Tag:** Ein Knoten, der sich
   wiederholt neu startet, hat ein Problem, das der Reboot nicht löst.
-* **`nf_finding{stage="4th"}` überhaupt** — vier Stufen sind rund 20 Minuten
+* **`nf_finding{stage="4th"}` überhaupt:** vier Stages sind bis zu 20 Minuten
   Störung.
-* **`nf_withheld{reason="autoupdater"}` länger als 6 Stunden** — dann liegt
+* **`nf_withheld{reason="autoupdater"}` länger als 6 Stunden:** Dann liegt
   vermutlich ein Marker fest und das Sicherheitsnetz ist aus.
-* **`nf_finding` gleicher Check über viele Knoten gleichzeitig** — das ist kein
+* **`nf_finding` gleicher Check über viele Knoten gleichzeitig:** Das ist kein
   Knotenproblem, das ist das Netz oder ein Supernode.
-* **Die linkcheck-Zusammenfassung bleibt > 70 min aus** — Knoten still.
+* **Die linkcheck-Zusammenfassung bleibt > 70 min aus:** Knoten still.
 
 Nicht alarmieren auf einzelne `1st`/`2nd`: die sind Alltag, und genau dafür gibt
 es die Stufen.
@@ -210,7 +213,7 @@ Aus eigener Erfahrung, jeder davon hat hier schon zu einer falschen Schlussfolge
 geführt:
 
 **Die Uhr springt.** Die Geräte haben keine RTC. Beim Boot setzt `sysfixtime` die
-Uhr auf den Zeitstempel der neuesten Datei im Flash — also auf den letzten
+Uhr auf den Zeitstempel der neuesten Datei im Flash, also auf den letzten
 Schreibvorgang, oft Tage alt. Erst NTP zieht sie nach vorn. Ein Logpuffer beginnt
 deshalb regelmäßig mit Zeilen, die scheinbar aus der Vergangenheit stammen, und
 springt dann. **Alle Zeitstempel vor dem NTP-Sprung sind falsch.** Für Zeitreihen
@@ -231,7 +234,7 @@ Knoten ohne Uplink reicht der Puffer nur rund **40 Minuten** zurück, auf einem
 ruhigen mehrere Tage.
 
 **`logread | grep -c` ist keine Rate.** Sobald der Puffer umläuft, altern
-Zeilen im selben Takt heraus, in dem neue dazukommen — die Zählung bleibt dann
+Zeilen im selben Takt heraus, in dem neue dazukommen; die Zählung bleibt dann
 konstant, egal wie viel passiert. Über Zeitstempel gehen oder den Strom mitlesen.
 
 **Ein leeres Tag-Feld kommt vor.** Manche Meldungen erscheinen als
@@ -239,13 +242,13 @@ konstant, egal wie viel passiert. Über Zeitstempel gehen oder den Strom mitlese
 
 **Client-MACs stehen selten im Log.** Über vier Knoten und bis zu 65 Stunden
 waren es zehn Zeilen, davon sieben hostapd-Assoziationen auf einem einzigen
-Gerät. Wer Vendor-Statistiken bauen will, findet sie hier nicht — und wer sich
+Gerät. Wer Vendor-Statistiken bauen will, findet sie hier nicht. Und wer sich
 um Datenschutz sorgt, sollte wissen, dass batman-adv die Client-MACs ohnehin an
 **jeden** Knoten im Netz verteilt (`batctl tg`).
 
 ## 8. Womit man anfängt
 
-1. Zeilen entgegennehmen, normalisieren, Muster zählen. Ohne jede Regel — nach
+1. Zeilen entgegennehmen, normalisieren, Muster zählen. Ohne jede Regel; nach
    einem Tag weiß man, welche zwanzig Muster 95 % ausmachen.
 2. Die Klassen A bis D aus Abschnitt 4 darauf legen.
 3. Erst dann alarmieren, und zwar nur auf Abschnitt 6.

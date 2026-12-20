@@ -3,17 +3,19 @@
 Seit 21.11.2026 Teil von `neanderfunk-domainhelper` (Abschnitt 0), der
 Name des Entwurfs bleibt.
 
-Stand 21.11.2026, Fassung 3 (Zuschnitt in Abschnitt 0, sonst Fassung 2
-vom 02.10.2026). Noch kein Code, Testtermin offen. Die
-Entstehung mit beiden Reviews steht in der
-Git-Historie dieser Datei (Fassung 1 bis 9bfdd64). Hier steht nur noch der
-bereinigte Stand. Herkunft einzelner Regeln in Klammern: (A) = Entscheidung
-adorfer, (R1-x) / (R2-x) = erstes bzw. zweites Review.
+Fassung 3 vom 21.11.2026 (Zuschnitt in Abschnitt 0, sonst Fassung 2 vom
+02.10.2026). Fassung 3 ist weitgehend gebaut, als Teile `bridge`, `follow`
+und `island` in `neanderfunk-domainhelper`; den Stand je Feature führt die
+Tabelle in Abschnitt 17, das Verhalten im Betrieb
+[matrix-domainwechsel.md](matrix-domainwechsel.md). Die Entstehung mit
+beiden Reviews steht in der Git-Historie dieser Datei (Fassung 1 bis
+9bfdd64). Herkunft einzelner Regeln in Klammern: (A) = Entscheidung im
+Projekt, (R1-x) / (R2-x) = erstes bzw. zweites Review.
 
 ## 0. Zuschnitt 21.11.2026 (A)
 
-Fassung 3 engt den Entwurf ein. Wo die Abschnitte 1 bis 16 mehr vorsehen,
-gilt dieser Abschnitt.
+Fassung 3 engt den Entwurf ein. Wo die Abschnitte 1 bis 16 abweichen,
+gelten dieser Abschnitt und die Tabelle in Abschnitt 17.
 
 - **Handelnde Knoten:** nur Knoten mit der aktuellen Firmware, also
   Multi-Domain 2025.1. Jeder Knoten hat alle Domains an Bord und meldet
@@ -22,31 +24,32 @@ gilt dieser Abschnitt.
   Firmware.
 - **VXLAN ausgeklammert:** keine Suche nach VXLAN am LAN, kein Beitritt
   über eine zweite VNI. Der Sniffer aus 6.2 entfällt damit vorerst.
-- **Trennen von Domain-Brücken (Fall A, Abschnitt 7) ist das wichtige
+- **Trennen von Domain-Brücken (Fall A, Abschnitt 7) ist das wichtigste
   Feature** und der erste Eingriff.
 - **Beitritt nur per WLAN-Mesh (802.11s), nur für Knoten ohne
   VPN-Uplink**, also Inseln. Fassung 3 ersetzt dafür den Laufzeit-Beitritt
   zu einem fremden Netz aus 6.3 durch zwei Fälle (A, 21.11.), jeweils erst
-  nach einer Schonzeit ohne Gateway:
-  - **a) Mesh der eigenen Domain auf einem anderen Kanal**, Schonzeit
+  nach einer Wartezeit ohne Gateway:
+  - **a) Mesh der eigenen Domain auf einem anderen Kanal**, Wartezeit
     60 min. Der Knoten stellt das Radio dauerhaft auf diesen Kanal (A,
-    21.11.), sonst stünde er nach jedem Neustart wieder 60 min ohne Netz.
+    21.11.), sonst stünde er nach jedem Reboot wieder 60 min ohne Netz.
     `channel = auto` zählt als anderer Kanal: Dort ist das Mesh aus, weil
     mac80211 ohne feste Frequenz keinem Mesh beitritt.
-  - **b) Mesh einer anderen Domain dieser Firmware**, Schonzeit 600 min.
+  - **b) Mesh einer anderen Domain dieser Firmware**, Wartezeit 600 min.
     Der Knoten wechselt dauerhaft **Domain und Kanal** (A, 21.11.): den
     Kanal, auf dem er das Mesh gefunden hat, auch wenn das nicht der
     Standardkanal der neuen Domain ist. Sonst stünde er nach jedem
-    Neustart (Weekly Reboot) wieder auf dem Standardkanal und 60 min ohne
+    Reboot (Weekly Reboot) wieder auf dem Standardkanal und 60 min ohne
     Netz, bis Fall a greift. Reihenfolge wegen
     neanderfunk-preserve-wifichannel, das nach einem Domainwechsel einmal
     die Kanäle der neuen Domain einträgt: `gluon-switch-domain --no-reboot`,
     danach Kanal per `channel` (setzt `preserve_channels_<band>`), commit,
-    Neustart. Beim Bau prüfen, dass das einmalige Eintragen schon im
+    Reboot. Beim Bau prüfen, dass das einmalige Eintragen schon im
     Wechsel passiert und nicht erst beim nächsten Start.
   - **Kanal speichern, in a und b** (A, 21.11.): Ist der gefundene Kanal
-    der Standardkanal der (neuen) Domain, wird nichts festgeschrieben, der
-    Knoten folgt weiter der Domain. Ist er es nicht, wird er gespeichert
+    der Standardkanal der (neuen) Domain, wird der Kanalschutz
+    zurückgenommen (`preserve_channels_<band>=0`), der Knoten folgt weiter
+    der Domain. Ist er es nicht, wird er gespeichert
     und per `preserve_channels_<band>` geschützt (Befehl `channel`), damit
     ein Firmware-Update ihn nicht auf den Domain-Standard zurücksetzt.
   - **Nicht zu Knoten, die selbst offline sind** (A, 21.11.): Sendet der
@@ -62,8 +65,8 @@ gilt dieser Abschnitt.
     Zurückwechsel-Sperre braucht es dann nicht. Ohne Offline-Signal
     (ssid-changer aus, kein Client-AP auf dem Radio) gilt der Knoten als
     unbekannt, Wechsel erlaubt.
-  Die Schonzeit zählt ab dem Zeitpunkt, seit dem kein Gateway in `gwl`
-  steht, nach einem Neustart ab dem Start. Dazu kommt je Knoten ein
+  Die Wartezeit zählt ab dem Zeitpunkt, seit dem kein Gateway in `gwl`
+  steht, nach einem Reboot ab dem Start. Dazu kommt je Knoten ein
   fester Versatz von 0 bis 15 min aus der MAC (Vorschlag): Fallen mehrere
   Knoten einer Wolke gleichzeitig aus, wechselt einer zuerst, die anderen
   sehen danach über das LAN-Mesh wieder ein Gateway und bleiben.
@@ -74,7 +77,7 @@ gilt dieser Abschnitt.
   - *Unterkunft, ein Internetzugang an der Pforte, Richtfunk zu vier
     Häusern, je Haus drei Router per LAN-Mesh am Dach-Richtfunk.* Ein
     Dach-Richtfunk fällt aus, das Haus ist ohne Gateway. Nach der
-    Schonzeit wechselt ein Knoten auf den Kanal eines Routers im
+    Wartezeit wechselt ein Knoten auf den Kanal eines Routers im
     Nachbarhaus (dort keine Offline-SSID), das Haus ist wieder im Netz.
     Den WLAN-Mesh-Link nach der Reparatur des Dachs räumt man von Hand
     auf (Kanal bleibt gespeichert).
@@ -85,9 +88,11 @@ gilt dieser Abschnitt.
   Link und Adresse: nie wechseln“. Sie hielte bei einem Ortsausfall auch
   Knoten ohne Offline-Signal fest, verhinderte aber den Fall
   „Telekom-Anschluss gekündigt, Speedport läuft weiter“: WAN hat Link und
-  Adresse, aber kein Internet, und der Knoten käme nie ins Mesh. Weil in beiden Fällen kein
-  fremdes Gateway nur geliehen ist, entfällt das Auflösen samt seiner
-  Folgen (6.1 Bedingung 2, 7 Notbremse, 9 linkcheck, 10 Marker).
+  Adresse, aber kein Internet, und der Knoten käme nie ins Mesh.
+
+  In a und b wechselt der Knoten dauerhaft in ein Netz unserer Firmware, er
+  leiht kein fremdes Gateway. Das Auflösen entfällt damit, samt 6.1
+  Bedingung 2, Notbremse (7), linkcheck-Änderung (9) und Marker (10).
 - **bridge auch auf 64-MB-Geräten** (A, 21.11.).
 - **Beitritt nur zu Meshes unserer eigenen Domains** (A, 21.11.): Die
   Mesh-IDs kommen aus `/lib/gluon/domains/*.json` der eigenen Firmware.
@@ -106,35 +111,36 @@ gilt dieser Abschnitt.
   - das Gateway in `gwl` kommt über diese Nachbarn;
   - keine WLAN-Mesh-Nachbarn der eigenen Domain, damit kein Knoten hinter
     ihm das Netz verliert;
-  - gegen Pendeln und Flash-Verschleiß höchstens ein automatischer Wechsel
-    je Tag, Zeitpunkt im Flash vermerkt, sonst nur melden.
+  - ~~gegen Pendeln und Flash-Verschleiß höchstens ein automatischer
+    Wechsel je Tag~~ (verworfen 22.11.2026, keine Tagesgrenze, siehe #9 in
+    Abschnitt 17).
   Ein Knoten mit eigenem VPN wechselt nie selbst, er trennt (Fall A).
 - **Erkennen** der LAN-Nachbarn und ihrer Domain gibt es schon in
   `neanderfunk-domainhelper` (`batctl n` und `gluon-neighbour-info` je
   Mesh-Interface, Stand 0.3). automesh baut darauf auf.
 
-- **Paket:** automesh wird Teil von `neanderfunk-domainhelper` (A, 21.11.),
-  kein eigenes Paket `neanderfunk-automesh`. Ein Quellpaket mit gemeinsamer
-  Shell-Bibliothek. Damit Entscheidung 4 (kein automesh auf 64-MB-Geräten)
-  greift, kommt der Teil mit Beitritt und WLAN als eigenes Binärpaket aus
-  demselben Quellpaket, das die lowmem-Gruppen nicht bekommen. Der Name
-  „automesh“ bleibt für den Funktionsteil.
+- **Paket:** automesh ist Teil von `neanderfunk-domainhelper` (A, 21.11.),
+  kein eigenes Paket `neanderfunk-automesh`, mit gemeinsamer
+  Shell-Bibliothek. Alle Teile laufen auch auf 64-MB-Geräten (#24 in
+  Abschnitt 17); das zunächst geplante eigene Binärpaket für Beitritt und
+  WLAN entfällt damit (#29). Der Name „automesh“ bleibt für den
+  Funktionsteil.
 - **Ganz in Shell** (A, 21.11.): auch der heutige Lua-Teil von
   `neanderfunk-domainhelper` (`locate`) wird nach Shell portiert. Werkzeuge:
-  `jsonfilter` zum Lesen, `jshn` zum Schreiben (escaped SSIDs sicher),
+  `jsonfilter` zum Lesen, `jshn` zum Schreiben (escapet SSIDs korrekt),
   `nf_site_get` für Site und Domain, `awk` für `iw`-Ausgaben. Grund: Jeder
   Lua-Start lädt Interpreter und Module vom Flash; auf 64-MB-Geräten zeigt
-  sich das als Refaults (C25, 12.09.). Für den 60-s-Takt von automesh zählt
+  sich das als Refaults (gemessen an einem Archer C25, 12.09.2026). Für den 60-s-Takt von automesh zählt
   das, und eine gemeinsame Bibliothek braucht eine Sprache.
 
 Reihenfolge:
 
 1. Erkennen und melden in allen Domains (Syslog, respondd, Banner), ohne
-   Eingriff.
+   Eingriff. Umgesetzt (#1, #2).
 2. linkcheck-Marker nur bei Heimat-Gateway (Abschnitt 9), auf allen
-   Geräten. Muss vor dem Beitritt im Feld sein.
-3. Trennen (Fall A) und Domainwechsel ohne VPN am Kabel.
-4. WLAN-Beitritt für Inseln.
+   Geräten. Verworfen (#6).
+3. Trennen (Fall A) und Domainwechsel ohne VPN am Kabel. Umgesetzt (#7, #9).
+4. WLAN-Beitritt für Inseln. Umgesetzt (#14).
 
 Was aus Fassung 2 umgesetzt, geplant, aufgeschoben oder verworfen ist,
 führt Abschnitt 17. Dort steht auch, auf welche Entscheidung sich der Stand
@@ -145,9 +151,9 @@ stützt, damit wir sie später gezielt wieder aufgreifen können.
 **Hauptfall: falsche Firmware oder falsche Domain am LAN-Mesh.** Wir fahren
 `mesh.vxlan = false`. Steckt ein Knoten einer anderen Domain im LAN-Mesh,
 verschmelzen beide Domains sofort über rohes batman (Domain-Brücke). Echter
-Feldfall: Holzmichel-a36a (UniFi AC Mesh Pro, Firmware dus-13_dusfl) hängt
-seit 09.12.2025 über Holzmichel-c501 im Mesh von 21_dias. Laut adorfer war es
-eine falsche Firmware und wurde nie bemerkt, weil beide Domains dieselben
+Feldfall: Ein UniFi AC Mesh Pro mit Firmware `dus-13_dusfl` hing seit
+09.12.2025 über einen Knoten in `21_dias` in deren Mesh. Ursache war eine
+falsche Firmware; sie wurde nie bemerkt, weil beide Domains dieselben
 IPv4- und öffentlichen IPv6-Präfixe haben. Abgleich Domain gegen
 Gateway-Domain über alle 1590 Online-Knoten (02.10. 18:31): kein weiterer
 Fall.
@@ -202,7 +208,7 @@ fremdes Gateway ist besser als keins (A).
 2. **Eingriffe nur auf positiven Beleg.** Trennen und `merged` nur bei
    "fremd". "Unbekannt" löst nie einen Eingriff aus. Ein hängender respondd
    am Supernode trifft alle Knoten dahinter gleichzeitig und darf flottenweit
-   nichts auslösen (Frage A). Die einzige Ausnahme ist die harmlose
+   nichts auslösen (A). Die einzige Ausnahme ist die harmlose
    Richtung: Ein Randknoten in `joined` löst lieber einmal zu viel auf.
 3. **Nie zwei Netze mit Gateways verbinden.** Eine Insel darf über einen
    Randknoten an ein fremdes Netz. Taucht auf der eigenen Seite ein
@@ -230,8 +236,8 @@ Am WDR3600 durchgespielt (02.10.). Nur batman-adv und respondd:
 3. EUI-64-Link-Local daraus: `fe80::f0be:efff:fe00:2103`. Das ist auch der
    Router im RA.
 4. `gluon-neighbour-info -i br-client -d <ll> -p 1001 -t 3 -r nodeinfo`.
-   kallisto antwortet mit `domain_code: ffnefd21`, `hostname:
-   kallisto_ffnefd21`, `vpn: true` und
+   Der Supernode antwortet mit `domain_code: ffnefd21`, `hostname:
+   <name>_ffnefd21`, `vpn: true` und
    `network.mesh.bat21.interfaces.tunnel: ["02:ca:ff:ee:21:03"]`.
 5. **Gültig nur**, wenn der Originator aus Schritt 1 in den
    Mesh-Interfaces der Antwort steht. Sonst unbekannt.
@@ -241,7 +247,7 @@ Am WDR3600 durchgespielt (02.10.). Nur batman-adv und respondd:
 Domain den Originator `02:ca:ff:ee:<NN>:00`): In `batctl tg` stehen unter
 diesem Originator `f2:be:ef:00:<NN>:00` (der gemeinsame Router, antwortet
 nicht auf respondd) und die bat-Schnittstellen der einzelnen Supernodes
-`f2:be:ef:00:<NN>:<SS>`. sinope antwortet über `fe80::f0be:efff:fe00:2107`
+`f2:be:ef:00:<NN>:<SS>`. Ein Supernode antwortet über `fe80::f0be:efff:fe00:2107`
 mit `domain_code: nef-21_dias` (jetzt im Format des `site_code`, nicht mehr
 `ffnefd21`) und `network.mesh.bat21.interfaces.tunnel: ["02:ca:ff:ee:21:00"]`.
 `dh_gw_domain` fragt deshalb bis zu drei Einträge nacheinander. busybox-`awk`
@@ -251,13 +257,15 @@ kennt kein `strtonum`/`xor`; die EUI-64-Adresse rechnet die Shell
 Versuche: 3 mal je 3 s. Abgefragt wird bei jedem neuen Originator in `gwl`
 und im 60-s-Takt für Gateways, die noch unbekannt sind (R1-8).
 
-**MAC-Schema** (Gateway-Ansible des Maintainers, Rolle gateways_batman;
-Felddaten bestätigen es): `02:ca:ff:ee:<NN>:<SS>`,
-NN = Domainnummer in Dezimalziffern, SS = Supernode (01 pasophae bis
-06 ganymed). Grenzen: Domain ≥ 100 und Supernode ≥ 10 sprengen es, und das
+**MAC-Schema** (Gateway-Konfiguration der Supernodes; Felddaten bestätigen
+es): `02:ca:ff:ee:<NN>:<SS>`, NN = Domainnummer in Dezimalziffern, SS =
+Nummer des Supernodes (01 bis 06). Seit 03./04.11.2026 tragen alle
+Supernodes einer Domain `:00` (siehe Stand 22.11.2026 oben). Grenzen: Domain ≥ 100 und Supernode ≥ 10 sprengen es, und das
 Präfix ist kein Alleinstellungsmerkmal (`02:ca:ff:ee:ba:be`). Deshalb nur
 Auslöser und Heimat-Hinweis, nie Urteil (R1-7). Auf der Karte erscheint
-statt der MAC die node_id `f2beef00NNSS`, weil yanic auflöst.
+statt der MAC die node_id `f2beef00NNSS`: yanic ordnet die Gateway-MAC dem
+Knoten zu, dessen respondd sie als Mesh-Interface meldet (aus dem Ablauf
+abgeleitet, nicht im yanic-Code geprüft).
 
 ## 5. Zustände
 
@@ -331,8 +339,8 @@ Rohes batman braucht keinen Beitritt, das ist Fall B (Abschnitt 6.5).
 - Mesh-ID im Scan (`MESH ID`), jede außer der eigenen und außer `deny`.
   Kein Muster wie `.*-mesh`: Die bgl-Domains heißen `mesh-bgl`, `mesh-lln`
   usw.
-- Scan nur über scan-guard (Stand 29.09.; scan-guard ist in v2025.1.x seit 04.10.2026 entfallen, unter 2025.1 trat der Scan-Fehler nicht mehr auf). Auf MT7915 legte unter 2023.2 jeder Scan das Radio lahm,
-  dort keine WLAN-Suche auf diesem Radio.
+- ~~Scan nur über scan-guard; auf MT7915 keine WLAN-Suche~~ (entfällt,
+  siehe #25 und #26 in Abschnitt 17).
 - Nicht, solange autoupdater-wifi-fallback aktiv ist (R1-15).
 - Beitritt: wifi-iface `mode mesh` mit fremder `mesh_id` als uci-Delta, Netz
   `automesh_wN` (`batadv_hardif`, master bat0), `flock … wifi reconf`.
@@ -349,7 +357,7 @@ Rohes batman braucht keinen Beitritt, das ist Fall B (Abschnitt 6.5).
 |---|---|---|
 | `LOCAL_FORWARD` (Quellfilter) | nichts, 10/8 und `extra_prefixes6` (2a03:2260::/29, 2a13:fcc0::/29) decken alles (R1-6) | fremde Präfixe aus dem RA zusätzlich erlauben, nicht Filter ganz auf |
 | uradvd (gluon-radvd) | läuft weiter: ULA bleibt lokal, Gateway-RA bringt kein ULA und kein RDNSS (gemessen WDR3600) | läuft weiter |
-| DNS | Gateways nennen ihre eigene Adresse (Gateway-Ansible, nicht gemessen); dnsmasq fällt auf die öffentlichen `dns.servers` zurück | dito |
+| DNS | Gateways nennen ihre eigene Adresse (Gateway-Konfiguration, nicht gemessen); dnsmasq fällt auf die öffentlichen `dns.servers` zurück | dito |
 | filter-ra-dhcp, next-node | bleiben | bleiben |
 | ssid-changer | unverändert, gleiche TQ-Kriterien wie daheim (A) | dito |
 | eigene Mesh-Schnittstellen | bleiben in bat0, die Wolke soll das Gateway mitbenutzen | dito |
@@ -435,7 +443,7 @@ auf, mit globaler Sperre.
 
 ## 10. Marker: Entscheidung und Review
 
-adorfer hat entschieden: Nur ein Heimat-Gateway setzt den Marker (A). Das
+Entschieden ist: Nur ein Heimat-Gateway setzt den Marker (A). Das
 zweite Review (R2-4) wollte ihn auch bei unbekanntem Gateway setzen, damit
 nicht beigetreten wird. Die Lösung oben erfüllt beides:
 - Ein Heimat-Hinweis (MAC-Schema mit eigener Domainnummer) setzt ihn auch.
@@ -487,25 +495,26 @@ Erlaubnisliste (A) und kein Ausblenden von Knotendaten.
 
 - LAN in QEMU: unser Image plus ein fremdes x86-Gluon an einer Bridge,
   einmal VXLAN, einmal rohes batman, mit Gateway auf der fremden Seite.
-- WLAN: zwei echte Geräte am Testplatz.
+- WLAN: zwei echte Geräte.
 - Pflichtfälle: jede Zeile der Zustandstabelle, BATMAN_V übersprungen,
   MT7915 scannt nicht, Reboot mitten in jedem Zustand, Supernode-respondd
   angehalten (darf nichts auslösen), linkcheck rebootet nach Auflösen
   nicht, auch auf einem 64-MB-Knoten in der Wolke.
-- Feldfall Holzmichel als Referenz für Fall A (nur lesend).
+- Der Feldfall aus Abschnitt 1 als Referenz für Fall A (nur lesend).
 
 ## 15. Nebenbefunde
 
 - `mesh.vxlan = false`: Jedes fremde Netz mit ebenfalls rohem batman am
   selben Kabel verschmilzt schon heute mit unserem.
 - `roguenets_filter` stand in templates/common/site.conf und wurde von
-  keinem Paket gelesen. Erledigt 04.10.2026 (Entscheidung adorfer): aus allen
+  keinem Paket gelesen. Erledigt 04.10.2026 (A): aus allen
   drei site.conf entfernt (FirmwareConfigs v2021.x 86dbf5e, v2023.2.x
   f3abd49, v2025.1.x 011b548).
 - Unsere Knoten melden keinen `domain_code` (Single-Domain-Firmware je
-  Template), nur `site_code`. Das `domain` der Karte setzt yanic zusammen
+  Template), nur `site_code` (Stand 02.10.2026, vor der Multi-Domain-Firmware;
+  diese meldet `domain_code`). Das `domain` der Karte setzt yanic zusammen
   (R1-1). Auf der Karte gibt es dazu viele Schreibweisen: mit und ohne
-  Präfix, mit `_EOL`, Multidomain-Firmwares mit `domain_code`, Altcodes wie
+  Präfix, mit `_EOL`, Multi-Domain-Firmwares mit `domain_code`, Altcodes wie
   `ffw`, und 10 Knoten ohne jeden Code (R2-1, Stand 02.10.).
 
 ## 16. Entscheidungen (alle getroffen)
@@ -514,7 +523,7 @@ Erlaubnisliste (A) und kein Ausblenden von Knotendaten.
 2. Alle fremden Netze außer `deny`; Netzliste nur als technische Hilfe.
 3. Andere eigene Domain gilt als fremd.
 4. Kein automesh auf 64-MB-Geräten (die linkcheck-Änderung gilt trotzdem
-   dort).
+   dort). Später verworfen, siehe #24 in Abschnitt 17.
 5. Kanalwechsel für fremde 11s-Meshes erlaubt.
 6. Signalisierung sofort an vier Stellen (Abschnitt 11).
 7. Eigener Heimat-Marker, getrennt von linkcheck (Abschnitt 10).
@@ -535,10 +544,12 @@ Status:
   aus Abschnitt 0);
 - **aufgeschoben**: bewusst später, Entscheidung kann wieder aufgegriffen
   werden;
-- **verworfen**: entfällt, mit Grund.
+- **teilweise umgesetzt**: ein Teil gebaut, der Rest entfällt oder ist
+  aufgeschoben (in der Anmerkung);
+- **verworfen** bzw. **entfällt**: mit Grund.
 
-Gebaut ist von automesh selbst noch nichts. Vorarbeit liegt in
-`neanderfunk-domainhelper` 0.3 (Test 21.11.2026 mit 26112017sta).
+automesh ist kein eigenes Paket geworden; die umgesetzten Teile stecken in
+`neanderfunk-domainhelper` (#29).
 
 | # | Feature | Fassung 2 | Status | Seit | Grund, Anmerkung |
 |---|---|---|---|---|---|
@@ -549,8 +560,8 @@ Gebaut ist von automesh selbst noch nichts. Vorarbeit liegt in
 | 5 | Normalisierung von Altcodes, `home_extra` | 2, 12 | umgesetzt | 23.11. | 0.12 `dh_domain_of`: `domain_code`, sonst `site_code` ohne Präfix und ohne `_EOL` der Sackgasse (A, 22.11.); 0.13 auch ältere Codes aus der Git-Historie (A, 23.11.): `<NN>_<name>` nach der Nummer, `ffnefd<NN>`, Namen vor den Domainnummern (`ffnef-<x>`, `ffnef_<x>`, `ff<x>`, `ffgl-<x>`, `<x>`), Tippfehler `nef-01_erk`; mehrdeutige bleiben unbekannt (auch `ffdus`, aus dem 06.2020 12 und 13 wurden); unter busybox auf dem M60 mit 42 Fällen geprüft. `home_extra` entfällt, die Tabelle steht im Code |
 | 6 | linkcheck: Gateway-Marker nur bei Heimat-Gateway, alle Geräte | 9, 10 | verworfen | 21.11. | nur nötig, solange ein Beitritt ein fremdes Gateway leiht und wieder auflöst (dann bootete die ganze Wolke). Mit Fall a/b (eigene Domain, Kanalwechsel bzw. Domainwechsel) gibt es kein Auflösen mehr |
 | 7 | Fall A: Domain-Brücke trennen, Knoten mit VPN, nur Laufzeit | 7 | umgesetzt | 21.11. | 0.5; an einer Bridge per ebtables (0x4305 von und zu uns), nicht `ifdown`: das baute die ganze Bridge ab und trennte auch die anderen Knoten an unseren Ports; nur bei Einzelgerät `ifdown`. Zusätzlich: Gegenseite muss eigenen Uplink haben |
-| 8 | Frist und Notbremse „eigener Randknoten meldet sich“ | 7 | teilweise umgesetzt | 22.11. | Frist ein Durchgang (91 s, nicht auf der vollen Minute, A); die Notbremse hing am Beitritt zu Nachbar-Communities (#16) und entfällt mit ihm |
-| 9 | Domainwechsel ohne eigenes VPN am Kabel, alle Domains | neu | umgesetzt | 22.11. | 0.11 `follow`: R1 Nachbar am Kabel mit VPN in fremder Domain (LAN schlägt WLAN), R2 nur fremde Gateways; 60 min Schonfrist, keine Tagesgrenze (A, 22.11.); Kanäle bleiben; Fall „beide ohne VPN, beide versorgt“ nur melden |
+| 8 | Frist und Notbremse „eigener Randknoten meldet sich“ | 7 | teilweise umgesetzt | 22.11. | Frist 80 s, also ein Durchgang (91 s, nicht auf der vollen Minute, A; swconfig 200 s); die Notbremse hing am Beitritt zu Nachbar-Communities (#16) und entfällt mit ihm |
+| 9 | Domainwechsel ohne eigenes VPN am Kabel, alle Domains | neu | umgesetzt | 22.11. | 0.11 `follow`: R1 Nachbar am Kabel mit VPN in fremder Domain (LAN schlägt WLAN), R2 nur fremde Gateways; 60 min Wartezeit, keine Tagesgrenze (A, 22.11.); Kanäle bleiben; Fall „beide ohne VPN, beide versorgt“ nur melden |
 | 10 | Fall B `merged`: ohne VPN im fremden Mesh bleiben, Filter für fremde Präfixe | 6.4, 6.5 | aufgeschoben | 21.11. | für eigene Domains ersetzt durch #9; bleibt Thema für Nachbar-Communities |
 | 11 | Beitritt am LAN per VXLAN (zweite VNI) | 6.2 | aufgeschoben | 21.11. | VXLAN ausgeklammert (A) |
 | 12 | Sniffer `neanderfunk-automesh-sniff` (AF_PACKET, BPF) | 6.2 | aufgeschoben | 21.11. | hing an VXLAN; rohes batman zeigt schon `batctl n` |
@@ -561,7 +572,7 @@ Gebaut ist von automesh selbst noch nichts. Vorarbeit liegt in
 | 17 | Sperrliste `deny`, PPA-Begründung | 12, 13 | aufgeschoben | 21.11. | war für Nachbar-Communities gedacht (A) |
 | 18 | Kanalwechsel für den Beitritt, AP wechselt mit | 6.3, 16.5 | umgesetzt | 21.11. | 0.7 über `channel` (speichert ohne uci-Delta, `wifi up <radio>`) |
 | 19 | Zustände in `/tmp/automesh.state` | 5 | verworfen | 22.11. | überholt: je Unterbefehl ein Zustandsverzeichnis `/tmp/neanderfunk-domainhelper.<teil>/` |
-| 20 | Sperren gegen Pendeln, exponentiell, global und je Netz | 8 | aufgeschoben | 21.11. | für Fall A entfällt die Freigabe: getrennt bis zum Neustart (A, 0.6); global und je Netz erst mit dem Beitritt |
+| 20 | Sperren gegen Pendeln, exponentiell, global und je Netz | 8 | aufgeschoben | 21.11. | für Fall A entfällt die Freigabe: getrennt bis zum Reboot (A, 0.6); global und je Netz erst mit dem Beitritt |
 | 21 | Gemeinsames WLAN-Lock `/var/lock/neanderfunk-wifi.lock` | 3, 9 | umgesetzt | 21.11. | `channel` nimmt das Lock |
 | 22 | Rücksicht auf autoupdater-wifi-fallback | 9 | entfällt | 22.11. | durchgespielt, kein Konflikt (docs/autoupdater-wifi-fallback.md, „Zusammenspiel“): `island` in 25_hvb (5 min) und Fall a (60 min) kommen vor dem Fallback, `follow` sieht ein Gateway; nur vor Fall b (600 min) läuft der Fallback, stört aber nicht |
 | 23 | Doppel-Randknoten: höhere MAC löst auf | 5 | verworfen | 21.11. | gibt es mit Fall a/b nicht: jeder Knoten wechselt Kanal bzw. Domain für sich |
@@ -573,13 +584,13 @@ Gebaut ist von automesh selbst noch nichts. Vorarbeit liegt in
 | 29 | Paket: automesh in `neanderfunk-domainhelper`, Beitritt als eigenes Binärpaket | neu | teilweise umgesetzt | 22.11. | Integration in den domainhelper umgesetzt; das Binärpaket hing an #24 (verworfen) und entfällt |
 | 30 | Alles in Shell, auch `locate` (bis 0.3 Lua) | 3.7 | umgesetzt | 21.11. | domainhelper 0.4, live auf Testknoten getestet, im Testbau seit 26112210bro; gemeinsame Funktionen in `lib.sh` |
 | 31 | In `25_hvb` nicht trennen, sondern `locate` starten (schaltet selbst um) | neu | umgesetzt | 21.11. | 0.5 |
-| 32 | Fall A getrennt bis zum Neustart, keine Neuprüfung zwischendurch | 8 | umgesetzt | 21.11. | (A); fällt ein VPN weg, rettet der Wächter (linkcheck `no_gateway`) per Neustart |
+| 32 | Fall A getrennt bis zum Reboot, keine Neuprüfung zwischendurch | 8 | umgesetzt | 21.11. | (A); fällt ein VPN weg, rettet der Wächter (linkcheck `no_gateway`) per Reboot |
 | 33 | Prüftakt 91 s als procd-Schleife statt jeder Minute aus micron.d | neu | umgesetzt | 21.11. | (A); nicht im Gleichschritt mit der vollen Minute |
-| 34 | Fall a: Schonzeit 60 min, Fall b: Schonzeit 600 min ohne Gateway | neu | umgesetzt | 22.11. | 0.7; in 25_hvb beides 5 min, ohne Versatz, nächster Wechsel nach 15 min (A, 22.11., 0.10) |
+| 34 | Fall a: Wartezeit 60 min, Fall b: Wartezeit 600 min ohne Gateway | neu | umgesetzt | 22.11. | 0.7; in 25_hvb beides 5 min, ohne Versatz, nächster Wechsel nach 15 min (A, 22.11., 0.10) |
 | 35 | Fall b: kein Zurückwechseln in die Domain, aus der der Knoten gerade kam | neu | verworfen | 21.11. | zwei Inseln ohne Uplink: ohnehin verloren, in der Praxis selten (A); ersetzt durch #37 |
 | 36 | Kanal dauerhaft wechseln, in a und b; nur festschreiben, wenn nicht der Domain-Standard (dann `preserve_channels_<band>`) | neu | umgesetzt | 21.11. | 0.7: `channel`, bei Standardkanal `--no-keep` |
 | 37 | Nicht zu Mesh-Punkten wechseln, deren Knoten eine Offline-SSID sendet (Zuordnung über Frequenz und BSSID-Muster) | neu | umgesetzt | 21.11. | 0.7; beide Muster mit gebastelter Scan-Liste geprüft |
-| 38 | Versatz 0 bis 15 min je Knoten (MAC) auf die Schonzeit | neu | umgesetzt | 21.11. | 0.7 |
+| 38 | Versatz 0 bis 15 min je Knoten (MAC) auf die Wartezeit | neu | umgesetzt | 21.11. | 0.7 |
 | 39 | Sperre „VPN an und WAN mit Link und Adresse: nie wechseln“ | neu | verworfen | 22.11. | auch dann Domain wechseln (A, 22.11.): gekündigter Anschluss mit laufendem Router |
 | 40 | Nach einem Wechsel frühestens nach 6 h der nächste; Scan höchstens alle 5 min; Mesh-Punkte unter -80 dBm zählen nicht | neu | umgesetzt | 21.11. | 0.7, Vorschlag |
 | 41 | Band ohne Mesh-Rolle: Mesh nicht einschalten | neu | umgesetzt | 21.11. | 0.7; dort ist das Mesh bewusst aus |

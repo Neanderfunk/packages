@@ -3,8 +3,9 @@ Platzbedarf der Pakete: Flash und RAM
 
 Was jedes Paket dieses Feeds im Image und zur Laufzeit etwa kostet, als
 Entscheidungsgrundlage für die Paketauswahl, gerade auf Geräten mit 8 MB
-Flash oder 64 MB RAM. **Alles Schätzungen**, gemessen am 22.11.2026 am Bau
-26112210bro (Feed `b99b4e6`). Die Zahlen stehen auch im README jedes
+Flash oder 64 MB RAM. **Gerundete Messwerte** vom 22.11.2026 (Build
+26112210bro, Feed `b99b4e6`); was nicht gemessen werden konnte, ist als
+geschätzt gekennzeichnet. Die Zahlen stehen auch im README jedes
 Pakets, Abschnitt „Platzbedarf“.
 
 Übersicht
@@ -47,7 +48,7 @@ Anteil im respondd und gut 0,2 MB Zustand unter `/tmp`.
 Wie gemessen
 ------------
 
-**Flash.** Aus dem fertigen Sysupgrade-Image (imageslive) das squashfs
+**Flash.** Aus dem fertigen Sysupgrade-Image das squashfs
 ausgeschnitten und entpackt: TP-Link TL-WDR3600 v1 (ath79, MIPS, hat alle
 Pakete) und D-Link M60 (mediatek-filogic, arm64). Dann je Paket dessen
 Dateien (laut `opkg files`, dazu die opkg-Metadaten unter

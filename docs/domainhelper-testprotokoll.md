@@ -19,11 +19,11 @@ Einzelheiten der Läufe.
 | 21.11.2026 | 0.3 | locate, nodeplacer | 2 x86-VMs, D-Link M60 | Meldung, `lan_switch`, E11 über den Locator |
 | 21.11.2026 | 0.4 | locate (Shell) | M60, TL-WR1043ND v2 | gleiche Meldung wie 0.3 |
 | 21.11.2026 | 0.5 | bridge | M60, TL-WR1043ND v2 | erkannt, getrennt; ohne VPN nur gemeldet |
-| 21.11.2026 | 0.6 | bridge (procd) | M60 | getrennt bis Neustart |
+| 21.11.2026 | 0.6 | bridge (procd) | M60 | getrennt bis Reboot |
 | 21.11.2026 | 0.7 | island Fall a | M60 | Kanal nach 63 min umgestellt |
 | 21.11.2026 | 0.8/0.9 | island Fall b, A1, B1 | WS-AP3825i, NWA50AX Pro | Domainwechsel, `lan_switch`, Mischbetrieb |
 | 22.11.2026 | 0.11 | follow R1, bridge je Port | NWA50AX Pro, M60, TL-WR1043ND v2 | R1 mit Kanälen, Port-Trennung und Aufheben |
-| 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
+| 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, TL-WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
 
 Nicht getestet (Stand 22.11.2026, Feldbeobachtungen danach in der Matrix):
 
@@ -61,7 +61,7 @@ Multi, mit und ohne Key, zusammen mit nodeplacer 0.1-r2.
   https://locator.ffnef.de/hvb/locate`). Mit einem Handeintrag im
   HVB-Manifest zogen beide per nodeplacer nach `21_dias` um. Dort läuft
   `locate` nicht mehr (keine URLs in der Domain).
-- **D-Link M60 im Testfeld, am Kabel an zwei Knoten in `21_dias`:** Nach
+- **D-Link M60 (Testgerät in `21_dias`), am Kabel an zwei Knoten in `21_dias`:** Nach
   `gluon-switch-domain 25_hvb` meldete der Startlauf bei 85 s Laufzeit
   50 Netze mit `lan_switch` und schaltete selbst nach `21_dias` zurück,
   ohne Mapserver.
@@ -127,8 +127,8 @@ auf 9 und 44.
   (Standardkanal, ohne Festschreiben)“. Eine Minute später war das Gateway
   wieder da. 5 GHz blieb auf 36: Ein Band reicht.
 - Ein erster Lauf ohne abgeschaltetes linkcheck endete nach 13 min mit
-  einem Neustart („lost neighbours 4th: batinterfaces.mesh-vpn“). Auf einer
-  echten Insel ist das der erwartete eine Neustart: linkcheck greift nur,
+  einem Reboot („lost neighbours 4th: batinterfaces.mesh-vpn“). Auf einer
+  echten Insel ist das der erwartete eine Reboot: linkcheck greift nur,
   wenn seit dem Boot Nachbarn oder ein Gateway gesehen wurden. Danach läuft
   die Wartezeit ab dem Boot ungestört.
 - Fall b nur als Trockenlauf.
@@ -137,9 +137,9 @@ auf 9 und 44.
 ---------------------------------------------------------
 
 - **Fall b auf einem WS-AP3825i** (26111912bro, 0.8 eingespielt) in
-  `21_dias`, in Reichweite von `wlf-mesh` (10_wlf, Kanal 9, -17 dBm).
+  `21_dias`, in Reichweite eines WLAN-Mesh von `10_wlf` (Kanal 9, starkes Signal).
   Wartezeiten nur auf dem Gerät auf 5/10 min gekürzt, VPN per `ifdown` aus,
-  linkcheck als uci-Delta aus. VPN um 19:14 aus, Neustart nach 11 min, um
+  linkcheck als uci-Delta aus. VPN um 19:14 aus, Reboot nach 11 min, um
   19:29 in `10_wlf` mit je 2 Mesh-Nachbarn auf beiden Bändern und VPN.
   Kanäle 9/44 sind dort Standard, also nicht festgeschrieben. Im Flash
   keine Offline-SSID und kein abgeschaltetes linkcheck: Das Verwerfen der
@@ -147,15 +147,16 @@ auf 9 und 44.
   (busybox-`grep` ohne `--line-buffered`); belegt sind Zeiten und
   Endzustand.
 - **A1 ohne VPN auf einem NWA50AX Pro** (26112107bro, 0.9 eingespielt) am
-  LAN-Mesh von 18_nefuk: Nach `gluon-switch-domain 25_hvb` über das
+  LAN-Mesh eines Knotens in 18_nefuk: Nach `gluon-switch-domain 25_hvb` über das
   verschmolzene Mesh erreichbar, bei 90 s Laufzeit per `lan_switch` zurück
   nach 18_nefuk.
 - **B1 ohne VPN, derselbe Knoten in `21_dias`** am Kabel von 18_nefuk:
   `bridge` meldet die Brücke und lässt sie stehen; der Knoten nutzt das
   Gateway und das öffentliche Präfix von 18_nefuk (Mischbetrieb).
 - Beim Domainwechsel nahm der Knoten die Kanäle der neuen Domain, auch mit
-  `preserve_channels=1` (8/auto wurde 9/48). Das behebt seit 0.11 die Marke
-  für neanderfunk-preserve-wifichannel 3 (siehe 22.11.).
+  `preserve_channels=1` (8/auto wurde 9/48). Seit domainhelper 0.11 setzt
+  `follow` dafür eine Marke, die neanderfunk-preserve-wifichannel ab Version 3
+  auswertet; dann bleiben die Kanäle (siehe 22.11.).
 
 22.11.2026: 0.11 (follow, bridge je Port)
 -----------------------------------------
@@ -163,11 +164,11 @@ auf 9 und 44.
 - **`follow` R1 auf dem NWA50AX Pro** (26112107bro, 0.11 und
   neanderfunk-preserve-wifichannel 3 eingespielt): per
   `gluon-switch-domain 21_dias` aus 18_nefuk geholt, dort Kanäle 8/auto per
-  `channel` gesetzt (Band-Schlüssel 1). Kein eigenes VPN, am Kabel eine
-  FRITZ!Box 4040 und ein Cudy WR3000E mit VPN in 18_nefuk. `follow` meldet
+  `channel` gesetzt (Band-Schlüssel 1). Kein eigenes VPN, am Kabel zwei
+  Knoten mit VPN in 18_nefuk. `follow` meldet
   R1 bei 59 s Laufzeit; Wartezeit nur auf dem Gerät auf 5 min gekürzt. Nach
   dem Wechsel in 18_nefuk, Gateway da, **Kanäle 8/auto geblieben**, die
-  Marke in sysconfig verbraucht. Vorher in 21_dias kurz Mischbetrieb: per
+  Marke in sysconfig danach gelöscht. Vorher in 21_dias kurz Mischbetrieb: per
   SSH über das Präfix von 18_nefuk zeitweise nicht erreichbar.
 - **`bridge` je Port auf dem M60** (DSA, `br-mesh_other` mit lan1 bis
   lan4, eigenes VPN), fremde Domain mit `test_domain=10_wlf` vorgetäuscht:
@@ -193,7 +194,7 @@ auf 9 und 44.
 - **Passiv sieht derselbe Knoten alle Kanäle**, samt Mesh-Punkten auf
   anderen Kanälen. Daraus wurde 0.15 (alle Scans passiv, kein Abschalten
   mehr).
-- **Ein Scan verpasst viel:** im 21_dias-Labor je 5 Scans auf 2.4 GHz,
+- **Ein Scan verpasst viel:** auf Testgeräten in 21_dias je 5 Scans auf 2.4 GHz,
   Anteil der Mesh-Punkte je Scan; die Tabelle steht im README des Pakets
   (Abschnitt „WLAN-Scan“). Daraus wurde 0.16 (drei Durchgänge).
 - Auf MR90X und COVR-X1860 (26111912bro) ging der `locate`-Scan auf
