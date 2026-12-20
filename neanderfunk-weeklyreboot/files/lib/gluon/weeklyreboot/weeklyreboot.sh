@@ -2,20 +2,23 @@
 # nf_running()/nf_count(): Prozesssuche, die sich selbst nie findet.
 # Aus neanderfunk-common, siehe dort die Begruendung.
 . /lib/gluon/neanderfunk/proc.sh
-# Weekly reboot, spread over the small hours so the whole fleet does not come
-# back at the same moment. Started by micrond, see /usr/lib/micron.d/weeklyreboot.
+# Woechentlicher Reboot, verteilt ueber die fruehen Morgenstunden, damit nicht
+# alle Knoten im selben Moment zurueckkommen. Gestartet von micrond, siehe
+# /usr/lib/micron.d/weeklyreboot.
 
-# tr -dc, not "sed 's/[^[:digit:]]//g'": sed works line by line and re-appends a
-# newline after every line, and head -c counts bytes - so those newlines ate
-# into the four characters. Measured on a node, the old pipeline drew values
-# like "72\n0", "\n58", "6\n6", "08", "25". The delay was therefore heavily
-# skewed towards very short values and a good share of the fleet rebooted within
-# a minute of 03:15, which is the thundering herd this randomisation exists to
-# prevent. tr has no line semantics and gave four digits in 50 of 50 draws,
-# uniform over 0..9999 seconds (about 2h46).
+# tr -dc, nicht "sed 's/[^[:digit:]]//g'": sed arbeitet zeilenweise und haengt
+# hinter jeder Zeile wieder einen Zeilenumbruch an, und head -c zaehlt Bytes;
+# diese Zeilenumbrueche frassen also von den vier Zeichen. An einem Knoten
+# gemessen zog die alte Pipeline Werte wie "72\n0", "\n58", "6\n6", "08",
+# "25". Die Verzoegerung war deshalb stark zu sehr kurzen Werten verschoben,
+# und ein guter Teil der Knoten rebootete binnen einer Minute nach 03:15,
+# genau die Herde, die diese Zufallsverteilung verhindern soll. tr kennt
+# keine Zeilen und lieferte in 50 von 50 Zuegen vier Ziffern, gleichverteilt
+# ueber 0..9999 Sekunden (etwa 2h46).
 #
-# Not an entropy problem, so haveged does not enter into it: /dev/urandom is a
-# CSPRNG and its bytes were always fine, the text processing mangled them.
+# Kein Entropie-Problem, haveged spielt also keine Rolle: /dev/urandom ist ein
+# CSPRNG, und seine Bytes waren immer in Ordnung; die Textverarbeitung hat
+# sie verstuemmelt.
 DELAYTIME=$(tr -dc '0-9' < /dev/urandom | head -c4)
 case "$DELAYTIME" in
 	''|*[!0-9]*) DELAYTIME=3600 ;;
@@ -26,36 +29,40 @@ sleep "$DELAYTIME"
 logger -s -t "neanderfunk-weeklyreboot" -p 5 "scheduled reboot in 5 seconds"
 sleep 5
 
-# Is an autoupdater run in flight?
+# Laeuft gerade ein Autoupdater-Run?
 #
-# This guard used to test for /tmp/autoupdate.lock - a file nobody in the whole
-# ecosystem creates, so it could never fire. Testing for the existence of the
-# real lock would be just as wrong: /var/lock/autoupdater.lock stays behind
-# after every run (it is sitting there on a node right now, 0 bytes), so the
-# test would be permanently true and no weekly reboot would ever happen again.
-# Only taking the lock answers the question.
+# Dieser Schutz pruefte frueher auf /tmp/autoupdate.lock, eine Datei, die im
+# ganzen Oekosystem niemand anlegt; er konnte also nie anschlagen. Auf die
+# Existenz des echten Locks zu pruefen, waere genauso falsch:
+# /var/lock/autoupdater.lock bleibt nach jedem Run liegen (auf einem Knoten
+# liegt sie gerade da, 0 Bytes), der Test waere also dauerhaft wahr, und es
+# gaebe nie wieder einen woechentlichen Reboot. Nur den Lock zu nehmen,
+# beantwortet die Frage.
 #
-# It matters more here than in the other checks: the sleep above runs for up to
-# 2.7 hours, and a job micrond has already forked keeps running even after the
-# autoupdater stops micrond before downloading. Rebooting into a running flash
-# bricks the node.
-# Two guards, because they cover different phases and neither needs another
-# package installed:
+# Hier wiegt das schwerer als bei den anderen Checks: Der sleep oben dauert
+# bis zu 2,7 Stunden, und ein Job, den micrond schon geforkt hat, laeuft
+# weiter, auch wenn der Autoupdater micrond vor dem Download anhaelt. Ein
+# Reboot in einen laufenden Flash macht aus dem Knoten einen Brick.
+# Zwei Schutzpruefungen, weil sie verschiedene Phasen abdecken und keine ein
+# weiteres Paket braucht:
 #
-#   flock   covers the download and verify phase for certain. The autoupdater
-#           execs /sbin/sysupgrade rather than forking it (its binary carries
-#           the string "failed to call sysupgrade", which is what one prints
-#           after a failed exec), so whether the lock survives into the flash
-#           depends on FD_CLOEXEC - not something to rely on.
-#   pgrep   covers the flash itself regardless. sysupgrade is a shell script,
-#           and busybox names such a process {sysupgrade}, so pgrep finds it -
-#           checked on a node with a test script.
+#   flock   deckt Download und Pruefung sicher ab. Der Autoupdater ruft
+#           /sbin/sysupgrade per exec auf, statt zu forken (sein Binary
+#           enthaelt den String "failed to call sysupgrade", den man nach
+#           einem gescheiterten exec ausgibt); ob der Lock in den Flash
+#           hinein erhalten bleibt, haengt also an FD_CLOEXEC, und darauf
+#           ist kein Verlass.
+#   pgrep   deckt den Flash selbst in jedem Fall ab. sysupgrade ist ein
+#           Shell-Skript, und busybox nennt so einen Prozess {sysupgrade},
+#           pgrep findet ihn also; an einem Knoten mit einem Testskript
+#           geprueft.
 #
-# Both fail safe: when in doubt this skips the reboot. A missed weekly reboot
-# costs nothing, a reboot into a running flash bricks the node.
+# Beide fail-safe: Im Zweifel faellt der Reboot aus. Ein ausgefallener
+# Wochen-Reboot kostet nichts, ein Reboot in einen laufenden Flash macht aus
+# dem Knoten einen Brick.
 autoupdater_running() {
 	if command -v flock >/dev/null 2>&1 ; then
-		# exit 0 means the lock was free, so no autoupdater holds it
+		# exit 0 heisst, der Lock war frei, also haelt ihn kein Autoupdater
 		flock -n /var/lock/autoupdater.lock true 2>/dev/null || return 0
 	fi
 	nf_running autoupdater && return 0
@@ -65,30 +72,34 @@ autoupdater_running() {
 
 uptime_s="$(sed 's/\..*//g' /proc/uptime)"
 
-# Not right after a boot. The node has just come up; rebooting it again buys
-# nothing. Checked here rather than at the top, because the delay above can be
-# up to 2.7 hours and what matters is the uptime at reboot time.
+# Nicht direkt nach einem Boot. Der Knoten ist gerade hochgekommen; ihn noch
+# einmal zu rebooten, bringt nichts. Hier statt ganz oben geprueft, weil die
+# Verzoegerung oben bis zu 2,7 Stunden dauern kann und die Uptime zum
+# Zeitpunkt des Reboots zaehlt.
 if [ "$uptime_s" -le 3600 ] ; then
 	logger -s -t "neanderfunk-weeklyreboot" -p 5 "booted less than an hour ago, skipping this week's reboot"
 	exit 0
 fi
 
-# Is the cron time meaningful at all?
+# Ist die Cron-Zeit ueberhaupt aussagekraeftig?
 #
-# Without an RTC, sysfixtime sets the clock at boot to the newest mtime under
-# /etc (right after a fresh flash that is close to the build time). A node whose
-# clock thus starts on a Thursday around 02:00 reaches "15 3 * * 4" roughly an
-# hour after every boot - and reboots again, forever. Reported from the field.
+# Ohne RTC setzt sysfixtime die Uhr beim Boot auf die neueste mtime unter
+# /etc (direkt nach einem frischen Flash liegt die nahe an der Build-Zeit).
+# Ein Knoten, dessen Uhr so an einem Donnerstag gegen 02:00 startet, erreicht
+# "15 3 * * 4" etwa eine Stunde nach jedem Boot und rebootet wieder, endlos.
+# Aus dem Feld gemeldet.
 #
-# Such a node should still be restarted regularly, just not by the weekday: the
-# cron fires once per (wrong) week either way, so requiring seven days of uptime
-# turns it into a genuine weekly reboot instead of an hourly loop.
+# So ein Knoten soll trotzdem regelmaessig neu starten, nur nicht nach dem
+# Wochentag: Der Cron feuert so oder so einmal pro (falscher) Woche, sieben
+# Tage Uptime zu verlangen, macht daraus also einen echten Wochen-Reboot statt
+# einer Stundenschleife.
 #
-# The marker comes from our /etc/hotplug.d/ntp handler and lives in /tmp, so it
-# has to be earned again after every boot. Deliberately no fallback along the
-# lines of "the clock is far past the build time": on a node running for months
-# without ntp, sysfixtime carries the wrong clock forward through the newest
-# file mtime, so that test would eventually pass and bring the loop back.
+# Der Marker kommt aus unserem Handler in /etc/hotplug.d/ntp und liegt in
+# /tmp, muss also nach jedem Boot neu verdient werden. Bewusst kein Fallback
+# nach dem Muster "die Uhr steht weit hinter der Build-Zeit": Auf einem
+# Knoten, der monatelang ohne ntp laeuft, traegt sysfixtime die falsche Uhr
+# ueber die neueste Datei-mtime weiter, dieser Test wuerde also irgendwann
+# bestehen und die Schleife zurueckbringen.
 if [ ! -f /tmp/weeklyreboot.clock-synced ] ; then
 	if [ "$uptime_s" -le 604800 ] ; then
 		logger -s -t "neanderfunk-weeklyreboot" -p 5 \

@@ -1,4 +1,4 @@
 #!/bin/sh
-# Update was aborted, micrond is being started again - drop both markers so the
-# watchdog goes back to its normal deadline.
+# Update abgebrochen, micrond wird wieder gestartet: beide Marker weg, damit
+# der Watchdog zu seiner normalen Deadline zurueckkehrt.
 rm -f /tmp/hotfix.autoupdater-running /tmp/hotfix.autoupdater-flashing

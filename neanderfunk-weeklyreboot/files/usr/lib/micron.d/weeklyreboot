@@ -1,2 +1,2 @@
-# starting thursday morning at 3h15 (to 6h00)
+# Start donnerstags frueh um 3:15 (bis 6:00)
 15 3 * * 4 /lib/gluon/weeklyreboot/weeklyreboot.sh

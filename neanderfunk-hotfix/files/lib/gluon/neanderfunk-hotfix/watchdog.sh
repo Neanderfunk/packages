@@ -1,32 +1,36 @@
 #!/bin/sh
-# Deadman watchdog for micrond itself.
+# Deadman-Watchdog fuer micrond selbst.
 #
-# Every other check in this package runs from micrond - so if micrond dies
-# (crash, OOM kill, or stopped and never restarted), nothing on the node would
-# ever notice or reboot it again. This closes that hole:
+# Jeder andere Check dieses Pakets laeuft aus micrond. Stirbt micrond (Absturz,
+# OOM-Kill oder angehalten und nie wieder gestartet), wuerde auf dem Knoten
+# nichts mehr das bemerken oder ihn je wieder rebooten. Das hier schliesst
+# diese Luecke:
 #
-# micrond starts this script every hotfix.settings.watchdog_interval_min
-# minutes. Each new instance relieves its predecessor by writing its own pid
-# into the pid file; the predecessor sees that on its next slice and exits. An
-# instance that is *not* relieved within 3x that interval concludes that no
-# micrond is starting jobs any more, and reboots the node.
+# micrond startet dieses Skript alle hotfix.settings.watchdog_interval_min
+# Minuten. Jede neue Instanz loest ihre Vorgaengerin ab, indem sie ihre eigene
+# pid in die pid-Datei schreibt; die Vorgaengerin sieht das in ihrem naechsten
+# Zeitabschnitt und beendet sich. Eine Instanz, die *nicht* binnen des
+# Dreifachen dieses Intervalls abgeloest wird, schliesst daraus, dass kein
+# micrond mehr Jobs startet, und rebootet den Knoten.
 #
-# Everything after the sleep is deliberately fork-free: the case this exists
-# for includes running out of memory, where starting another process (logger,
-# /sbin/reboot, date, uci) may simply fail. echo, read and kill are ash
-# builtins, so the decision and the reboot need no fork at all - the reboot
-# goes through /proc/sysrq-trigger ('s' = emergency sync, 'b' = reboot now).
+# Alles nach dem sleep ist bewusst ohne Fork: Zu dem Fall, fuer den es das
+# gibt, gehoert Speichermangel, in dem der Start eines weiteren Prozesses
+# (logger, /sbin/reboot, date, uci) schlicht scheitern kann. echo, read und
+# kill sind ash-Builtins, Entscheidung und Reboot brauchen also gar keinen
+# Fork; der Reboot geht ueber /proc/sysrq-trigger ('s' = Notfall-sync, 'b' =
+# sofort rebooten).
 #
-# The autoupdater legitimately stops micrond while it downloads and flashes
-# (see /usr/lib/autoupdater/download.d/10gluon-autoupdater). That must never be
-# mistaken for a dead micrond, so the hooks in download.d/upgrade.d/abort.d of
-# this package leave markers behind and this watchdog reads them:
-#   /tmp/hotfix.autoupdater-running   uptime (s) at which the download started
-#   /tmp/hotfix.autoupdater-flashing  set right before sysupgrade writes the flash
-# While flashing, this never reboots - interrupting a flash write bricks the
-# node. While downloading, it reboots only once the run has exceeded
-# hotfix.settings.autoupdater_stale_min minutes, because then the updater is
-# not making progress any more.
+# Der Autoupdater haelt micrond berechtigt an, waehrend er laedt und flasht
+# (siehe /usr/lib/autoupdater/download.d/10gluon-autoupdater). Das darf nie
+# fuer einen toten micrond gehalten werden; die Hooks dieses Pakets in
+# download.d/upgrade.d/abort.d hinterlassen deshalb Marker, und dieser
+# Watchdog liest sie:
+#   /tmp/hotfix.autoupdater-running   Uptime (s), zu der der Download begann
+#   /tmp/hotfix.autoupdater-flashing  direkt bevor sysupgrade den Flash schreibt
+# Waehrend des Flashens rebootet er nie: Einen Flash-Schreibvorgang zu
+# unterbrechen, macht aus dem Knoten einen Brick. Waehrend des Downloads
+# rebootet er erst, wenn der Run hotfix.settings.autoupdater_stale_min
+# Minuten ueberschritten hat, denn dann kommt der Updater nicht mehr voran.
 
 . /lib/gluon/neanderfunk-hotfix/common.sh
 
@@ -36,15 +40,16 @@ PIDFILE=/tmp/hotfix.watchdog.pid
 RUNMARK=/tmp/hotfix.autoupdater-running
 FLASHMARK=/tmp/hotfix.autoupdater-flashing
 
-# config is read once, up front, where forking is still fine
+# Konfiguration einmal vorab lesen, solange Forken noch kein Problem ist
 interval="$(uci -q get hotfix.settings.watchdog_interval_min)"
 case "$interval" in ''|*[!0-9]*) interval=5 ;; esac
 
-# The deadline must never be shorter than the period micrond actually starts
-# this script with - otherwise no relief can possibly arrive in time and the
-# watchdog would reboot a perfectly healthy node, over and over. Read that
-# period out of the cron entry instead of trusting the two to be kept in sync
-# by hand, and never go below it.
+# Die Deadline darf nie kuerzer sein als die Periode, mit der micrond dieses
+# Skript tatsaechlich startet. Sonst kann keine Abloesung rechtzeitig kommen,
+# und der Watchdog wuerde einen gesunden Knoten immer wieder rebooten. Die
+# Periode wird deshalb aus dem Cron-Eintrag gelesen, statt darauf zu
+# vertrauen, dass beide von Hand gleich gehalten werden, und nie
+# unterschritten.
 # "*/5" wie "3-59/5": der Schritt hinter dem Schraegstrich ist die Periode.
 cron_min="$(sed -n 's#^[0-9*][0-9-]*/\([0-9][0-9]*\) .*watchdog\.sh.*#\1#p' /usr/lib/micron.d/hotfix 2>/dev/null | head -1)"
 case "$cron_min" in ''|*[!0-9]*) cron_min=5 ;; esac
@@ -60,20 +65,22 @@ nf_reboot_log_preload
 deadline=$((interval * 3 * 60))
 stale_s=$((stale * 60))
 
-# Relieve the predecessor by taking over the pid file - it notices on its next
-# slice that the file no longer names it and exits by itself.
+# Die Vorgaengerin abloesen, indem die pid-Datei uebernommen wird: Sie merkt in
+# ihrem naechsten Zeitabschnitt, dass die Datei nicht mehr sie nennt, und
+# beendet sich selbst.
 #
-# This used to `kill` the predecessor. That worked, but it cost two things on
-# every single run: the killed shell died from SIGTERM, so micrond logged
-# "Terminated" at daemon.err - 288 lines a day per node, at error priority, for
-# an entirely routine event - and the `sleep` it was sitting in outlived its
-# shell, so three orphaned `sleep 900` accumulated (deadline 900s, started
-# every 300s). Both were measured on the test nodes.
+# Frueher wurde die Vorgaengerin per `kill` beendet. Das ging, kostete aber bei
+# jedem Run zwei Dinge: Die beendete Shell starb an SIGTERM, also loggte
+# micrond "Terminated" auf daemon.err, 288 Zeilen am Tag je Knoten, mit
+# Fehler-Prioritaet, fuer einen voellig normalen Vorgang. Und das `sleep`, in
+# dem sie sass, ueberlebte seine Shell, so sammelten sich drei verwaiste
+# `sleep 900` an (Deadline 900 s, alle 300 s gestartet). Beides an den
+# Testknoten gemessen.
 #
-# Nothing has to kill anything now. The script itself only ever changes across
-# a sysupgrade, and that reboots the node, so there is no case where an
-# instance of an older, non-slice-aware version is still running when this one
-# starts.
+# Jetzt muss nichts mehr irgendetwas beenden. Das Skript selbst aendert sich
+# nur mit einem sysupgrade, und das rebootet den Knoten; es gibt also keinen
+# Fall, in dem noch eine Instanz einer aelteren Fassung ohne Zeitabschnitte
+# laeuft, wenn diese startet.
 echo $$ > "$PIDFILE"
 
 # fork-free from here on
@@ -118,10 +125,10 @@ reboot_now() {
 	nf_reboot_escalate
 }
 
-# The deadline is waited out in slices so being relieved can be noticed in
-# between. 30 seconds is short enough that a relieved instance disappears
-# promptly and long enough to stay negligible: one fork of `sleep` per slice,
-# and `read` is a builtin.
+# Die Deadline wird in Zeitabschnitten abgewartet, damit eine Abloesung
+# zwischendurch bemerkt wird. 30 Sekunden sind kurz genug, dass eine
+# abgeloeste Instanz bald verschwindet, und lang genug, um nicht ins Gewicht zu
+# fallen: ein Fork von `sleep` je Abschnitt, und `read` ist ein Builtin.
 slice=30
 [ "$deadline" -lt "$slice" ] && slice="$deadline"
 waited=0
@@ -151,10 +158,11 @@ while : ; do
 		reboot_now "sleep could not fork (rc=$rc), out of memory"
 	fi
 
-	# Has a newer instance taken over? Only a readable pid file naming someone
-	# else counts. An unreadable or empty one (a full /tmp, say) means we keep
-	# watching rather than quietly disarming the watchdog - several instances
-	# watching at once is harmless, none watching is not.
+	# Hat eine neuere Instanz uebernommen? Zaehlt nur, wenn eine lesbare
+	# pid-Datei jemand anderen nennt. Eine unlesbare oder leere (etwa bei
+	# vollem /tmp) heisst: weiter wachen, statt den Watchdog still zu
+	# entschaerfen. Mehrere wachende Instanzen gleichzeitig schaden nicht,
+	# keine schon.
 	if read cur 2>/dev/null < "$PIDFILE" ; then
 		case "$cur" in
 			''|*[!0-9]*) cur=$$ ;;
@@ -168,7 +176,7 @@ while : ; do
 	[ "$waited" -lt "$deadline" ] && continue
 	waited=0
 
-	# still here: nobody relieved us, so micrond is not starting jobs any more
+	# noch da: niemand hat uns abgeloest, also startet micrond keine Jobs mehr
 
 	# never interrupt a flash write
 	[ -f "$FLASHMARK" ] && continue
@@ -182,9 +190,10 @@ while : ; do
 		# updater still within its allowance: keep watching, do not reboot
 		[ $((now - started)) -lt "$stale_s" ] && continue
 		reboot_now "autoupdater stuck for more than ${stale} min"
-		# reboot_now only returns if neither sysrq nor /sbin/reboot worked
-		# (e.g. no memory left to fork). Retry at the next deadline instead
-		# of falling through to the branch below and logging a wrong reason.
+		# reboot_now kehrt nur zurueck, wenn weder sysrq noch /sbin/reboot
+		# ging (etwa kein Speicher mehr fuer einen Fork). Dann an der naechsten
+		# Deadline neu versuchen, statt in den Zweig darunter durchzufallen und
+		# einen falschen Grund zu loggen.
 		continue
 	fi
 

@@ -1,14 +1,14 @@
 #!/bin/sh
-# Seeds the hotfix UCI defaults from the site.conf. Runs on every
-# gluon-reconfigure, but never overwrites what an operator has set on the node,
-# so a local `uci set hotfix...` always wins over the community default.
+# Traegt die uci-Vorgaben von hotfix aus der site.conf ein. Laeuft bei jedem
+# gluon-reconfigure, ueberschreibt aber nie, was am Knoten gesetzt ist; ein
+# lokales `uci set hotfix...` gewinnt also immer gegen die Vorgabe der
+# Community.
 #
 # site.conf:
 #   hotfix = {
 #     check_uptime_min  = 5,
-#     reboot_uptime_min = 60,                        -- optional, minutes
-#     eth_tx_stall_dry_run = 0,                      -- optional, eth_tx_stall darf rebooten
-#     load_per_cpu = 2,                              -- optional, Load-Schwelle je Kern
+#     reboot_uptime_min = 60,                        -- optional, Minuten
+#     load_per_cpu = 2,                              -- optional, Load-Threshold je Kern
 #     disabled_checks = { 'load', 'tunneldigger' },  -- optional
 #   },
 
@@ -53,7 +53,7 @@ for c in $OBSOLETE_CHECKS ; do
 	fi
 done
 
-# only when the node has no value of its own; unset means the built-in default
+# nur, wenn der Knoten keinen eigenen Wert hat; ohne Wert gilt die eingebaute Vorgabe
 if [ -z "$(uci -q get hotfix.settings.check_uptime_min)" ] ; then
 	v="$(jsonfilter -i "$sitefile" -e '@.hotfix.check_uptime_min' 2>/dev/null)"
 	[ -n "$v" ] && uci -q set hotfix.settings.check_uptime_min="$v"

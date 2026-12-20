@@ -2,11 +2,11 @@
 # cc0, maintained by adorfer@nadeshda.org 
 
 # check_disabled(), uptime_ok(), reboot_uptime_limit(), now_reboot(),
-# safety_exit() - see common.sh for the uci keys (hotfix.<check>.disabled,
+# safety_exit() - uci-Schluessel siehe common.sh (hotfix.<check>.disabled,
 # hotfix.settings.reboot_uptime_min)
 #
-# Keep the tag this script has always logged under, so anything watching the
-# syslog for "neanderfunk-healthcheck" keeps working.
+# Das Tag behalten, unter dem dieses Skript schon immer loggt, damit alles,
+# was im Syslog nach "neanderfunk-healthcheck" sucht, weiter funktioniert.
 HOTFIX_TAG='neanderfunk-healthcheck'
 . /lib/gluon/neanderfunk-hotfix/common.sh
 
@@ -14,7 +14,7 @@ HOTFIX_TAG='neanderfunk-healthcheck'
 # seinen Zustand (Strikes) nur dann aufraeumen - sonst faellt die Stoerung
 # unter den Tisch, weil sie als erledigt gilt, ohne dass etwas geschah.
 restart_wifi() {
-  # same rule as now_reboot: report below the action threshold, do not act
+  # dieselbe Regel wie now_reboot: unter dem Threshold melden, nicht handeln
   if ! uptime_ok ; then
     no_action_yet "[wifi] wifi restart wanted"
     return 1
@@ -40,13 +40,14 @@ restart_wifi() {
 }
 
 
-# Two thresholds, deliberately separate:
-#   below hotfix.settings.check_uptime_min (default 5 min) nothing runs at all -
-#     the network is still coming up and any finding would be noise;
-#   below hotfix.settings.reboot_uptime_min (default 60 min) the checks run and
-#     report what they find, but nothing reboots or restarts wifi. That way
-#     someone watching `logread -f` right after a boot sees the finding without
-#     the node acting on a network that has not settled yet.
+# Zwei Thresholds, bewusst getrennt:
+#   unter hotfix.settings.check_uptime_min (Vorgabe 5 min) laeuft gar nichts -
+#     das Netz kommt noch hoch, und jeder Befund waere Rauschen;
+#   unter hotfix.settings.reboot_uptime_min (Vorgabe 60 min) laufen die Checks
+#     und melden, was sie finden, aber nichts rebootet oder startet das WLAN
+#     neu. Wer direkt nach dem Boot `logread -f` beobachtet, sieht so den
+#     Befund, ohne dass der Knoten in ein Netz eingreift, das sich noch nicht
+#     gesetzt hat.
 checks_ok || exit 0
 
 # Einzelinstanz-Lock. Dieses Skript kann laenger laufen als sein Cron-Intervall:
@@ -308,15 +309,16 @@ logremote_check() {
 }
 check_disabled logremote || logremote_check
 
-# br-client without an address from the site prefix. site.conf's prefix6 is the
-# domain's own ULA prefix (fd..), which the node assigns to itself - so this is a
-# local network-config fault, not a question of reachability, and it stays here
-# rather than in linkcheck. Escalates over four runs before rebooting.
+# br-client ohne Adresse aus dem Prefix der Site. prefix6 aus der site.conf
+# ist das eigene ULA-Prefix der Domain (fd..), das der Knoten sich selbst
+# zuweist. Das ist also ein Fehler in der lokalen Netzkonfiguration, keine
+# Frage der Erreichbarkeit, und bleibt deshalb hier statt in linkcheck.
+# Eskaliert ueber vier Runs, bevor es rebootet.
 if ! check_disabled br_client_ipv6 ; then
   prefix="$(jsonfilter -i /lib/gluon/site.json -e '@.prefix6' 2>/dev/null)"
-  # without a prefix6 there is nothing to compare against, so do not reboot. The
-  # old version compared against an empty prefix, which made grep -c report 0 and
-  # would have rebooted the node every 7 minutes.
+  # ohne prefix6 gibt es nichts zu vergleichen, also kein Reboot. Die alte
+  # Fassung verglich mit einem leeren Prefix; grep -c meldete dann 0, und der
+  # Knoten waere alle 7 Minuten rebootet.
   if [ -n "$prefix" ] ; then
     if [ "$(ip -6 addr show to "$prefix" dev br-client 2>/dev/null | grep -c inet6)" = "0" ] ; then
       [ "$(strike /tmp/hotfix.brclient-noaddr)" -ge 4 ] && now_reboot "[br_client_ipv6] br-client has no address from the site prefix"
