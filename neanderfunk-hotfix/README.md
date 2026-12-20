@@ -364,7 +364,7 @@ RTL8221B half nur das, ein Reboot mit gestecktem Kabel oft nicht:
 
 Ein Port-Reset je Port gilt 60 Minuten, ein Port, der nach dem Reset ruhig
 wird, kann den Check also nicht von der Eskalation abhalten. Ohne `ethtool`
-(es ist nur in den Images der RTL8221B-Geräte, Firmware 8b8041b) folgt
+(es ist nur in den Images der RTL8221B-Geräte, FirmwareConfigs 8b8041b) folgt
 Schritt 2 direkt, wie vorher. Ein `ip link down/up` als Ersatz gibt es
 absichtlich nicht: Es käme netifd und `br-wan` in die Quere.
 
