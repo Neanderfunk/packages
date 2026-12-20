@@ -1,31 +1,31 @@
 # neanderfunk-nodeplacer
 
 Verschiebt einzelne Gluon-Knoten in eine andere Domain derselben Community,
-gesteuert über ein signiertes Manifest auf den Servern der Community.
+gesteuert über ein signiertes Manifest auf den Servern der Community. Gedacht
+für Knoten, die in der falschen Domain stehen und von ihren Betreibenden nicht
+umgestellt werden.
+
+Verweise wie D-041 meinen Einträge in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 Die Knoten holen einmal pro Stunde `<mirror>/nodeplacer.manifest`. Das
 Manifest hat den Rahmen des Autoupdater-Manifests (Header, Body, `---`,
 Signaturen) und wird mit denselben Tools und Keys signiert (`contrib/sign.sh`,
 `ecdsasign`).
 
-Das Paket trägt das Präfix der Community; Programm, Konfiguration und
-Manifest heißen einfach `nodeplacer`.
-Ein Knoten, der seine eigene Node-ID im geprüften Body findet, wechselt:
+Ein Knoten, der seine Node-ID im geprüften Body findet, wechselt je nach
+Methode in seiner Zeile:
 
 * `domain`: Multi-Domain-Firmware, die Ziel-Domain ist im Image enthalten.
-  Nutzt `gluon-switch-domain <ziel>` (Reboot). Getestet am 2026-11-20 mit
-  einem Multi-Domain-Image, hin und zurück in einer x86-64-VM und auf einem
-  echten Testgerät (docs/TESTING.md); seitdem auch im Feld benutzt
-  ([docs/matrix-domainwechsel.md](../docs/matrix-domainwechsel.md)).
+  Nutzt `gluon-switch-domain <ziel>` (Reboot).
 * `firmware`: installiert das Image der Ziel-Domain über den regulären
   Autoupdater (`autoupdater -f --force-version -b <branch> <mirror...>`).
-  Branch-Name, Signier-Keys (`pubkey=`) und Signatur-Threshold
-  (`good_signatures=`) der Ziel-Domain sind voneinander unabhängig. Fehlt der
-  Threshold, gilt die aktuelle Vertrauensstufe dieses Knotens, also dieselbe,
-  mit der er gerade `nodeplacer.manifest` geprüft hat, und nicht der Wert,
-  der lokal zufällig unter dem Namen des Ziel-Branches steht; der kann zu
-  einem Branch gehören, auf dem der Knoten gerade gar nicht läuft. Overrides
-  stehen im uci-Delta und sind nach dem Reboot weg; ebenso jede Änderung aus
+  Branch-Name, Signier-Keys (`pubkey=`) und Mindestzahl gültiger Signaturen
+  (`good_signatures=`) der Ziel-Domain sind voneinander unabhängig. Fehlt
+  `good_signatures`, gilt der Threshold, mit dem dieser Knoten gerade
+  `nodeplacer.manifest` geprüft hat, und nicht der Wert, der lokal zufällig
+  unter dem Namen des Ziel-Branches steht; der kann zu einem Branch gehören,
+  auf dem der Knoten gerade gar nicht läuft. Die vorübergehenden Overrides
+  (Branch, Mirrors, Keys) stehen im uci-Delta und sind nach dem Reboot weg; ebenso jede Änderung aus
   einem Versuch, der nicht mit einem echten Flash endet (ein Dry Run oder ein
   gescheiterter echter Versuch).
 
@@ -62,8 +62,8 @@ nodeplacer = {
     'http://firmware.example.org/nodeplacer',
     'http://[2001:db8::1]/nodeplacer',
   },
-  -- Optionale Overrides, normalerweise weggelassen: Ohne sie wird die
-  -- Steuerdatei mit Keys und Threshold des Autoupdater-Branches geprüft,
+  -- Optionale Overrides, normalerweise weggelassen: Ohne sie wird das
+  -- Manifest mit Keys und Threshold des Autoupdater-Branches geprüft,
   -- auf dem der Knoten läuft; wer eine Firmware freigeben darf, darf ihn
   -- also auch verschieben.
   -- pubkeys = { '<hex>', '<hex>' },
@@ -99,16 +99,22 @@ EXPIRES=2026-10-02 12:00:00+02:00
 <signature>
 ```
 
-Die vollständige Formatbeschreibung steht in `docs/MANIFEST-FORMAT.md` neben dieser Datei.
+`target` ist bei `domain` der Domain-Code (oder ein Alias), bei `firmware` der
+`site_code` nach dem Umzug. Die vollständige Formatbeschreibung steht in
+[docs/MANIFEST-FORMAT.md](docs/MANIFEST-FORMAT.md).
 
 ## Auf einem Knoten mit opkg installieren
 
 `opkg install neanderfunk-nodeplacer_*.ipk` funktioniert, aber das postinst
-lässt `check_site.lua` gegen die `site.json` des Knotens laufen; hat die
-keinen `nodeplacer`-Block, meldet opkg postinst-Status 1. Die Dateien werden
-trotzdem installiert. Im Image-Build läuft die Prüfung zur Build-Zeit.
+lässt `check_site.lua` gegen die `site.json` des Knotens laufen, und opkg
+meldet dabei postinst-Status 1. Die Ursache ist offen: Laut `check_site.lua`
+sind alle Felder optional, am fehlenden `nodeplacer`-Block allein liegt es
+also nicht. Die Dateien werden trotzdem installiert. Im Image-Build läuft die Prüfung zur Build-Zeit.
 
 ## Dateien
+
+Das Paket trägt das Präfix der Community; Programm, Konfiguration und
+Manifest heißen einfach `nodeplacer`.
 
 | Pfad | Zweck |
 |---|---|
@@ -148,10 +154,15 @@ zurechtkommt, Timing). Siehe `docs/DESIGN.md`, Abschnitt 15.
 
 ## Stand
 
-Bisher gegen die Site-Konfiguration des Neanderfunk entwickelt und getestet.
-Rückmeldungen und PRs aus anderen Communities sind willkommen; erst damit
-reift das Design. Ein Backport nach v2021.1.x lohnt erst, wenn das Design reifer ist (siehe
-`docs/DECISIONS.md` D-038).
+Bisher gegen die Site-Konfiguration von Neanderfunk entwickelt und getestet.
+Rückmeldungen und PRs aus anderen Communities sind willkommen. Ein Backport
+nach v2021.1.x ist zurückgestellt (D-038).
+
+`domain` ist am 20.11.2026 mit einem Multi-Domain-Image getestet, hin und
+zurück in einer x86-64-VM und auf einem echten Testgerät
+([docs/TESTING.md](docs/TESTING.md)), und seitdem auch im Feld benutzt
+([docs/matrix-domainwechsel.md](../docs/matrix-domainwechsel.md)). Bis
+18.09.2026 außerhalb des Feeds entwickelt, seitdem hier gepflegt.
 
 ## Platzbedarf
 

@@ -12,14 +12,15 @@ Es gilt für jede Seite, die über das Layout läuft: Wizard, Erweiterte
 Einstellungen, Information, Firmware-Upgrade und die Fehlerseiten 404/500.
 Gestylt wird Gluons eigenes Markup (`gluon-web-model`-Templates, `admin/*`),
 ohne dass eines davon geändert wird. Das Paket läuft auch allein, dann
-bleibt es beim Wizard plus Erweiterten Einstellungen, nur modern gestylt. Die
+bleibt es beim Wizard plus Erweiterten Einstellungen, nur im Layout dieses
+Pakets. Die
 Sammelseite kommt mit [neanderfunk-setup-mode](../neanderfunk-setup-mode/README.md).
 
 Einbinden
 ---------
 
 Beide Pakete liefern `view/theme/layout.html`. Deshalb muss Gluons Theme
-raus, sonst bricht der Image-Bau am Dateikonflikt ab:
+raus, sonst bricht der Image-Build am Dateikonflikt ab:
 
 ```lua
 packages {
@@ -44,13 +45,14 @@ Einzelheiten
   als Reiter.
 - **Cache:** CSS wird mit `?v=<Release>` geladen. `/static/` kommt ohne
   Cache-Control und mit festem Last-Modified. Ohne den Parameter behalten
-  Browser nach einem Update das alte Stylesheet (vgl. `web-static-version.patch`
-  im Firmware-Repo, der dasselbe für Gluons Theme macht).
+  Browser nach einem Update das alte Stylesheet (vgl. `status-page/web-static-version`
+  in [gluon-patches-packages](https://github.com/Neanderfunk/gluon-patches-packages),
+  der dasselbe für Gluons Theme macht).
 - **Texte:** Sie laufen über `i18n/*.po` dieses Pakets. Das Layout holt sie
   ausdrücklich mit `i18n('neanderfunk-config-mode-theme')`, weil der
   Dispatcher das Layout unter dem Paketnamen `gluon-config-mode-theme`
   rendert.
-- **CSS:** Ein File für beide Pakete. Teil 1 ist Gluons Markup, Teil 2 die
+- **CSS:** Eine Datei für beide Pakete. Teil 1 ist Gluons Markup, Teil 2 die
   Sammelseite.
 - **Hinweis auf der Upgrade-Seite:** Über `admin/upgrade` (auch unter
   `upgrade`, wenn die Sammelseite sie hochzieht) steht immer ein gelber Kasten.
@@ -64,14 +66,14 @@ Einzelheiten
 - **Neustart-Seite nach dem Upgrade:** Unter Gluons Text „Die Firmware wird
   jetzt aktualisiert“ (`admin/upgrade_reboot`) steht, wie es weitergeht, mit
   Link auf die Adresse, über die die Seite kam (`SERVER_ADDR`, wie oben).
-  Kommt der Knoten danach wieder im Konfigurationsmodus hoch (Einstellungen
+  Kommt der Knoten danach wieder im Setup-Mode hoch (Einstellungen
   nicht behalten, oder nie eingerichtet: `gluon-setup-mode.configured` ≠ 1),
   lädt die Seite nach 240 s `http://<Adresse>/cgi-bin/config` (meta refresh,
-  Wunsch adorfer 19.11.2026). Mit „Einstellungen behalten“ an einem
-  eingerichteten Knoten startet er im Normalbetrieb, die Adresse antwortet
-  nicht mehr: dann kein Refresh (er endete auf einer Fehlerseite des
-  Browsers), stattdessen der Hinweis, dass das so richtig ist, und wie man mit
-  dem Reset-Knopf (etwa 10 Sekunden) zurück in den Konfigurationsmodus kommt.
+  19.11.2026). Mit „Einstellungen behalten“ an einem eingerichteten Knoten
+  startet er im Normalbetrieb, die Adresse antwortet nicht mehr: dann kein
+  Refresh, er würde auf einer Fehlerseite des Browsers enden; stattdessen der
+  Hinweis, dass das so richtig ist, und wie man mit dem Reset-Knopf (etwa 10
+  Sekunden) zurück in den Setup-Mode kommt.
   Offline mit Gluons Template-Parser gerendert (drei Fälle), noch nicht am
   Gerät geprüft.
 - **Karte ohne Referer:** Das Layout setzt `<meta name="referrer"
@@ -82,7 +84,7 @@ Einzelheiten
   liefert der Proxy die Kacheln. Gefunden am 30.09.2026 in QEMU, Gluon
   v2025.1.3. **Nicht `no-referrer`:** damit schicken Browser beim Absenden
   `Origin: null`, und gluon-web lehnt jedes Speichern ab („POST request with
-  invalid Origin header"). `same-origin` behält Referer und Origin für den
+  invalid Origin header“). `same-origin` behält Referer und Origin für den
   Knoten selbst und lässt sie nur bei fremden Adressen weg.
 - **Standort veröffentlichen folgt den Koordinaten:** Im Standort-Schritt des
   Wizards (gluon-config-mode-geo-location) setzt ein kleines Skript den Haken
@@ -98,7 +100,7 @@ Einzelheiten
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 10 KB im squashfs (xz).

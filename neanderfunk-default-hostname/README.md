@@ -1,9 +1,9 @@
 neanderfunk-default-hostname
 ============================
 
-Neue Knoten heißen beim ersten Start **`<hostname_prefix><Modell>-<letzte 4 der
-node_id>`**, also etwa `dias-WDR3600-1b8c` statt `dias-6466b3ce1b8c`. So, wie
-die Testgeräte schon von Hand benannt sind. Geschrieben für **Gluon 2025.1**.
+Neue Knoten heißen beim ersten Start **`<hostname_prefix><Modell>-<letzte 4
+Zeichen der node_id>`**, also etwa `dias-WDR3600-1b8c` statt
+`dias-6466b3ce1b8c`. Geschrieben für **Gluon 2025.1**.
 
 Wie es eingehängt ist
 ---------------------
@@ -57,8 +57,7 @@ Prüfen am Knoten:
 Präfix je Domain (Multi-Domain)
 -------------------------------
 
-Auftrag adorfer 18.10.2026 über Buildsystem. Knotenaufsteller übernehmen meist
-den Vorschlag und schreiben nur in die Mitte etwas dazu (etwa die Straße); das
+Seit 18.10.2026. Knotenbetreibende übernehmen meist den Vorschlag und schreiben nur in die Mitte etwas dazu (etwa die Straße); das
 Ortskürzel vorn soll zur gewählten Domain passen. Gluons `hostname_prefix` ist
 site-weit, der Name entsteht beim ersten Start mit der `default_domain`, und im
 Wizard steht das Namensfeld über der Domain-Auswahl.
@@ -81,9 +80,12 @@ Wizard steht das Namensfeld über der Domain-Auswahl.
   und Kennung bleiben. Sonst bleibt der Name unverändert.
   Das gilt auch für einen selbst gewählten Namen mit Domain-Präfix
   (`dias-mt-labor` wird `HAN-mt-labor`): Solange das Setup nicht einmal
-  durchgelaufen ist, wandert das Präfix mit, gewollt (adorfer 18.11.2026).
+  durchgelaufen ist, wandert das Präfix mit, gewollt (18.11.2026).
 - Bestehende und migrierte Knoten behalten ihren Namen, ein späterer Umzug in
   eine andere Domain ändert das Präfix nicht.
+
+Geprüft
+-------
 
 Getestet 18.10.2026: Regel in Lua und JavaScript (je 8 Fälle), Tausch im
 Browser mit einer Nachbildung des Formulars und dem Skript aus dem Template
@@ -95,17 +97,25 @@ mit `gluon-config-mode-domain-select` im Multi-Domain-Image 26111810bro
 (QEMU, 18.11.2026): Tausch im Browser und beim Senden ohne JavaScript, eigener
 Name bleibt, `configured=1` lässt den Namen beim Domainwechsel in Ruhe.
 
-Im Image beider 2025.1-Linien (FirmwareConfigs `templates/common`, mit dem
-Gluon-Patch `hostname/default-hostname` aus gluon-patches-packages). Im
-Multi-Domain-Image steht `neanderfunk_hostname_prefix` in allen 48 Domains
-(Stand 18.11.2026). 
+Stand
+-----
+
+Im Multi-Domain-Image von v2025.1.x (FirmwareConfigs `templates/common`, mit
+dem Gluon-Patch `hostname/default-hostname` aus
+[gluon-patches-packages](https://github.com/Neanderfunk/gluon-patches-packages)).
+`neanderfunk_hostname_prefix` steht in allen 48 Domains (Stand 18.11.2026).
 
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 2 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur beim Start nach einem Update (Upgrade-Skript).
+
+Lizenz
+------
+
+BSD-3-Clause, siehe `LICENSE`.

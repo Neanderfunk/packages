@@ -2,11 +2,14 @@ neanderfunk-domainhelper
 ========================
 
 Hält Knoten in der Domain, aus der ihr Netz kommt, und holt sie aus dem
-Halteverbot (`25_hvb`). Vier Teile, alle in Shell:
+Halteverbot (`25_hvb`). Nötig, weil wir ohne VXLAN fahren
+(`mesh.vxlan = false`): Am Kabel verschmelzen sonst die batman-Wolken zweier
+Domains, und Knoten ohne eigenes VPN hingen dauerhaft im Netz einer fremden
+Domain. Vier Teile, alle in Shell:
 
 | Teil | Wofür | Wann | Was es tut |
 | --- | --- | --- | --- |
-| [bridge](#bridge) | Domain-Brücke am Kabel (LAN-Mesh zu einer anderen Domain) | alle 91 s, in jeder Domain | trennt bis zum Neustart, nur mit eigenem VPN |
+| [bridge](#bridge) | Domain-Brücke am Kabel (LAN-Mesh zu einer anderen Domain) | alle 91 s, in jeder Domain | trennt bis zum Reboot, nur mit eigenem VPN |
 | [follow](#follow) | Knoten ohne eigenes VPN hängt am Netz einer anderen Domain | alle 91 s, nach 60 min am Stück | wechselt in diese Domain, WLAN-Kanäle bleiben |
 | [island](#island) | Insel: kein Gateway in Sicht | alle 91 s, Scan höchstens alle 5 min | nach 60 min Kanal, nach 600 min Domain eines WLAN-Mesh in Reichweite (in `25_hvb` nach 5 min) |
 | [locate](#locate) | Ortung im Halteverbot | nach dem Start, dann täglich; nur in `25_hvb` | meldet WLANs und Nachbarn an den Locator; am Kabel einer anderen Domain wechselt es selbst (`lan_switch`) |
@@ -58,15 +61,16 @@ domainhelper locate -n -a 25_hvb    # Trockenlauf, als stünde der Knoten mit Or
 - **Login-Banner** (`nodestatus`): eine Zeile je laufendem Teil aus
   `/tmp/neanderfunk-domainhelper.banner*`, dazu der letzte Domainwechsel
   („gewechselt …“).
-- **Statusseite:** eine Zeile „Domain helper“, nur solange etwas läuft.
+- **Statusseite:** eine Zeile „Domain-Helfer“ (englisch „Domain helper“), nur
+  solange etwas läuft.
 - **respondd/Karte:** `statistics.neanderfunk.domainhelper` mit `bridge`,
   `follow`, `island` und `last_switch`; Felder in
   [neanderfunk-respondd/README.md](../neanderfunk-respondd/README.md).
 - **Letzter Wechsel:**
   `/lib/gluon/core/sysconfig/neanderfunk_domainhelper_last_switch` (von,
-  nach, wie, Unix-Zeit, Schnittstelle). Übersteht Neustart und sysupgrade.
+  nach, wie, Unix-Zeit, Schnittstelle). Übersteht Reboot und sysupgrade.
   Eine falsche Zeit (vor NTP) heißt: beim Wechsel keine Verbindung zum
-  Supernode, bei `island` die Regel.
+  Supernode; bei `island` ist das der Normalfall.
 
 ### Abschalten
 
@@ -137,8 +141,9 @@ zutrifft:
    Hardware weiter; Trennen kappte nur unsere eigenen Links, die fremden
    Knoten blieben über unseren Switch mit den eigenen verbunden.
 
-Sonst bleibt die Brücke stehen und wird gemeldet, ohne Bridge mit dem
-Switch-Port aus `swconfig … get arl_table`, wo der Switch ihn kennt.
+Sonst bleibt die Brücke stehen und wird gemeldet. Ohne Bridge nennt die
+Meldung den Switch-Port aus `swconfig … get arl_table`, sofern der Switch die
+MAC kennt.
 
 **Wie getrennt wird**, nur zur Laufzeit, kein uci commit:
 
@@ -151,13 +156,13 @@ Die Nachbarn fallen nach etwa 200 s aus `batctl n`. Jeder Lauf prüft, ob
 die Trennung noch greift (ein Neuladen der Firewall löscht die Regeln),
 und setzt sie neu.
 
-**Getrennt bis zum Neustart.** Wieder verbunden wird nur, wenn der
+**Getrennt bis zum Reboot.** Wieder verbunden wird nur, wenn der
 getrennte Nachbar inzwischen selbst in unserer Domain steht (per `follow`
 herübergewechselt); gefragt wird alle 270 s über das getrennte Kabel.
 Ohne Bridge legt `ifup mesh_other` die Schnittstelle neu an. Fällt nach
 dem Trennen ein VPN weg und steht die Wolke ohne Gateway da, startet
 linkcheck (`no_gateway`) den Knoten neu, dann beginnt die Prüfung von
-vorn. Nach jedem Neustart hängen die Domains etwa 2 bis 3 min zusammen,
+vorn. Nach jedem Reboot hängen die Domains etwa 2 bis 3 min zusammen,
 bis wieder getrennt ist.
 
 **Beide Seiten** trennen, wenn beide die Bedingungen erfüllen, ohne
@@ -168,7 +173,7 @@ Gegenseite eine Firmware ohne `bridge`, trennt nur unsere.
 startet einmal `locate`, das in die Domain des Nachbarn umschaltet.
 Umgekehrt zählt ein Nachbar aus `25_hvb` nicht als fremd: Er kommt per
 `lan_switch` von selbst herüber, eine Trennung hielte ihn bis zum
-Neustart ab.
+Reboot ab.
 
 follow
 ------
@@ -197,7 +202,7 @@ nach **60 min** am Stück:
 
 **Wechsel:** Marke
 `/lib/gluon/core/sysconfig/neanderfunk_preserve_wifichannel_keep`, dann
-`gluon-switch-domain D` mit Neustart. Die WLAN-Kanäle bleiben, soweit
+`gluon-switch-domain D` mit Reboot. Die WLAN-Kanäle bleiben, soweit
 `preserve_channels` oder `preserve_channels_<band>` gesetzt ist: Die
 WLAN-Nachbarn wechseln mit und finden sich auf denselben Kanälen wieder.
 
@@ -228,7 +233,7 @@ Scan ein WLAN-Mesh einer Domain dieser Firmware (Mesh-IDs aus
 | Fall | Gefunden | Was passiert | Wartezeit | in `25_hvb` |
 | --- | --- | --- | --- | --- |
 | a | Mesh der eigenen Domain auf einem anderen Kanal (auch wenn das eigene Radio auf `auto` steht) | Radio dieses Bands auf diesen Kanal | 60 min + Versatz | 5 min |
-| b | Mesh einer anderen Domain | `gluon-switch-domain --no-reboot`, dann der Kanal, dann Neustart | 600 min + Versatz | 5 min |
+| b | Mesh einer anderen Domain | `gluon-switch-domain --no-reboot`, dann der Kanal, dann Reboot | 600 min + Versatz | 5 min |
 
 - **Versatz:** je Knoten 0 bis 15 min aus der MAC. Fällt eine Wolke
   gemeinsam aus, wechselt einer zuerst; die anderen sehen danach über das
@@ -276,7 +281,7 @@ und die Wartezeit von `island` zählt praktisch ab dem Boot.
 locate
 ------
 
-Lokator und Abschleppdienst für die Halteverbots-Domain `25_hvb`: Der
+Locator und Abschleppdienst für die Halteverbots-Domain `25_hvb`: Der
 Knoten meldet, was er an WLANs und Nachbarn sieht, an den Locator
 (`locator.ffnef.de`). Der ordnet ihn einer Domain zu und trägt ihn ins
 Manifest ein, das neanderfunk-nodeplacer abholt. Hängt der Knoten am Kabel
@@ -330,7 +335,7 @@ Abschnitte 4.2 und 4.3.
 
 Hängen am Kabel Nachbarn genau einer anderen Domain, die im Image steht,
 meldet `locate` das als `lan_switch` und ruft danach
-`gluon-switch-domain` auf (Neustart), auch wenn die Meldung nicht ankam.
+`gluon-switch-domain` auf (Reboot), auch wenn die Meldung nicht ankam.
 Mehrere fremde Domains oder eine, die das Image nicht kennt: kein
 Umschalten. Das gilt mit und ohne VPN. Mit `-n` schaltet `locate` nie um.
 
@@ -427,7 +432,7 @@ vorn in der Zeile. Weitere Fallen:
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 13 KB im squashfs (xz).
@@ -455,7 +460,7 @@ Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 | 0.9 | 21.11.2026 | `bridge` trennt nicht gegen Nachbarn aus `25_hvb` |
 | 0.8 | 21.11.2026 | `island` Fall b verwirft vor dem Wechsel alle Laufzeit-Deltas |
 | 0.7 | 21.11.2026 | neu `island` |
-| 0.6 | 21.11.2026 | `bridge` trennt bis zum Neustart, Takt 91 s als procd-Schleife |
+| 0.6 | 21.11.2026 | `bridge` trennt bis zum Reboot, Takt 91 s als procd-Schleife |
 | 0.5 | 21.11.2026 | neu `bridge` |
 | 0.4 | 21.11.2026 | ganz in Shell, Unterbefehle in `cmd_<name>.sh`, Meldeformat wie 0.3 |
 | 0.3 | 20.11.2026 | Umbenennung in neanderfunk-domainhelper, Befehl `locate` (letzte Lua-Fassung) |

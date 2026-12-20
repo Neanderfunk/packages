@@ -3,8 +3,8 @@ So funktioniert der Node Whisperer
 
 Wie ein Gluon-Knoten Statusdaten an Handys schickt, die **nicht** mit ihm
 assoziiert sind, und wie die App sie aufnimmt. Geprüft gegen den Quelltext
-dieses Forks, des Daemons und der App (2026-09-13), nicht aus dem Gedächtnis
-geschrieben.
+dieses Forks, des Daemons und der App am 13.09.2026, also vor dem Bump des
+Daemons auf `c2d410d`.
 
 - Dieses Paket: [`neanderfunk-node-whisperer`](https://github.com/Neanderfunk/packages/tree/v2025.1.x/neanderfunk-node-whisperer)
   (Fork von [`ffda-node-whisperer`](https://github.com/freifunk-gluon/community-packages/tree/v2023.2.x/ffda-node-whisperer)
@@ -12,7 +12,7 @@ geschrieben.
   [README.md](README.md))
 - Quelltext des Daemons: [fnsh/node-whisperer](https://github.com/fnsh/node-whisperer)
   (früher blocktrron/node-whisperer; David Bauer, Matthias Schiffer;
-  GPL-2.0-or-later), gepinnt auf `c2d410d` (2026-11-12)
+  GPL-2.0-or-later), gepinnt auf `c2d410d` (12.11.2026)
 - App: [freifunk-darmstadt/NodeMonitor](https://github.com/freifunk-darmstadt/NodeMonitor)
   (Android, Kotlin)
 
@@ -20,7 +20,7 @@ Sender: der Knoten
 ------------------
 
 1. **Daten sammeln** alle 30 s (`UPDATE_INTERVAL` in `daemon.c`), das erste
-   Mal 5 s nach dem Start. Jede Quelle wird ein Type-Length-Data-Record:
+   Mal 5 s nach dem Start. Jede Quelle wird ein Type-Length-Value-Record (TLV):
 
    | Typ | Quelle |
    |---|---|
@@ -110,5 +110,5 @@ Limits und Nebenwirkungen
   SSID und Band etwa zehnmal pro Sekunde. Auf 2.4 GHz mit niedriger Basic
   Rate messbar, aber klein.
 - Zwei Daemons (`ffda-node-whisperer` und dieser Fork) auf einem Knoten
-  würden beide auf dieselben Interfaces schreiben; das Paket erklärt deshalb
+  würden beide auf dieselben Interfaces schreiben; das Paket setzt deshalb
   `CONFLICTS`.

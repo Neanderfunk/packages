@@ -1,33 +1,35 @@
 neanderfunk-port-roles
 ======================
 
-Eine Rolle **je Netzwerk-Port** statt je Portgruppe, und die Wahl, wie
-LAN-Ports mit der Rolle „Mesh" verbunden werden. Geschrieben für **Gluon
+Gibt jedem Netzwerk-Port eine eigene Rolle (Uplink, Mesh, Client), auch
+einzeln aus der LAN-Gruppe heraus, und legt fest, wie Mesh-Ports untereinander
+verbunden werden (Mesh-Modus). Bedienung über die Seite „Ports“ in den
+Erweiterten Einstellungen oder per `portrole`. Geschrieben für **Gluon
 2025.1**.
 
-Hintergrund
------------
+Bedienung
+---------
 
-Gluon baut das kabelgebundene Netz bei jedem `gluon-reconfigure` aus
-`/etc/config/gluon` neu; `/etc/config/network` ist ein Wegwerfprodukt (siehe
-`docs/gluon-reconfigure.md`). Jede Sektion `gluon.iface_*` hat eine Portliste
-(`name`) und Rollen (`uplink`, `mesh`, `client`). Ab Werk gibt es nur
-`iface_lan` (alle LAN-Ports), `iface_wan` und `iface_single` - wer LAN-Ports
-unterschiedlich nutzen wollte, hat früher Bridges in `network` gebaut, und die
-waren beim nächsten Update weg.
+### Seite „Ports“
 
-Außerdem legt `210-interface-mesh` alle Mesh-Ports, die nicht Uplink sind, in
-**eine** Bridge `mesh_other` mit `isolate` an jedem Port. Ob `isolate` wirkt,
-hängt am Switch-Treiber: Kernel 5.15 (Gluon 2023.2) reicht das Flag gar nicht
-an den Switch weiter, ein Switch mit Hardware-Bridging leitet zwischen den Ports
-dann einfach weiter. Kernel 6.6 in Gluon 2025.1 tut es, und OpenWrt hat die
-Umsetzung für `mt7530`/`mt7531` und `qca8k` (auch den IPQ4019-Switch)
-nachgerüstet (`790-56-…mt7530…bridge-port-isolation`, `793-03-…qca8k…`).
+Seite **„Ports“** in den Erweiterten Einstellungen (hinter „Netzwerk“): je Port
+die Rollen, dazu der Mesh-Modus und für die aktuellen Mesh-Ports, ob der Switch
+in Hardware isoliert und was `auto` gerade bedeutet. Umgesetzt wird wie unten
+beschrieben (`portroles.apply()`), nur für Zeilen, die auf dieser Seite geändert
+wurden, gesammelt in `f:write` auf einem frisch geladenen Cursor (siehe
+„Sammelseite“). Gespeichert wird wie auf Gluons Seite „Netzwerk“ nur per
+`commit`; wirksam wird es mit dem Reconfigure beim „Speichern & Neustarten“ im
+Wizard.
+
+### Von Hand
+
+`portrole lan2 client` (zurück: `portrole lan2 lan`), danach `reconf`; VLANs
+siehe [VLANs je Port](#vlans-je-port).
 
 Eine Rolle je Port
 ------------------
 
-Die Seite „Ports" zeigt je einzeln verwendbarem Port (DSA-Port, eigene
+Die Seite „Ports“ zeigt je einzeln verwendbarem Port (DSA-Port, eigene
 Netzwerkkarte) eine Zeile, auch wenn er wie ab Werk in einer Gruppe steckt
 (`gluon.iface_lan` mit `name='/lan'`). **Eingegriffen wird nur, wenn sich etwas
 ändert** - derselbe Weg wie beim Befehl `portrole` (neanderfunk-banner):
@@ -46,13 +48,10 @@ Netzwerkkarte) eine Zeile, auch wenn er wie ab Werk in einer Gruppe steckt
   `iface_wan`, `iface_extra_*` von neanderfunk-legacy-migrate), bleiben stehen
   und bekommen nur die Rolle.
 
-Ein Knoten, an dem niemand die Seite benutzt, behält Gluons Aufbau. Bis
-Version 1 zerlegte das Paket bei jedem `gluon-reconfigure` alle Gruppen
-(`025-neanderfunk-port-roles`, `iface_port_*`); das ist entfallen, die Version
-war in keinem Image.
+Ein Knoten, an dem niemand die Seite benutzt, behält Gluons Aufbau.
 
 **Hinter swconfig** (ältere ath79) hängen alle LAN-Ports an einem `eth0.1`; die
-Seite zeigt dann eine Zeile je Gruppe („LAN (eth0.1)") und einen Hinweis.
+Seite zeigt dann eine Zeile je Gruppe („LAN (eth0.1)“) und einen Hinweis.
 
 Gluon baut aus den Sektionen wie immer `br-client`, `br-wan` und das Mesh. Ein
 Port ohne Rolle wird nicht verwendet.
@@ -61,14 +60,11 @@ Die Seite bietet je Zeile **genau eine Rolle** (Radio-Buttons). Uplink und Mesh
 zusammen (Mesh-on-WAN) gibt es bewusst nicht: Der Heimrouter strahlt die
 batman-Frames sonst als Broadcast ins Heim-WLAN ab und legt es lahm. Wer das
 wirklich will, setzt es per SSH (`uci add_list gluon.iface_wan.role=mesh`,
-dann `gluon-reconfigure`). Stehen in uci mehrere Rollen, ist die erste aus
-Uplink, Mesh, Client gewählt; geschrieben wird nur, wenn jemand eine andere
+dann `gluon-reconfigure`). Stehen in uci mehrere Rollen, zeigt die Seite die
+erste in der Reihenfolge Uplink, Mesh, Client als gewählt; geschrieben wird nur, wenn jemand eine andere
 wählt, die Kombination bleibt sonst stehen. Eine Zeile ohne Rolle zeigt keine
 Wahl und bleibt beim Speichern, wie sie ist. Dieselbe Regel gilt per Patch auf
 Gluons Seite „Netzwerk“ (gluon-patches-packages, `config-mode/network-one-role`).
-
-Von Hand, ohne Oberfläche: `portrole lan2 client` (zurück: `portrole lan2 lan`),
-danach `reconf`.
 
 Mesh-Modus
 ----------
@@ -83,8 +79,8 @@ Mesh-Modus
 | `separate` | je Port eine Bridge `mesh_<port>` mit eigenem `gluon_wired`, also ein eigenes batman-adv-Interface - wirkt wie Isolation, ohne dass der Switch sie können muss |
 | `bridge` | eine gemeinsame Bridge ohne Isolation |
 
-`auto` hält `isolate` für wirksam bei eigenen Netzwerkkarten (der Kernel bridged
-in Software) und bei Switch-Ports mit den Treibern `mt753*` oder `qca8k*` ab
+`auto` hält `isolate` für wirksam bei eigenen Netzwerkkarten (die Bridge
+arbeitet dort im Kernel, in Software) und bei Switch-Ports mit den Treibern `mt753*` oder `qca8k*` ab
 Kernel 6.6; sonst getrennte Bridges.
 
 Bei getrennten Bridges braucht jede eine eigene MAC: alle DSA-Ports teilen sich
@@ -98,30 +94,6 @@ gesetzt, sonst hätten alle Bridges dieselbe.
 Die Firewall braucht keinen Eingriff: `300-firewall-rules` nimmt jedes
 `gluon_wired`-Interface außer `mesh_uplink` in die Zone `wired_mesh`.
 
-Oberfläche
-----------
-
-Seite **„Ports"** in den Erweiterten Einstellungen (hinter „Netzwerk"): je Port
-die Rollen (umgesetzt wie oben beschrieben, `portroles.apply()`; nur Zeilen, die
-auf dieser Seite geändert wurden, alles gesammelt in `f:write` auf einem frisch
-geladenen Cursor - siehe „Sammelseite“ unten), dazu der Mesh-Modus und für die aktuellen Mesh-Ports, ob der Switch
-in Hardware isoliert und was `auto` gerade bedeutet. Gespeichert wird wie auf
-Gluons Seite „Netzwerk" nur per `commit`; wirksam wird es mit dem Reconfigure
-beim „Speichern & Neustarten" im Wizard.
-
-Sammelseite (neanderfunk-setup-mode)
-------------------------------------
-
-Im Setup-Mode stehen Gluons Seite „Netzwerk" und „Ports" auf einer Seite und
-werden gemeinsam gespeichert: erst alle geänderten Admin-Formulare (commit wird
-dort zu save), „Netzwerk" vor „Ports", zuletzt der Wizard mit
-`gluon-reconfigure` und Neustart. Beide schreiben `gluon.iface_*.role`. Damit
-eine Änderung auf „Netzwerk" nicht von unberührten Zeilen dieser Seite
-zurückgenommen wird, zählt hier nur, was gegenüber der Anzeige geändert wurde,
-und geschrieben wird auf einem frisch geladenen Cursor, der die schon
-gespeicherten Deltas von „Netzwerk" sieht. Bei echtem Widerspruch (dieselbe
-Rolle auf beiden Seiten verschieden geändert) gewinnt „Ports".
-
 VLANs je Port
 -------------
 
@@ -129,12 +101,12 @@ Auf einem einzeln verwendbaren Port (DSA-Port oder eigene Netzwerkkarte) lassen
 sich getaggte VLANs anlegen. Jedes VLAN ist eine eigene Sektion
 `gluon.iface_<port>_<vid>` mit `name='<port>.<vid>'` und eigenen Rollen;
 netifd legt das VLAN-Unterinterface an, sobald es in einer Bridge oder einem
-Interface auftaucht. Auf der Seite „Ports" gibt es dafür je Port eine Liste von
+Interface auftaucht. Auf der Seite „Ports“ gibt es dafür je Port eine Liste von
 VLAN-IDs; ein neues VLAN erscheint nach dem Speichern als eigene Zeile unter
-„Rollen".
+„Rollen“.
 
 **Dieselbe VLAN-ID kann auf verschiedenen Ports verschiedene Rollen haben** -
-`lan3.5` und `lan4.5` sind zwei getrennte Netdevs. VLAN-Unterinterfaces bridged
+`lan3.5` und `lan4.5` sind zwei getrennte Netdevs. VLAN-Unterinterfaces verbindet
 der Kernel in Software; für reine VLAN-Mesh-Ports wählt `auto` deshalb
 `isolate`.
 
@@ -146,6 +118,38 @@ uci set gluon.iface_lan3_5.name='lan3.5'
 uci add_list gluon.iface_lan3_5.role='mesh'
 uci commit gluon
 ```
+
+Sammelseite (neanderfunk-setup-mode)
+------------------------------------
+
+Im Setup-Mode stehen Gluons Seite „Netzwerk“ und „Ports“ auf einer Seite und
+werden gemeinsam gespeichert: erst alle geänderten Admin-Formulare (commit wird
+dort zu save), „Netzwerk“ vor „Ports“, zuletzt der Wizard mit
+`gluon-reconfigure` und Reboot. Beide schreiben `gluon.iface_*.role`. Damit
+eine Änderung auf „Netzwerk“ nicht von unberührten Zeilen dieser Seite
+zurückgenommen wird, zählt hier nur, was gegenüber der Anzeige geändert wurde,
+und geschrieben wird auf einem frisch geladenen Cursor, der die schon
+gespeicherten Deltas von „Netzwerk“ sieht. Bei echtem Widerspruch (dieselbe
+Rolle auf beiden Seiten verschieden geändert) gewinnt „Ports“.
+
+Hintergrund
+-----------
+
+Gluon baut das kabelgebundene Netz bei jedem `gluon-reconfigure` aus
+`/etc/config/gluon` neu; `/etc/config/network` ist ein Wegwerfprodukt (siehe
+[docs/gluon-reconfigure.md](../docs/gluon-reconfigure.md)). Jede Sektion `gluon.iface_*` hat eine Portliste
+(`name`) und Rollen (`uplink`, `mesh`, `client`). Ab Werk gibt es nur
+`iface_lan` (alle LAN-Ports), `iface_wan` und `iface_single` - wer LAN-Ports
+unterschiedlich nutzen wollte, hat früher Bridges in `network` gebaut, und die
+waren beim nächsten Update weg.
+
+Außerdem legt `210-interface-mesh` alle Mesh-Ports, die nicht Uplink sind, in
+**eine** Bridge `mesh_other` mit `isolate` an jedem Port. Ob `isolate` wirkt,
+hängt am Switch-Treiber: Kernel 5.15 (Gluon 2023.2) reicht das Flag gar nicht
+an den Switch weiter, ein Switch mit Hardware-Bridging leitet zwischen den Ports
+dann einfach weiter. Kernel 6.6 in Gluon 2025.1 tut es, und OpenWrt hat die
+Umsetzung für `mt7530`/`mt7531` und `qca8k` (auch den IPQ4019-Switch)
+nachgerüstet (`790-56-…mt7530…bridge-port-isolation`, `793-03-…qca8k…`).
 
 Einschränkungen
 ---------------
@@ -159,7 +163,7 @@ Einschränkungen
   verschiedenen Ports wäre dort gar nicht abbildbar, und alles andere hieße, die
   Switch-VLANs selbst zu verwalten.
   Welche Feldgeräte das betrifft (rund die Hälfte, und 2025.1 ändert daran
-  nichts): `docs/feldgeraete-dsa-swconfig.md` im Feed.
+  nichts): [docs/feldgeraete-dsa-swconfig.md](../docs/feldgeraete-dsa-swconfig.md).
 * **Noch nicht am Gerät geprüft:** ob ein VLAN-Unterinterface auf einem
   DSA-Port, der zugleich (ungetaggt) in einer Bridge steckt, bei
   `mt7530`/`qca8k` sauber durchgereicht wird; `qca8k` (IPQ4019) überhaupt;
@@ -176,44 +180,51 @@ Geprüft
   nicht den ERX. Gegenprobe: `isolated` an beiden Ports zur Laufzeit 40 s aus -
   der ERX erscheint sofort als Kabel-Nachbar des WDR3600, danach wieder weg.
 * Rollen je Port über `portroles.apply()` und echtes `gluon-reconfigure` mit
-  Neustart: lan1 Mesh, lan2 Client. `lan2` steckt in `br-client` (MAC des
+  Reboot: lan1 Mesh, lan2 Client. `lan2` steckt in `br-client` (MAC des
   WDR3600 dort gelernt), `lan1` direkt am batman-adv, Gateway über lan1; beim
   WDR3600 laufen die Kabel-Nachbarn aus, über den Client-Port kommt kein Mesh.
   Rückweg (lan2 wieder Mesh): `iface_lan2` entfällt, `iface_lan` wieder `/lan`,
-  nach dem Neustart Ausgangszustand.
+  nach dem Reboot Ausgangszustand.
 * Seite per Config-Mode-CGI im Normalbetrieb (Dateien per bind-mount aus
   `/tmp`): GET zeigt je Port eine Zeile, die Rollen und „mt7530-mdio, isoliert in
   Hardware"; POST lan2 Client und zurück schreibt dasselbe wie oben.
-* WDR3600 (swconfig): GET zeigt „eth0.1"/„eth0.2" je Gruppe und den Hinweis,
+* WDR3600 (swconfig): GET zeigt „eth0.1“/„eth0.2“ je Gruppe und den Hinweis,
   keine VLANs.
 
-`gluon-reconfigure` meldete dabei rc=1: in 26100604bro sind `009`/`015` von
-neanderfunk-legacy-migrate nicht ausführbar (behoben im Feed 9986c08), nicht
-dieses Paket.
+`gluon-reconfigure` meldete dabei rc=1. Ursache war nicht dieses Paket: In
+26100604bro waren `009`/`015` von neanderfunk-legacy-migrate nicht ausführbar
+(behoben im Feed 9986c08).
 
 **07.10.2026, Sammelseite am 33f1** (Dateien per bind-mount, POST auf
-`/wizard` mit allen Feldern der Seite): auf „Netzwerk" LAN von Mesh auf Mesh +
-Uplink, auf „Ports" nur lan2 auf Client. Nach dem einen Reconfigure des Wizards
-stand schon vor dem Neustart `iface_lan` = `lan1` (mesh, uplink) und
-`iface_lan2` = `lan2` (client) in `/etc/config/gluon`; nach dem Neustart lan1 in
+`/wizard` mit allen Feldern der Seite): auf „Netzwerk“ LAN von Mesh auf Mesh +
+Uplink, auf „Ports“ nur lan2 auf Client. Nach dem einen Reconfigure des Wizards
+stand schon vor dem Reboot `iface_lan` = `lan1` (mesh, uplink) und
+`iface_lan2` = `lan2` (client) in `/etc/config/gluon`; nach dem Reboot lan1 in
 `br-wan` (Mesh zum ERX darüber), lan2 in `br-client`. Danach zurück auf den
 Ausgangsstand. Im Normalbetrieb braucht der Test `mkdir -p
 /var/gluon/setup-mode`, sonst wartet wizard-save-lock 50 s und zeigt die
 Neustart-Seite, ohne zu speichern.
 
-Falle beim Test: `/tmp` ist nach dem Neustart leer, die per bind-mount
+Falle beim Test: `/tmp` ist nach dem Reboot leer, die per bind-mount
 eingehängten Dateien fehlen dann. Testketten deshalb mit `set -e` bzw. `&&`
-verketten, sonst laufen Reconfigure und Neustart mit dem alten Stand weiter
-(am 06.10. ein unnötiger Neustart).
+verketten, sonst laufen Reconfigure und Reboot mit dem alten Stand weiter
+(am 06.10. ein unnötiger Reboot).
 
 Host-Test der Logik: `lua5.1 tests/apply_test.lua` (vierzehn Fälle: unverändert,
-herauslösen, zurückholen, alle gleich, gemischt, portrole- und
-legacy-migrate-Sektionen, swconfig, verwaister Port, VLAN, Hop-Penalty, Rolle
-als String, nur geänderte Zeile, VLANs setzen).
+herauslösen, zurückholen, alle gleich, gemischt, Gruppenrolle zurück, portrole-
+und legacy-migrate-Sektionen, swconfig, verwaister Port, VLAN, Hop-Penalty,
+Rolle als String, nur geänderte Zeile, VLANs setzen und entfernen).
 
-Ältere Prüfungen (Version 1, mit automatischem Zerlegen):
+Geschichte
+----------
 
-Am 2026-09-10 auf einem Xiaomi 4A Gigabit (mt7530, noch Gluon 2023.2, Kernel
+Bis Version 1 zerlegte das Paket bei jedem `gluon-reconfigure` alle Gruppen
+(`025-neanderfunk-port-roles`, `iface_port_*`); das ist entfallen, die Version
+war in keinem Image.
+
+Prüfungen von Version 1 (mit automatischem Zerlegen):
+
+Am 10.09.2026 auf einem Xiaomi 4A Gigabit (mt7530, noch Gluon 2023.2, Kernel
 5.15) mit Gluons echter Kette `020`, `021`, `025`, `110`, `210`, `230`,
 `300-firewall-rules`, `300-gluon-client-bridge-network`, `330` als uci-Delta,
 danach zurückgesetzt:
@@ -236,9 +247,14 @@ swconfig; VLANs anlegen und entfernen).
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 6 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur beim Start nach einem Update, im Config-Mode und bei Aufruf von `portrole`.
+
+Lizenz
+------
+
+BSD-3-Clause, siehe `LICENSE`.

@@ -53,7 +53,7 @@ Skript läuft nicht noch einmal.
    der Herkunftsprüfung, also auf jedem Knoten; ab 2016.2 fehlt die Datei, dann
    passiert nichts.
 1. WLAN: `hwmode` → `band`. IBSS-Mesh (`ibss_radioX` bis 2019.1, bei 2015.1
-   `mesh_radioX` mit `mode adhoc`) wird zu `mesh_radioX` an, damit der Knoten
+   `mesh_radioX` mit `mode adhoc`) wird zu `mesh_radioX` und eingeschaltet, damit der Knoten
    die Rolle mesh bekommt.
 2. Rollen aus `mesh_wan`/`mesh_lan` (`auto`/`disabled`), ausgehend von den
    Site-Vorgaben. Gluon 2014.x kennt noch kein `network.mesh_lan`; steht dann
@@ -139,38 +139,9 @@ found, keeping“).
 
 `020a` läuft dauerhaft bei jedem Reconfigure auf jedem x86-Knoten.
 
-**Gluon 2026** (main ab PR #3832, Merge `183bb794`): Das Paket bleibt drin
-(adorfer 29.10.2026). Es beißt sich nicht mit den neuen Gluon-Skripten,
-sondern ergänzt sie (aus dem Code abgeleitet, noch nicht getestet):
+### Falsche Bindung korrigieren
 
-- Gluon benennt die Karten in `001-reset-uci` um (PCI `enpXsY`, USB mit
-  echter MAC `enx<6 Hex>`). `020-interfaces` behält die Rollen nur, wenn die
-  bisherigen Namen schon stabil sind (`keep_roles`). Beim ersten Sprung auf
-  2026 stehen in sysconfig noch `ethN`; dort greift nur Gluons Standard
-  (erste Karte LAN, zweite WAN nach Registrierreihenfolge).
-- `020a` läuft danach, findet die gebundenen Karten an der MAC und setzt ihre
-  neuen Namen. Ab dem nächsten Reconfigure behält `keep_roles` sie, beide
-  kommen auf dasselbe. Hat sich die Treiberreihenfolge beim Sprung geändert,
-  hält nur `020a` die Rollen auf ihren Karten.
-- Herkunft 2025.1: Gluons `019-migrate-interface-order` ist schon gelaufen
-  (`migrated_interface_order` bleibt in sysconfig) und tut nichts.
-  Herkunft 2022.1 bis 2023.2: `019` tauscht bei Bedarf die Rollen, `020a`
-  bindet den getauschten Stand. Herkunft vor 2022.1 (bei Gluon offiziell
-  nicht unterstützt, etwa 2019.1): `019` steigt ohne `gluon.iface_*`-Rollen
-  aus, `018z` baut die alte Aufzählung nach und setzt
-  `migrated_interface_order` selbst; Gluon allein hätte nur den Standard.
-- Die Umbenennung stört nicht: Gebunden und gesucht wird an MAC, Treiber und
-  Gerätepfad (bei USB der Port), nie am Interface-Namen.
-- Gemeinsame Grenzen: USB-Adapter mit gleicher MAC benennt Gluon nicht um,
-  `020a` findet dann für LAN und WAN dieselbe Karte und lässt Gluons
-  Zuordnung stehen. Bei Zufalls-MAC hält nur der Port. VLAN-Abschnitte wie
-  `eth0.8` zieht `020-interfaces` nach Registrierreihenfolge nach, nicht nach
-  Karte; das fasst `020a` nicht an.
-- Voraussetzung für Altknoten bleibt das MBR-Image mit ext4-Boot (siehe
-  Grenzen, Gluon #2967): main baut für x86 weiter nur `-squashfs-combined-efi`.
-
-**Falsche Bindung korrigieren** (am Knoten, danach `gluon-reconfigure` und
-Neustart). Rollen tauschen:
+Am Knoten, danach `gluon-reconfigure` und Reboot. Rollen tauschen:
 
 ```sh
 cd /lib/gluon/core/sysconfig
@@ -181,6 +152,78 @@ Oder beide Dateien löschen. Dann bindet `020a` beim nächsten Reconfigure die
 Zuordnung, die Gluon gerade gewählt hat. Nach einem Widerspruch
 (`neanderfunk_bind_conflict`) erst LAN/WAN prüfen, dann die Datei löschen;
 beim nächsten Reconfigure wird der dann gültige Stand gebunden.
+
+### Verwaiste Konfigurationen (`990-neanderfunk-orphan-configs`)
+
+Läuft bei jedem Upgrade auf jedem Knoten. Löscht `/etc/config/alfred`,
+`luci`, `ucitrack`, `socat` und `keep_settings`, wenn das zugehörige Programm
+nicht im Image ist (`/usr/sbin/alfred`, luci-base, `/usr/bin/socat`;
+`keep_settings` ist ein Fremdpaket alter Communities). Solche Dateien schleppt
+ein sysupgrade aus alten Firmwares mit, oder aus einem Image, das das Paket
+noch hatte (Sackgasse: socat seit 04.10.2026 raus). Bewusst nicht:
+`/etc/config/fastd` mit dem alten Schlüssel (Entscheidung 05.10.2026) und
+`dhcp.local_client` (legt Gluon selbst an). Getestet in der Emulation mit einer
+2014.4-Sicherung: alfred, luci, ucitrack gelöscht, fastd bleibt.
+
+Manifeste für alte Knoten
+-------------------------
+
+Das Paket übernimmt die Konfiguration beim Sprung. Damit ein Altknoten den
+Sprung überhaupt angeboten bekommt, muss er das Manifest lesen können und
+darin seinen Modellnamen finden. Dafür gibt es die Werkzeuge in
+[Neanderfunk/gluon-manifest-tools](https://github.com/Neanderfunk/gluon-manifest-tools)
+(`manifest-altformat.sh`, `manifeste-zusammenfuehren.sh`, `manifest-pruefen.sh`,
+für jede Gluon-Community nutzbar; dort auch die Formate je Gluon-Version und
+der Weg für x86-Altknoten). Dieser Branch ist das Ziel für alle Geräte, die
+Gluon 2025.1 unterstützt; 4/32-Geräte gehen in die Sackgasse (Branch
+`v2021.1.x`), ein zusammengeführtes Manifest bietet jedem Modell die passende
+Linie an.
+
+Welche Zeilen ein Knoten liest:
+
+| Firmware des Knotens | liest im Manifest |
+|---|---|
+| Gluon bis 2016.2.3 | `<modell> <version> <sha512> <datei>` (4 Felder), die letzte passende Zeile |
+| Gluon 2016.2.4 bis 2017.1 | `<modell> <version> <sha256> <datei>` (4 Felder, 64 Zeichen Prüfsumme) |
+| Gluon 2018.1 bis heute | `<modell> <version> <sha256> <größe> <datei>` (5 Felder); Gluon ab 2021.1 erzeugt nur noch diese |
+
+Die Unterschriften decken alles vor `---` ab, egal welches Format.
+`manifest-altformat.sh` bzw. `manifeste-zusammenfuehren.sh` schreiben zu
+jeder 5-Feld-Zeile die beiden 4-Feld-Zeilen, und für alte Modellnamen (z. B.
+`tp-link-tl-wr1043n-nd-v2` aus der ar71xx-Zeit, `x86-kvm`, `x86-virtualbox`)
+dieselben Zeilen mit dem alten Namen. Die Zuordnung alt -> neu steht als
+Tabelle in den Skripten, eigene Ergänzungen per `-a`.
+
+Ubiquiti AirMax XW: Gluon hat die Aliase der alten ar71xx-Namen beim
+AirMax-Ausbau entfernt (Gefahr eines schreibgeschützten Flash) und nicht
+zurückgeholt. Die Werkzeuge führen sie wieder (`ubiquiti-loco-m-xw`,
+`ubiquiti-nanostation-loco-m2/m5-xw` -> `ubiquiti-nanostation-loco-m-xw`,
+`ubiquiti-nanostation-m2/m5-xw` -> `ubiquiti-nanostation-m-xw`): Ein Knoten,
+der schon Gluon fährt, hat beschreibbaren Flash, und eine NanoStation XW in
+der Domain Radevormwald (48_rdvw) ist per handgemachtem Manifest aus der
+Sackgasse nach 2023.1.5 gesprungen und
+ohne Eingriff wieder online gekommen (Entscheidung 05.10.2026).
+
+Ohne Weg per Autoupdater (bewusst nicht im Manifest, von Hand umstellen):
+
+- **CPE210/220/510/520 v1:** Das sysupgrade von Gluon 2016.2 lehnt das
+  ath79-Image ab, nachdem der Autoupdater das Netz schon gestoppt hat; der
+  Knoten bliebe bis zum Stromreset offline. Nur die 5-Feld-Zeile.
+- **x86 mit Gluon 2014.x:** `get_image_name()` liefert dort auf x86 `nil`, der
+  Autoupdater bricht ab ("doesn't support this hardware model").
+- **Xen-Gäste (`x86-xen`, bis Gluon 2016.2):** Das Ziel gibt es seit 2017.1
+  nicht mehr; ein heutiges x86-Image bootet dort vermutlich nicht
+  (paravirtualisiert gegen GRUB). Ungetestet, daher kein Alias.
+- **Netgear WNDR3700 v4:** Upgrade-Pfad nie gegangen (Kernelpartition
+  gewachsen, Gluon e1437781).
+- **x86 mit Gluon bis 2021.1 braucht das MBR-Image.** Die heutigen x86-Images
+  (EFI, Bootpartition FAT) verlieren beim sysupgrade aus OpenWrt bis 19.07
+  die ganze Konfiguration (Gluon #2967). Die Werkzeuge lenken die alten
+  Zeilen auf `...-mbr-sysupgrade.img.gz`, wenn es im Image-Verzeichnis liegt
+  (`-x`).
+
+Offen: ob der Autoupdater sehr alter Firmwares (ecdsautils 0.3.x) heutige
+Signaturen annimmt, ist noch nicht im Labor geprüft.
 
 Grenzen
 -------
@@ -214,16 +257,49 @@ Grenzen
 - Der Fall, dass Gluons `019` auf x86 selbst tauscht, ließ sich in QEMU nicht
   erzeugen (igb lädt als Boot-Modul).
 
-Tests
------
+Ausblick Gluon 2026
+-------------------
 
-Emulation (QEMU malta-be, Gluon-Rootfs mit RAM-Overlay, Aufbau Buildsystem),
-26100423bro WDR3600, Sicherungen echter Altknoten (05.10.2026):
+Gluon main ab PR #3832 (Merge `183bb794`): Das Paket bleibt drin
+(Entscheidung 29.10.2026). Es beißt sich nicht mit den neuen Gluon-Skripten,
+sondern ergänzt sie (aus dem Code abgeleitet, noch nicht getestet):
+
+- Gluon benennt die Karten in `001-reset-uci` um (PCI `enpXsY`, USB mit
+  echter MAC `enx<6 Hex>`). `020-interfaces` behält die Rollen nur, wenn die
+  bisherigen Namen schon stabil sind (`keep_roles`). Beim ersten Sprung auf
+  2026 stehen in sysconfig noch `ethN`; dort greift nur Gluons Standard
+  (erste Karte LAN, zweite WAN nach Registrierreihenfolge).
+- `020a` läuft danach, findet die gebundenen Karten an der MAC und setzt ihre
+  neuen Namen. Ab dem nächsten Reconfigure behält `keep_roles` sie, beide
+  kommen auf dasselbe. Hat sich die Treiberreihenfolge beim Sprung geändert,
+  hält nur `020a` die Rollen auf ihren Karten.
+- Herkunft 2025.1: Gluons `019-migrate-interface-order` ist schon gelaufen
+  (`migrated_interface_order` bleibt in sysconfig) und tut nichts.
+  Herkunft 2022.1 bis 2023.2: `019` tauscht bei Bedarf die Rollen, `020a`
+  bindet den getauschten Stand. Herkunft vor 2022.1 (bei Gluon offiziell
+  nicht unterstützt, etwa 2019.1): `019` steigt ohne `gluon.iface_*`-Rollen
+  aus, `018z` baut die alte Aufzählung nach und setzt
+  `migrated_interface_order` selbst; Gluon allein hätte nur den Standard.
+- Die Umbenennung stört nicht: Gebunden und gesucht wird an MAC, Treiber und
+  Gerätepfad (bei USB der Port), nie am Interface-Namen.
+- Gemeinsame Grenzen: USB-Adapter mit gleicher MAC benennt Gluon nicht um,
+  `020a` findet dann für LAN und WAN dieselbe Karte und lässt Gluons
+  Zuordnung stehen. Bei Zufalls-MAC hält nur der Port. VLAN-Abschnitte wie
+  `eth0.8` zieht `020-interfaces` nach Registrierreihenfolge nach, nicht nach
+  Karte; das fasst `020a` nicht an.
+- Voraussetzung für Altknoten bleibt das MBR-Image mit ext4-Boot (siehe
+  Grenzen, Gluon #2967): main baut für x86 weiter nur `-squashfs-combined-efi`.
+
+Geprüft
+-------
+
+Emulation (QEMU malta-be, Gluon-Rootfs aus dem WDR3600-Image von Build
+26100423bro mit RAM-Overlay), Sicherungen echter Altknoten (05.10.2026):
 
 - 2014.4 (ffsb, 1043 v1, kein `gluon_version`, LAN `eth0.1` in `client.ifname`):
   `gluon_version` v2014.4 erkannt, Hostname bleibt, LAN `client` und in der
   Client-Bridge; vorher Hostname auf Vorgabe und LAN `mesh`.
-- 2017.1.7 (ffac) und 2020.2.2 (12_dusuk): Rollen wie mit Version 1.
+- 2017.1.7 (ffac) und 2020.2.2 (12_dusuk): Rollen wie mit Paketversion 1.
 
 
 QEMU x86-64, Ziel 26100423bro, echte Sicherung eines 2014.4-Knotens
@@ -233,7 +309,7 @@ der Boot-Partition, neue Skripte im Archiv (05.10.2026):
 
 - 3 Karten (neu: igb eth0, e1000 eth1, pcnet eth2): WAN e1000, LAN igb mesh,
   `iface_extra_eth2` pcnet client in br-client, `primary_mac` = pcnet aus
-  `client.macaddr` (alte node_id 024e46140401); `gluon-reconfigure` danach
+  `client.macaddr` (alte node_id); `gluon-reconfigure` danach
   unverändert.
 - 2 Karten (pcnet, e1000; alte Konfiguration ohne eth2): WAN e1000, LAN pcnet
   mesh. Vorher landete WAN auf der alten Mesh-Karte.
@@ -261,7 +337,7 @@ Ende-zu-Ende auf x86 mit echtem sysupgrade, QEMU mit KVM, drei Karten
   alles erhalten. Die node_id wechselt dabei, weil 2021.1 `primary_mac` von
   eth0 nimmt (dort fehlt `009`); x86 geht im Feld nicht über die Sackgasse.
 
-Auf echter Router-Hardware nicht getestet; die Emulation reicht (adorfer
+Auf echter Router-Hardware nicht getestet; die Emulation reicht (Entscheidung
 06.10.2026).
 
 Frühere Tests, QEMU x86-64, Ziel 26100312bro, Altkonfigurationen echter Knoten
@@ -278,82 +354,17 @@ Frühere Tests, QEMU x86-64, Ziel 26100312bro, Altkonfigurationen echter Knoten
   mit und ohne Paket dasselbe Ergebnis; kein Legacy-Vermerk, nur die
   Bindungsdateien kommen dazu.
 
-Verwaiste Konfigurationen (`990-neanderfunk-orphan-configs`)
------------------------------------------------------------
-
-Läuft bei jedem Upgrade auf jedem Knoten. Löscht `/etc/config/alfred`,
-`luci`, `ucitrack`, `socat` und `keep_settings`, wenn das zugehörige Programm
-nicht im Image ist (`/usr/sbin/alfred`, luci-base, `/usr/bin/socat`;
-`keep_settings` ist ein Fremdpaket alter Communities). Solche Dateien schleppt
-ein sysupgrade aus alten Firmwares mit, oder aus einem Image, das das Paket
-noch hatte (Sackgasse: socat seit 04.10.2026 raus). Bewusst nicht:
-`/etc/config/fastd` mit dem alten Schlüssel (adorfer 05.10.2026) und
-`dhcp.local_client` (legt Gluon selbst an). Getestet in der Emulation mit einer
-2014.4-Sicherung: alfred, luci, ucitrack gelöscht, fastd bleibt.
-
-Manifeste für alte Knoten
--------------------------
-
-Das Paket übernimmt die Konfiguration beim Sprung. Damit ein Altknoten den
-Sprung überhaupt angeboten bekommt, muss er das Manifest lesen können und
-darin seinen Modellnamen finden. Dafür gibt es die Werkzeuge in
-[Neanderfunk/gluon-manifest-tools](https://github.com/Neanderfunk/gluon-manifest-tools)
-(`manifest-altformat.sh`, `manifeste-zusammenfuehren.sh`, `manifest-pruefen.sh`,
-für jede Gluon-Community nutzbar; dort auch die Formate je Gluon-Version und
-der Weg für x86-Altknoten). Dieser Zweig ist das Ziel für alle Geräte, die Gluon 2025.1 unterstützt; 4/32-Geräte gehen in die Sackgasse (Zweig `v2021.1.x`), ein zusammengeführtes Manifest bietet jedem Modell die passende Linie an.
-
-Welche Zeilen ein Knoten liest:
-
-| Firmware des Knotens | liest im Manifest |
-|---|---|
-| Gluon bis 2016.2.3 | `<modell> <version> <sha512> <datei>` (4 Felder), die letzte passende Zeile |
-| Gluon 2016.2.4 bis 2017.1 | `<modell> <version> <sha256> <datei>` (4 Felder, 64 Zeichen Prüfsumme) |
-| Gluon 2018.1 bis heute | `<modell> <version> <sha256> <größe> <datei>` (5 Felder); Gluon ab 2021.1 erzeugt nur noch diese |
-
-Die Unterschriften decken alles vor `---` ab, egal welches Format.
-`manifest-altformat.sh` bzw. `manifeste-zusammenfuehren.sh` schreiben zu
-jeder 5-Feld-Zeile die beiden 4-Feld-Zeilen, und für alte Modellnamen (z. B.
-`tp-link-tl-wr1043n-nd-v2` aus der ar71xx-Zeit, `x86-kvm`, `x86-virtualbox`)
-dieselben Zeilen mit dem alten Namen. Die Zuordnung alt -> neu steht als
-Tabelle in den Skripten, eigene Ergänzungen per `-a`.
-
-Ubiquiti AirMax XW: Gluon hat die Aliase der alten ar71xx-Namen beim
-AirMax-Ausbau entfernt (Gefahr eines schreibgeschützten Flash) und nicht
-zurückgeholt. Die Werkzeuge führen sie wieder (`ubiquiti-loco-m-xw`,
-`ubiquiti-nanostation-loco-m2/m5-xw` -> `ubiquiti-nanostation-loco-m-xw`,
-`ubiquiti-nanostation-m2/m5-xw` -> `ubiquiti-nanostation-m-xw`): Ein Knoten,
-der schon Gluon fährt, hat beschreibbaren Flash, und eine NanoStation XW in
-der Domain Radevormwald (48_rdvw) ist per handgemachtem Manifest aus der
-Sackgasse nach 2023.1.5 gesprungen und
-ohne Eingriff wieder online gekommen (Entscheidung adorfer, 05.10.2026).
-
-Ohne Weg per Autoupdater (bewusst nicht im Manifest, von Hand umstellen):
-
-- **CPE210/220/510/520 v1:** Das sysupgrade von Gluon 2016.2 lehnt das
-  ath79-Image ab, nachdem der Autoupdater das Netz schon gestoppt hat; der
-  Knoten bliebe bis zum Stromreset offline. Nur die 5-Feld-Zeile.
-- **x86 mit Gluon 2014.x:** `get_image_name()` liefert dort auf x86 `nil`, der
-  Autoupdater bricht ab ("doesn't support this hardware model").
-- **Xen-Gäste (`x86-xen`, bis Gluon 2016.2):** Das Ziel gibt es seit 2017.1
-  nicht mehr; ein heutiges x86-Image bootet dort vermutlich nicht
-  (paravirtualisiert gegen GRUB). Ungetestet, daher kein Alias.
-- **Netgear WNDR3700 v4:** Upgrade-Pfad nie gegangen (Kernelpartition
-  gewachsen, Gluon e1437781).
-- **x86 mit Gluon bis 2021.1 braucht das MBR-Image.** Die heutigen x86-Images
-  (EFI, Bootpartition FAT) verlieren beim sysupgrade aus OpenWrt bis 19.07
-  die ganze Konfiguration (Gluon #2967). Die Werkzeuge lenken die alten
-  Zeilen auf `...-mbr-sysupgrade.img.gz`, wenn es im Image-Verzeichnis liegt
-  (`-x`).
-
-Offen: ob der Autoupdater sehr alter Firmwares (ecdsautils 0.3.x) heutige
-Signaturen annimmt, ist noch nicht im Labor geprüft.
-
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 3,5 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur beim Start nach einem Update (Upgrade-Skripte).
+
+Lizenz
+------
+
+BSD-3-Clause, siehe `LICENSE`.

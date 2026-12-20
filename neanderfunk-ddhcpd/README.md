@@ -5,10 +5,10 @@ Verteilter DHCP-Server auf den Knoten: Die Knoten einer Domain teilen sich
 einen IPv4-Bereich in Blöcken und vergeben Adressen an ihre Clients selbst,
 statt jede Anfrage zum DHCP-Server des Supernodes zu schicken.
 
-* Daemon: [Neanderfunk/ddhcpd](https://github.com/Neanderfunk/ddhcpd), Zweig
+* Daemon: [Neanderfunk/ddhcpd](https://github.com/Neanderfunk/ddhcpd), Branch
   `neanderfunk` (Fork von
   [freifunk-gluon/ddhcpd](https://github.com/freifunk-gluon/ddhcpd); was der
-  Zweig ändert, steht dort in `NEANDERFUNK.md`).
+  Branch ändert, steht dort in `NEANDERFUNK.md`).
 * Paket: nach `ffgraz-ddhcpd` aus den
   [Gluon-community-packages](https://github.com/freifunk-gluon/community-packages)
   (Stand `61fd9019e013`, Maciej Krüger).
@@ -16,8 +16,8 @@ statt jede Anfrage zum DHCP-Server des Supernodes zu schicken.
 Domain-Konfiguration
 --------------------
 
-Alles steht je Domain (in der Domain-Datei oder site-weit in `site.conf`).
-Ohne `enabled = true` läuft der Daemon nicht.
+Alle Schlüssel gehen je Domain (Domain-Datei) oder für alle Domains in der
+`site.conf`. Ohne `enabled = true` läuft der Daemon nicht.
 
 ```lua
 ddhcpd = {
@@ -62,15 +62,20 @@ ddhcpd = {
   DHCP-Server des Supernodes vergibt, und der darf Anfragen für Adressen aus
   `range` nicht bestätigen.
 
+### Je Knoten (uci)
+
+* `uci set ddhcpd.settings.disabled_local=1; uci commit ddhcpd` schaltet
+  ddhcpd auf diesem Knoten ab, egal was die Domain sagt.
+* Mehr Log: `uci set ddhcpd.settings.verbosity=2` (je Stufe ein `-v`), Ausgabe
+  im `logread`.
+
 Unterschiede zu ffgraz-ddhcpd
 -----------------------------
 
 * `enabled` und alle Werte je Domain; `enabled` wird bei jedem
   `gluon-reconfigure` aus der Domain geschrieben, damit ein Domainwechsel es
   mitnimmt. Ab Werk aus.
-* Von Hand nur `disabled_local`:
-  `uci set ddhcpd.settings.disabled_local=1; uci commit ddhcpd` schaltet
-  ddhcpd auf diesem Knoten ab, egal was die Domain sagt.
+* Von Hand nur `disabled_local` und `verbosity` (siehe „Je Knoten“).
 * Der Daemon hört an `local-node` (Zone `loc_client`, dort ist UDP 67 offen)
   und redet mit den anderen Knoten über `br-client`. An `br-client` (Zone
   `mesh`) bliebe UDP 67 zu, und ddhcpd vergäbe nie etwas. Die
@@ -80,9 +85,7 @@ Unterschiede zu ffgraz-ddhcpd
 * Interface-MTU (Option 26), Vorgabe 1364.
 * Lernphase eigener Wert (Vorgabe 30 s statt `block_timeout`, also 300 s).
 * `spare_leases` Vorgabe 8 statt 2.
-* Mehr Log: `uci set ddhcpd.settings.verbosity=2` (je Stufe ein `-v`), Ausgabe
-  im `logread`.
-* `check_site.lua` läuft beim Bau (`BuildPackageGluon`).
+* `check_site.lua` läuft beim Build (`BuildPackageGluon`).
 * Gebaut mit `DDHCPD_STATISTICS`: Zähler für Roaming und DHCP
   (`ddhcpdctl -s`, `ddhcpdctl -m`); `neanderfunk-respondd` liest daraus
   `statistics.neanderfunk.ddhcpd`.
@@ -97,7 +100,7 @@ Test
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 24 KB (ath79) bis 26 KB (arm64) im squashfs (xz).
@@ -108,4 +111,5 @@ Lizenz
 ------
 
 Daemon GPL-3.0 (wie freifunk-gluon/ddhcpd). Die Paketdateien stammen aus
-ffgraz-ddhcpd und stehen wie dort unter MIT.
+ffgraz-ddhcpd und stehen wie dort unter MIT (`PKG_LICENSE:=GPL-3.0 MIT`; eine
+eigene `LICENSE` liegt im Paket nicht).

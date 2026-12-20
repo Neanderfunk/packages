@@ -4,12 +4,13 @@ neanderfunk-domain-from-legacy
 Erkennt beim **ersten Upgrade von einer Single-Domain- auf eine
 Multi-Domain-Firmware** die alte Domain eines Knotens und setzt
 `gluon.core.domain`, bevor Gluons `005-set-domain` den Knoten in
-`default_domain` steckt. Geschrieben für **Gluon 2025.1**.
+`default_domain` steckt. Geschrieben für **Gluon 2025.1**. Im
+Multi-Domain-Image von v2025.1.x enthalten (zuletzt geprüft im Build
+26122000bro).
 
-Hintergrund: Künftig ein Multi-Domain-Image je Target statt einer Firmware je
-Domain (Entscheidung adorfer 18.10.2026, buildsystem
-`docs/multidomain-umstellung.md`). Auch Knoten, die ein oder zwei Jahre offline
-waren, sollen richtig landen; deshalb die Erkennung im Image statt einer
+Hintergrund: Seit 18.11.2026 gibt es ein Multi-Domain-Image je Target statt
+einer Firmware je Domain. Auch Knoten, die ein oder zwei Jahre offline waren,
+sollen richtig landen; deshalb die Erkennung im Image statt einer
 Zwischenfirmware.
 
 Wann es wirkt
@@ -30,7 +31,7 @@ Konfiguration liegt zu dem Zeitpunkt in `network_gluon-old` und
 Merkmale
 --------
 
-Das erste eindeutige gewinnt (Entscheidung adorfer 18.10.2026, Variante C):
+Das erste eindeutige Merkmal gewinnt (Entscheidung 18.10.2026):
 
 1. **Mesh-ID** aus `wireless_gluon-old` (`wifi-iface` mit `mode=mesh`,
    `mesh_id`) gegen `wifi24.mesh.id`/`wifi5.mesh.id` der Domain-Dateien.
@@ -45,7 +46,8 @@ Das erste eindeutige gewinnt (Entscheidung adorfer 18.10.2026, Variante C):
 Zeigt die IPv4 auf eine andere Domain als die Mesh-ID, gewinnt die Mesh-ID;
 eine Logzeile nennt den Widerspruch. Grund: Die IPv4 ist erst seit der
 Umnummerierung 04-05/2023 je Domain eindeutig, ältere Werte überschneiden sich
-mit heutigen (10.31.0.1 war bis 04/2023 31_lvrno und ist heute 17_wip).
+mit heutigen (10.31.0.1 gehörte bis 04/2023 zu 17_wip und ist heute die
+Adresse von 31_lvrno).
 
 Kein IPv6 (drei bis vier Präfix-Generationen je Domain, Überschneidungen), kein
 `domain_seed` (steht nicht in uci).
@@ -61,20 +63,17 @@ durch:
 neanderfunk_legacy = {
 	mesh_id = { 'ffnef-wlf-mesh' },
 	-- next_node_ip4 = { ... },  -- nur Werte ab 05/2023
-	-- next_node_ip4_fest = { ... },  -- gehoert genau dieser Domain
+	-- next_node_ip4_fest = { ... },  -- gehört genau dieser Domain
 },
 ```
 
-`next_node_ip4_fest` (adorfer 14.11.2026): Mit dem Adressplan 10.NN.0.1 sind
+`next_node_ip4_fest` (14.11.2026): Mit dem Adressplan 10.NN.0.1 sind
 zwei alte next_node-Adressen heute die einer anderen Domain. Sie sind fest
 zugeordnet und gewinnen gegen `next_node.ip4` und `next_node_ip4` anderer
 Domains: `10.31.0.1` gehört zu 17_wip (heute auch 31_lvrno), `10.40.0.1` zu
 01_vel (heute auch 40_sim). Die Mesh-ID entscheidet weiter vorher; fest
 zählt nur bei Knoten ohne WLAN-Mesh oder mit mehrdeutiger Mesh-ID. Steht
 eine Adresse in zwei Domains als fest, zählt sie nicht (Datenfehler).
-
-Offline-Test ohne Gluon: `lua5.1 test/offline.lua
-luasrc/lib/gluon/upgrade/004-neanderfunk-domain-from-legacy` (12 Fälle, mit uci-Eintrag und kmsg-Zeilen).
 
 Regeln für die Liste (Simulation über alle 380 historischen Stände 2016-2026,
 18.10.2026):
@@ -93,13 +92,12 @@ der länger als vier Tage galt; falsch nur Zwischenstände von einem bis vier
 Tagen (April/Mai 2023, 05.03.2024); 21 Stände landen in `default_domain`, vor
 allem Firmware von vor 2020 ohne Mesh-ID-Treffer.
 
-Vorschlag für die Altwerte (aus den Merkmalstabellen von Buildsystem, ohne die
-jeweils aktuelle ID):
+Altwerte in den Domain-Dateien (ohne die jeweils aktuelle ID):
 
 | Domain | `neanderfunk_legacy.mesh_id` |
 | --- | --- |
 | 01_vel ... 11_lvr | `ffnef-<kurz>-mesh` (z. B. `ffnef-vel-mesh`) |
-| 13_dusfl | `FFDUS-BATBONE` (dus ging in 13_dusfl auf, bestätigt adorfer 18.10.2026) |
+| 13_dusfl | `FFDUS-BATBONE` (dus ging in 13_dusfl auf, bestätigt 18.10.2026) |
 | 14_bar, 15_mrh, 17_wip | `FFBAR-BATBONE`, `FFMRH-BATBONE`, `FFWIP-BATBONE` |
 | 16_gmb | `FFGMB-BATBONE`, `FFMH-BATBONE` |
 | 32_lvrnw | `lvrmw-mesh` |
@@ -114,8 +112,8 @@ Jede Entscheidung geht nach stderr (Ausgabe von `gluon-reconfigure`) und nach
 `keine Domain erkannt (Mesh-ID -, next_node 10.99.0.1), default_domain greift`.
 
 Nach einem sysupgrade läuft das Skript beim ersten Start, bevor logd läuft;
-`logger` ging dort verloren (Labor Buildsystem 16.11.2026). Den Kernelpuffer
-übernimmt logd beim Start, die Zeilen stehen also bis zum nächsten Neustart im
+`logger` ging dort verloren (im Labor gesehen, 16.11.2026). Den Kernelpuffer
+übernimmt logd beim Start, die Zeilen stehen also bis zum nächsten Reboot im
 `logread` (als `kern.notice`, `logread | grep neanderfunk-domain`).
 
 Dauerhaft steht das Ergebnis in uci und bleibt auch über spätere Upgrades:
@@ -137,8 +135,8 @@ Eintrag.
 Test
 ----
 
-`test/testfaelle.sh`, nur auf einer Test-VM: legt Domain-Dateien (mit Alias-
-Symlink) und alte Konfigurationen an und ruft das Skript direkt auf. Am
+`test/testfaelle.sh`, nur auf einer Test-VM: legt Domain-Dateien (mit
+Alias-Symlink) und alte Konfigurationen an und ruft das Skript direkt auf. Am
 18.10.2026 auf 26101300bro (x86-64, QEMU) alle 12 Fälle bestanden: Mesh-ID
 eindeutig, alte Mesh-ID aus `neanderfunk_legacy`, geteilte Mesh-ID mit
 IPv4-Entscheid (alter 32er, heutiger 34er), 34er von vor 2023 nach
@@ -147,18 +145,21 @@ ohne WLAN, nichts passt, zwei Mesh-IDs auf zwei Domains, Neuinstallation,
 Domain schon gesetzt, kein `domains`-Verzeichnis. Nicht getestet: der ganze
 Ablauf `001` -> `004` -> `005` in einem echten Multi-Domain-Image.
 
-Stand
------
-
-Nicht in den Bauten, adorfer evaluiert separat (Aufnahme ins Image und die
-Multi-Domain-Site macht Buildsystem).
+Offline-Test ohne Gluon: `lua5.1 test/offline.lua
+luasrc/lib/gluon/upgrade/004-neanderfunk-domain-from-legacy` (12 Fälle, mit
+uci-Eintrag und kmsg-Zeilen).
 
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 1 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur beim Start nach einem Update (Upgrade-Skript).
+
+Lizenz
+------
+
+BSD-3-Clause, siehe `LICENSE`.

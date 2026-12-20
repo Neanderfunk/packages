@@ -1,30 +1,19 @@
 neanderfunk-banner
 ===================
 
-Das Paket ersetzt das OpenWrt-eigene `/etc/banner` und `/etc/profile` durch
-Gluon-spezifische Fassungen. Beides sind Symlinks auf
-`banner.gluon`/`profile.gluon`, die Originale bleiben als `.openwrt` liegen und
-kommen beim Entfernen des Pakets automatisch zurück.
-
-Das Login-Banner zeigt eine kleine ASCII-Grafik und verweist auf `help`. Das
-Profile führt zuerst das OpenWrt-eigene Profile unverändert aus (PATH,
-`ENV=/etc/shinit`, Failsafe, `/etc/profile.d`, den Hinweis auf ein
-schreibgeschütztes Overlay), danach, nur in interaktiven Shells,
-`nodestatus`.
-
-Dazu kommen eine Reihe von Befehlen für die Arbeit am Knoten per SSH (alle in
-`help` aufgeführt) und zwei Schutzfunktionen für interaktive Shells: ein Gate
-vor `uci commit` und ein Wrapper um `sysupgrade`.
+Login-Übersicht (`nodestatus`) und Befehle für die Arbeit am Knoten per SSH
+(alle in `help` aufgeführt), dazu zwei Schutzfunktionen für interaktive
+Shells: ein Gate vor `uci commit` und ein Wrapper um `sysupgrade`.
 
 nodestatus
 ----------
 
-`nodestatus` gibt eine Übersicht in 80 Spalten mit festen Spalten aus, auf
+`nodestatus` gibt eine Übersicht aus, 80 Zeichen breit, mit festen Spalten, auf
 einem Terminal farbig (`NO_COLOR` schaltet die Farbe ab, `FORCE_COLOR`
 erzwingt sie). Es zeigt, was tatsächlich läuft, nicht nur, was konfiguriert
 ist:
 
-- Knoten, Image-Name, Domain (Code und auf Multidomain-Firmware statt des
+- Knoten, Image-Name, Domain (Code und auf Multi-Domain-Firmware statt des
   Site-Namens der Domain-Name aus `domain_names`; darunter der letzte
   Domainwechsel durch neanderfunk-domainhelper oder nodeplacer,
   `gewechselt 22.11.26  21_dias -> 18_nefuk  follow-R1`, aus
@@ -127,39 +116,42 @@ Befehle
   lan` setzt ihn zurück, und eine wieder vollständige Gruppe bekommt `/lan`
   zurück. `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
   LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
-  batman-Interface je Port braucht deshalb weiter die Werkstatt-Anleitung zum
-  Trennen der LAN-Ports. Das Entfernen des letzten Uplinks oder einer
+  batman-Interface je Port gibt es auf Gluon 2025.1 mit
+  [neanderfunk-port-roles](../neanderfunk-port-roles/README.md) (Mesh-Modus
+  `separate`), unter 2023.2 nur mit der Anleitung
+  [LAN-Ports trennen](https://github.com/Neanderfunk/freifunk-docs/blob/main/lan-ports-trennen-2023.2.md). Das Entfernen des letzten Uplinks oder einer
   Mesh-Rolle fragt vorher (`-y` überspringt das); Ports eine Rolle zu geben,
   die sie schon anderswo haben, verweigert es (auch mit `-y`). Ersetzt
   `lanrole`/`wanrole`. Auf Gluon 2025.1 zeigt oder setzt
-  `portrole <lan|wan|port|2g|5g> hp [value|none]` die Hop Penalty je
+  `portrole <lan|wan|port|2g|5g> hp [wert|none]` die Hop Penalty je
   Interface (`gluon.iface_<name>.batadv_hop_penalty`,
   `gluon.band_<band>.batadv_hop_penalty`, #3454); `nodestatus` listet Werte
   ungleich null je Interface unter der Gateway-Zeile.
 - `reconf`: `gluon-reconfigure` und danach Reboot, losgelöst im Hintergrund
   (übersteht das Ende der SSH-Sitzung); Log in `/tmp/reconf.log`, kein Reboot,
-  wenn das Reconfigure fehlschlägt.
+  wenn `gluon-reconfigure` fehlschlägt.
 - `v4up`: holt IPv4 per DHCP aus dem Mesh auf `br-client`. Verweigert, wenn
   der Uplink schon IPv4 hat: Eine zweite Default Route würde den Tunnel ins
   Mesh ziehen und den Knoten ohne weiteren Uplink dort abschneiden.
 - `routername [name ...]` (Alias `nodename`): zeigt den Knotennamen oder setzt
-  ihn wie "Knotenname" im Einrichtungsassistenten: Gluons
+  ihn wie „Knotenname“ im Wizard: Gluons
   `pretty_hostname.set()` behält den Namen, wie er eingegeben wurde
   (Leerzeichen, Umlaute, Emoji; das zeigt die Karte, respondd meldet
   `pretty_hostname` zuerst), und leitet daraus den Hostnamen ab (a-z, 0-9,
-  `-`). Der Kernel-Hostname gilt sofort, danach `uci commit system`. Mehrere
+  `-`). Der neue Hostname gilt sofort im Kernel und wird mit
+  `uci commit system` gespeichert. Mehrere
   Wörter brauchen keine Anführungszeichen; `--default` geht zurück zum
   Vorgabenamen der Firmware; bei unverändertem Namen wird nichts geschrieben.
   Gluons eigenes `pretty-hostname` macht dasselbe ohne diese Extras.
-- `kontakt [address ...]` (Alias `contact`): zeigt die Kontaktadresse der
-  Betreibenden oder setzt sie wie "Kontakt" im Einrichtungsassistenten
+- `kontakt [adresse ...]` (Alias `contact`): zeigt die Kontaktadresse der
+  Betreibenden oder setzt sie wie „Kontakt“ im Wizard
   (`gluon-node-info.@owner[0].contact`, danach
   `uci commit gluon-node-info`). Mehrere Wörter brauchen keine
   Anführungszeichen; `--delete` entfernt sie; ist sie unverändert, wird nichts
   geschrieben. respondd liest sie bei jeder Anfrage, die Karte zeigt sie also
   bei ihrer nächsten nodeinfo-Abfrage. Der Wert ist öffentlich.
 - `domainswitch [domain] [-f] [-n]`: Ohne Argument listet es alle Domains
-  eines Multidomain-Images (`/lib/gluon/domains/*.json`): Code und Name aus
+  eines Multi-Domain-Images (`/lib/gluon/domains/*.json`): Code und Name aus
   `domain_names`, die aktuelle mit `*` markiert, versteckte (`hide_domain`)
   ebenfalls markiert. Mit Argument wechselt es: der Code (`06_han`), seine
   Nummer (`6`, `06`), der Teil nach dem Unterstrich (`han`), der Name (`Haan`)
@@ -182,7 +174,7 @@ Befehle
   stoppt den Daemon über sein Init-Skript, wie es Gluons `reload.d` tut. Ist
   der Schalter des Daemons aus, startet ihn weder `tunneldigger-watchdog` noch
   neanderfunk-hotfix neu.
-- `channel [2.4-GHz-channel [5-GHz-channel]] [--no-keep] [-f]`: Ohne Argumente
+- `channel [2g [5g]] [--no-keep] [-f]`: Ohne Argumente
   je Radio: Band, Live- und uci-Kanal, HT-Mode, ob der Kanal Updates
   übersteht, Mesh-Nachbarn. Mit Argumenten setzt es die Kanäle: Der erste Wert
   ist immer 2.4 GHz, der zweite 5 GHz, egal welches Radio welches Band hat
@@ -236,15 +228,17 @@ Befehle
   (`prefix`, `prefix_owe`). Eine Zeile je Knoten und Kanal: Name (das
   SSID-Suffix: Knotenname, MAC oder nichts), Band, Kanal, Signal, BSSID, die
   stärksten zuerst. Das Mesh eines solchen Knotens liegt auf demselben Kanal,
-  ein Nachbar kann ihn also mit `channel <channel>` per WLAN-Mesh wieder
+  ein Nachbar kann ihn also mit `channel <kanal>` per WLAN-Mesh wieder
   anbinden. Jedes Radio wird dreimal gescannt und zusammengeführt
   (`neanderfunk.wifiscan`), weil ein einzelner passiver Scan auf manchen
-  Chips bis zu einem Drittel der Netze verpasste (Zahlen in der README von
+  Chips bis zu einem Drittel der Netze verpasste (Zahlen im README von
   neanderfunk-domainhelper); auf einem Dualband-MR80X v2 dauert das etwa 35 s.
-- `flash <url|directory-url|file> [sysupgrade options]`: lädt ein
+- `flash <url|verzeichnis-url|datei> [sysupgrade-optionen]`: lädt ein
   Firmware-Image nach `/tmp` (eine `https://`-URL wird als `http://` geholt,
   nicht jeder Knoten kann TLS), zeigt Größe, freies RAM und sha256, prüft es
-  mit `sysupgrade -T` und startet erst dann `sysupgrade`.
+  mit `sysupgrade -T` und startet erst dann `sysupgrade`. Ohne TLS ist das
+  Image nur bei der Suche über das Manifest (sha256) gegen Austausch
+  geschützt; `sysupgrade -T` prüft nur, ob es zum Gerät passt.
   - Eine URL ohne Dateinamen (z. B. `.../sysupgrade/`) lässt es das Image für
     dieses Gerät selbst suchen: in den Autoupdater-Manifesten dort (der
     eingestellte Branch zuerst), deren sha256 der Download dann treffen muss,
@@ -258,24 +252,21 @@ Befehle
     werden die Dienste aus `/usr/lib/autoupdater/download.d` angehalten
     (respondd, uhttpd, cron, micrond ...), am Ende laufen `upgrade.d` (wifi
     down, Netz gestoppt, bat0 entfernt) und sysupgrade losgelöst von der
-    Sitzung, denn "wifi down" kappt eine SSH-Sitzung über WLAN oder Mesh. Log
+    Sitzung, denn „wifi down“ kappt eine SSH-Sitzung über WLAN oder Mesh. Log
     in `/tmp/flash.log` und im Syslog (`logread -e flash`). `--hooks` erzwingt
     diesen Weg, `--no-hooks` schaltet ihn ab (an beliebiger Stelle der
     Befehlszeile, wird nicht an sysupgrade weitergereicht; auch über
     `FLASH_HOOKS=1`/`0`).
   - sysupgrade wird per exec gestartet, wie es der Autoupdater tut: Von
-    `flash` läuft danach nichts mehr. (Bis September 2026 räumte `flash` auf,
-    nachdem sysupgrade zurückkam. sysupgrade kommt zurück, sobald es an procd
-    übergeben hat, während Stage 2 das Image erst Sekunden später liest. So
-    löschte `flash` das selbst geladene Image unter Stage 2 weg, und der
-    Knoten kam mit der alten Firmware zurück, auf jedem Gerät.)
+    `flash` läuft danach nichts mehr (warum, steht in
+    [docs/sysupgrade-aus-skripten.md](../docs/sysupgrade-aus-skripten.md)).
   - `flash -h` erklärt das alles; in interaktiven Shells gibt
     `sysupgrade -h` die Hilfe von OpenWrt aus und danach denselben Text. In
     interaktiven Shells tut ein einfaches `sysupgrade <url>` dasselbe (siehe
     unten); `flash` ist für `ssh node flash <url>` gedacht.
 - `help`: Spickzettel.
 
-Nur lesende Aliase im Profile: `gwl`, `nb`, `gwtr` (batman-Traceroute zum
+Nur lesende Aliase im Profil: `gwl`, `nb`, `gwtr` (batman-Traceroute zum
 gewählten Gateway), `wlc` (WLAN-Clients), `myip`, `logf`, `logerr`,
 `vpnlog`, `ports`, `cd..`.
 
@@ -287,8 +278,8 @@ oder `uci commit autoupdater` wird verweigert, solange Änderungen anstehen,
 die nur zur Laufzeit gelten sollen: die Offline-SSID des ssid-changer (bei
 abgeschaltetem OWE), von ap-timer abgeschaltete Client-APs und während eines
 Firmware-Umzugs durch nodeplacer der Autoupdater-Branch, den er überschreibt.
-So committet würden sie bleiben. `uci commit <package>` geht immer;
-`command uci commit` erzwingt es. Skripte sind nicht betroffen.
+Mitcommittet würden sie dauerhaft gespeichert. `uci commit` für andere Pakete
+geht immer; `command uci commit` erzwingt es. Skripte sind nicht betroffen.
 
 Wrapper um `sysupgrade`
 -----------------------
@@ -298,36 +289,39 @@ Nur in interaktiven Shells: Ist das Image-Argument eine `http://`- oder
 Aufruf an `flash` (Prüfungen, und bei wenig RAM das Anhalten der Dienste wie
 beim Autoupdater), mit dem Image vorn und allen Optionen dahinter. Optionen
 dürfen also auch hinter dem Image stehen, was das echte sysupgrade
-stillschweigend ignoriert. Der Wert von `-f`, `-b` und `-r` wird nicht für
-das Image gehalten. Alles andere (`-b`, `-l`, `-h`, kein Argument) startet
-unverändert das Original, ebenso Skripte und der Autoupdater
-(`/sbin/sysupgrade`). `command sysupgrade <image>` umgeht den Wrapper.
+stillschweigend ignoriert. Der Wert hinter `-d`, `-f`, `-b` und `-r` gilt
+nicht als Image. Ohne Image-Argument (etwa `sysupgrade -b <datei>`, `-l` oder
+ganz ohne Argument) startet unverändert das Original, ebenso für Skripte und
+den Autoupdater (`/sbin/sysupgrade`); `-h` zeigt die Hilfe des Originals und
+danach die von `flash`. `command sysupgrade <image>` umgeht den Wrapper.
 
 Einbinden
 ---------
 
-Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
-
-```
-GLUON_SITE_FEEDS="neanderfunk"
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2025.1.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
-
-Dann `neanderfunk-banner` in `site.mk` oder `image-customization.lua`
-aufnehmen. `<commit>` durch einen Commit aus dem Branch `v2025.1.x` ersetzen.
-Nutzt die Site schon andere Feeds, `neanderfunk` an das vorhandene
-`GLUON_SITE_FEEDS` anhängen, statt es zu ersetzen. Siehe auch die
-[Feed-Übersicht](../README.md).
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+danach `neanderfunk-banner` in `site.mk` oder `image-customization.lua`
+aufnehmen.
 
 Pakete, die sich ausschließen
 -----------------------------
 
-Das Paket deklariert `CONFLICTS:=ffmuc-custom-banner`. Dieses Paket gehört
-ebenfalls zu `/etc/banner.gluon` und ersetzt ebenfalls das Login-Banner (es
+Das Paket deklariert `CONFLICTS:=ffmuc-custom-banner`. `ffmuc-custom-banner`
+liefert ebenfalls `/etc/banner.gluon` und ersetzt das Login-Banner (es
 erzeugt es aus einem Upgrade-Skript per Template, statt einen Symlink zu
 setzen), die beiden würden sich also gegenseitig überschreiben.
+
+Technik
+-------
+
+`/etc/banner` und `/etc/profile` werden zu Symlinks auf
+`banner.gluon`/`profile.gluon`; die OpenWrt-Originale bleiben als `.openwrt`
+liegen und kommen beim Entfernen des Pakets automatisch zurück.
+
+Das Login-Banner zeigt eine kleine ASCII-Grafik und verweist auf `help`. Das
+Profil führt zuerst OpenWrts eigenes Profil unverändert aus (PATH,
+`ENV=/etc/shinit`, Failsafe, `/etc/profile.d`, den Hinweis auf ein
+schreibgeschütztes Overlay), danach, nur in interaktiven Shells,
+`nodestatus`.
 
 Platzbedarf
 -----------
@@ -338,3 +332,8 @@ Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 - **Flash:** etwa 31 KB im squashfs (xz), vor allem `nodestatus` und `channel`.
 - **RAM, dauerhaft:** nichts.
 - **RAM, kurzzeitig:** nur beim Login und wenn ein Befehl läuft: `nodestatus` (Lua) 0,6 MB eigener Speicher, 2,1 MB samt der Seiten von Lua und seinen Bibliotheken (gemessen auf einem TL-WR1043ND v2), etwa 1 bis 2 s.
+
+Lizenz
+------
+
+GPL-3.0, siehe `LICENSE`.

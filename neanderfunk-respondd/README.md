@@ -8,10 +8,12 @@ Stelle steht und auch für Karte, Yanic und Meshviewer abfragbar ist (Yanic
 ignoriert unbekannte Schlüssel).
 
 In C, weil die Statusseite `statistics` alle 3 s abfragt, solange sie offen
-ist, dazu kommen Karte und Yanic: nur sysfs, `/proc`, nl80211 über libiwinfo
-und ein ioctl je Ethernet-Port, kein Prozessstart, kein ubus.
+ist; dazu kommen Karte und Yanic. Das Modul liest nur sysfs, `/proc`, nl80211
+über libiwinfo und ein ioctl je Ethernet-Port, ohne ubus und ohne Prozessstart
+je `statistics`-Abfrage (Ausnahmen: `uci -q get` je nodeinfo-Abfrage und alle
+10 min für die Domain, siehe unten).
 
-**Nicht hier hinein:** Adressen aus dem Uplink-/WAN-Netz des Aufstellers
+**Nicht hier hinein:** Adressen aus dem Uplink-/WAN-Netz der Knotenbetreibenden
 (etwa das IPv4-Gateway). respondd ist meshweit abfragbar und landet auf
 öffentlichen Karten.
 
@@ -31,7 +33,7 @@ ab, wie schnell er sich ändert:
 | mittel | IPv4 der lokalen Clients (DAT-Cache, ARP, eigene Leases); der ddhcpd-Bereich der Domain alle 10 min | `statistics` | 10 s gecacht; der DAT-Cache kommt per Netlink-Dump von batman-adv |
 | langsam | Speicherdruck: MemAvailable, Refaults, Forks, zram | `statistics` | 60 s gecacht; Zähler für Raten über Minuten, dafür reicht das |
 | schnell | je Ethernet-Port Link, Geschwindigkeit, Duplex; ssid-changer-Zähler | `statistics` | bei jeder Abfrage aus sysfs bzw. `/tmp`; das ioctl für `possible` nur, wenn sich die Geschwindigkeit des Ports geändert hat |
-| schnell | neanderfunk-domainhelper: Domainbrücke, `follow`, Insel, letzter Domainwechsel | `statistics` | bei jeder Abfrage aus vier kleinen Dateien (`/tmp`, sysconfig) |
+| schnell | neanderfunk-domainhelper: Domain-Brücke, `follow`, Insel, letzter Domainwechsel | `statistics` | bei jeder Abfrage aus vier kleinen Dateien (`/tmp`, sysconfig) |
 
 Datenvertrag
 ------------
@@ -64,7 +66,7 @@ innerhalb von `temperature` kann ein Sensor von Abfrage zu Abfrage fehlen.
   „cpu model“ (MIPS). Die aarch64-Targets (MT7981 u. a.) haben keines von
   beiden: `""`.
 - `flash` in Bytes - die **Hardware im Gerät**, nicht was das OS davon
-  nutzt (Entscheidungsgrundlage, wie „capable“ ein Gerät ist):
+  nutzt (Grundlage für die Frage, was ein Gerät kann):
   1. die Größe der Flash-Chips laut Probe-Meldung des Treibers
      (`spi-nor … (16384 Kbytes)`, `spi-nand … 128 MiB`, `nand: 128 MiB`),
      einmal beim Laden des Moduls aus dem Kernel-Puffer gelesen und in
@@ -72,8 +74,8 @@ innerhalb von `temperature` kann ein Sensor von Abfrage zu Abfrage fehlen.
      später neu, kann die Meldung aus dem Puffer verschwunden sein. Sysfs kennt
      die Chipgröße nicht, und die Partitionen decken den Chip nicht immer ab:
      der Cudy WR3000S hat 128 MiB, partitioniert sind knapp 70;
-  2. sonst MTD: das größte Partitionsende (`offset + size`), nicht die Summe
-     - Verkettungen wie „ubi“ enthalten bereits gezählte Bereiche;
+  2. sonst MTD: das größte Partitionsende (`offset + size`), nicht die Summe,
+     denn Verkettungen wie „ubi“ enthalten bereits gezählte Bereiche;
   3. ohne MTD (x86, eMMC) die Platte, von der gebootet wurde (das Blockgerät
      hinter `/rom`, bei einer Partition deren Platte); Rückfall das größte
      Blockgerät aus `/proc/partitions` außer `loop*`/`ram*`.
@@ -103,7 +105,9 @@ innerhalb von `temperature` kann ein Sensor von Abfrage zu Abfrage fehlen.
 }
 ```
 
-**wireless** - was tatsächlich läuft, nicht die Konfiguration. Gluon benennt
+#### wireless
+
+Was tatsächlich läuft, nicht die Konfiguration. Gluon benennt
 die Interfaces nach dem Radio: `client<N>`, `mesh<N>`, `owe<N>` und
 `wl-wan<N>` gehören zu `radio<N>`. Ein Radio erscheint, sobald eines davon
 existiert (OWE und privates nur, wenn sie laufen).
@@ -114,9 +118,9 @@ existiert (OWE und privates nur, wenn sie laufen).
   `""`.
 - `owe_ssid`: SSID des OWE-BSS, `""`, wenn es aus ist (auch durch ap-timer
   oder ssid-changer) oder fehlt; per nl80211 vom laufenden Interface.
-- `private`: ob das private WLAN (`wl-wan<N>`) gerade laeuft. Bewusst ohne
+- `private`: ob das private WLAN (`wl-wan<N>`) gerade läuft. Bewusst ohne
   SSID: die respondd-Daten gehen an Karte und Kollektoren, und die SSID
-  eines privaten WLANs verraet oft Name oder Adresse (adorfer). Die
+  eines privaten WLANs verrät oft Name oder Adresse. Die
   Statusseite zeigt sie lokal. Die Zugangsdaten liest das Modul nie, auch
   nicht in den Speicher. Aus
   demselben Grund kein libuci mehr: `preserve_channels` kommt per
@@ -125,12 +129,16 @@ existiert (OWE und privates nur, wenn sie laufen).
 - `mesh`: das Mesh-Interface ist oben. Bei 5 GHz `channel=auto` indoor ist
   es gewollt aus.
 
-**ssid_changer** - die Buchführung von `neanderfunk-ssid-changer` in `/tmp`:
+#### ssid_changer
+
+Die Buchführung von `neanderfunk-ssid-changer` in `/tmp`:
 `offline` (0/1, galt der Knoten am letzten Fensterwechsel als offline),
 `switches` (wie oft die Offline-SSID seit dem Boot geschaltet wurde),
 `gateway_losses` (Gateway-Verluste seit dem Boot, entprellt).
 
-**ethernet** - je Port, an den man ein Kabel steckt, auch ohne Link (dann
+#### ethernet
+
+Je Port, an den man ein Kabel steckt, auch ohne Link (dann
 hat die Statusseite eine feste Zeile je Port). Aufgenommen wird ein
 Interface, das
 1. einen `device`-Link hat (keine VLANs wie `eth0.1`, Bridges, veth
@@ -149,11 +157,17 @@ Felder:
 - `duplex`: `full`, `half` oder `""`. `half` gilt als Fehler.
 - `possible`: die höchste Rate, die **beide** Seiten angeboten haben
   (`advertising` ∩ `lp_advertising` aus `ETHTOOL_GLINKSETTINGS`), aber nur,
-  wenn sie über der ausgehandelten liegt, sonst `0`. Der Fingerabdruck eines
+  wenn sie über der ausgehandelten liegt, sonst `0`. Der Fingerprint eines
   beschädigten Kabels. Ein echtes 100-MBit-Gerät an einem Gigabit-Port
   bietet kein Gigabit an und ergibt `0`.
 
-**system** - woran man einen Knoten erkennt, dem der Speicher ausgeht. Beim
+Auf **swconfig-Geräten** (TL-WDR3600, Archer C7 …) bleibt `ethernet` leer,
+die echten Ports kennt nur der Switch. Eine zweite Stufe per libsw wäre
+möglich (so wie `nodestatus` `swconfig dev switch0 port N get link` fragt).
+
+#### system
+
+Woran man einen Knoten erkennt, dem der Speicher ausgeht. Beim
 Archer C25 (64 MB, 12.09.2026) blieb Gluons `memory` bzw. das Verhältnis
 daraus flach, ob er thrashte oder nicht. Höchstens alle 60 s neu gelesen.
 - `mem_available`: MemAvailable in kB, absolut - das Verhältnis täuscht
@@ -173,7 +187,9 @@ daraus flach, ob er thrashte oder nicht. Höchstens alle 60 s neu gelesen.
 Die Raten rechnet die Auswertung aus den Zählern; nach einem Reboot beginnen
 sie bei 0.
 
-**temperature** - was die Hardware an Temperaturen hergibt, Grad Celsius mit
+#### temperature
+
+Was die Hardware an Temperaturen hergibt, Grad Celsius mit
 einer Nachkommastelle (Zahl), Schlüssel = Sensor. Höchstens alle 10 s neu
 gelesen.
 - `soc`: die Thermal-Zone des SoC (`type` mit „cpu“ oder „soc“,
@@ -185,7 +201,7 @@ gelesen.
   MT7981/MT7986 und MT7916 so). Doppelte Namen bekommen `_1`, `_2` …
 - Ein hwmon, der nur eine Thermal-Zone spiegelt (MT798x: `cpu_thermal` →
   `thermal_zone0`), fällt weg.
-- Gültig ist **−40 … +150 °C** (adorfer, 14.09.2026): Außenknoten haben im
+- Gültig ist **−40 … +150 °C** (festgelegt 14.09.2026): Außenknoten haben im
   Winter Minusgrade, SoCs in der Sonne werden heiß, bis 150 °C bleibt ein
   Knoten kurz vor der Notabschaltung noch sichtbar. **Genau 0** gilt als
   Fehlerwert. Werte ab 2³¹ werden als vorzeichenbehaftete 32-Bit-Zahl
@@ -196,7 +212,7 @@ Welche Hardware was liefert (Testknoten, 14.09.2026):
 | Familie | Gerät | `temperature` |
 | --- | --- | --- |
 | MT7981 (filogic) | Cudy WR3000S v1, Cudy WR3000E v1 | `soc` 56–67, `mt7915_phy0/1` 46–52 |
-| MT7981 (filogic) | ZyXEL NWA50AX Pro (Schulstr7-Kiste) | `soc` 77–78; die MT7915 liefert abwechselnd 491000, 0 und ~70 °C - meist verworfen |
+| MT7981 (filogic) | ZyXEL NWA50AX Pro (Testaufbau) | `soc` 77–78; die MT7915 liefert abwechselnd 491000, 0 und ~70 °C - meist verworfen |
 | MT7986 (filogic) | MERCUSYS MR90X v1 | `soc` 42, `mt7915_phy0/1` 41/45 |
 | MT7621 + MT7915 | D-Link COVR-X1860, ZyXEL NWA55AXE | nur `mt7915_phy0/1` (55); der MT7621 hat keinen Sensor |
 | MT7621 + mt7603/mt76x2 | Xiaomi 4A Gigabit | nichts; mit mt76-Patch 900 (Test, 12.10.) gibt es die Zone `mt76x2_phy1`, sie liefert aber keinen Wert (kein externer PA) und fällt weg |
@@ -207,7 +223,9 @@ Welche Hardware was liefert (Testknoten, 14.09.2026):
 | x86 | FUTRO S550 (`k8temp`) | nichts: der Sempron meldet 4294918296 = −49 °C, verworfen |
 | x86 | QEMU-VM | nichts |
 
-**domainhelper** - was neanderfunk-domainhelper gerade tut, nur die Teile,
+#### domainhelper
+
+Was neanderfunk-domainhelper gerade tut, nur die Teile,
 die gelten; im Normalfall fehlt der Block ganz. Zeiten als Alter in
 Sekunden (die Zustandsdateien zählen ab dem Boot).
 
@@ -223,29 +241,21 @@ Sekunden (die Zustandsdateien zählen ab dem Boot).
 }
 ```
 
-- `bridge`: Domainbrücke am Kabel. `state` `bridge` (gesehen, bleibt;
+- `bridge`: Domain-Brücke am Kabel. `state` `bridge` (gesehen, bleibt;
   der Grund in `note`, etwa `ohne_vpn`, `gegenseite_ohne_uplink`,
   `eigene_am_lan`) oder `cut` (getrennt). `where`: Port bei DSA, sonst
   Bridge oder Gerät. `domain` und `node`: der fremde Nachbar.
   `own_vpn` (eigenes VPN) und `peer_uplink` (Gegenseite mit eigenem
   Uplink), beide bool, ab domainhelper 0.17 nach jeder Bewertung, auch bei
   `note` `locate` oder `abgeschaltet`; vor der ersten Bewertung (`neu`)
-  fehlen sie. Beide `true` heißt: echte Domainbrücke, beide Seiten
+  fehlen sie. Beide `true` heißt: echte Domain-Brücke, beide Seiten
   versorgt.
 - `follow`: Das Netz kommt aus `domain`, Regel `R1` (Kabel) oder `R2` (nur
   fremde Gateways); Wechsel, wenn `age` `wait` erreicht.
 - `island`: kein Gateway seit `age` Sekunden.
-**Feste Schnittstelle zur Karte** (seit 22.11.2026): Der yanic-Fork der Karte
-liest diesen Block (Grafana: „Domainwechsel“, „Domainhelper gerade aktiv“).
-Feldnamen und Typen bleiben deshalb stabil: `last_switch.from`/`to`/`how`
-Strings, `time` Zahl, `via` String; `age`, `wait` Zahlen; `bridge.state`/`where`/`domain`/
-`node`/`note` Strings, `own_vpn`/`peer_uplink` bool. Ein falscher Typ lässt dort den betroffenen Teil
-fallen. Neue Felder sind unkritisch; Umbenennen oder ein anderer Typ nur
-nach Absprache mit dem Kartenbetrieb ([Neanderfunk/mapserver](https://github.com/Neanderfunk/mapserver)).
-
 - `last_switch`: der letzte Domainwechsel durch `follow-R1`, `follow-R2`,
   `island`, `lan_switch` oder `nodeplacer`, mit Unix-Zeit (ohne NTP vor dem
-  Wechsel kann sie falsch sein). Steht im Flash, übersteht Neustart und
+  Wechsel kann sie falsch sein). Steht im Flash, übersteht Reboot und
   sysupgrade. `via` (ab domainhelper 0.17): die Schnittstelle, über die der
   Wechsel kam: bei `follow-R1` der Kabel-Hardif des Nachbarn mit VPN (etwa
   `br-mesh_other`, `br-wan`), bei `follow-R2` die Schnittstelle des
@@ -253,12 +263,23 @@ nach Absprache mit dem Kartenbetrieb ([Neanderfunk/mapserver](https://github.com
   Mesh-Interface des Bands, bei `lan_switch` der Hardif der Nachbarn. Fehlt
   bei `nodeplacer` und bei Wechseln älterer Versionen.
 
-**ddhcpd** - der verteilte DHCP-Server (`neanderfunk-ddhcpd`), über seinen
+**Feste Schnittstelle zur Karte** (seit 22.11.2026): Der yanic-Fork der Karte
+liest diesen Block (Grafana: „Domainwechsel“, „Domainhelper gerade aktiv“).
+Feldnamen und Typen bleiben deshalb stabil: `last_switch.from`/`to`/`how`
+Strings, `time` Zahl, `via` String; `age`, `wait` Zahlen;
+`bridge.state`/`where`/`domain`/`node`/`note` Strings, `own_vpn`/`peer_uplink`
+bool. Ein falscher Typ lässt dort den betroffenen Teil fallen. Neue Felder sind
+unkritisch; Umbenennen oder ein anderer Typ nur nach Absprache mit dem
+Kartenbetrieb ([Neanderfunk/mapserver](https://github.com/Neanderfunk/mapserver)).
+
+#### ddhcpd
+
+Der verteilte DHCP-Server (`neanderfunk-ddhcpd`), über seinen
 Control-Socket (`ddhcpdctl -m`, Fork Neanderfunk/ddhcpd), höchstens alle 10 s.
 **Fehlt ganz**, wenn das Paket nicht installiert ist. Antwortet der Daemon
 nicht (aus, Domain ohne ddhcpd), steht nur `"running": false` da, ohne
 die übrigen Gruppen und ohne `learning`: keine Nullen, die wie Messwerte
-aussehen (Absprache mit der Karte, 06.11.2026).
+aussehen (Vorgabe der Karte, 06.11.2026).
 
 ```json
 "ddhcpd": {
@@ -301,7 +322,9 @@ aussehen (Absprache mit der Karte, 06.11.2026).
   dieselbe Adresse war auf beiden Inseln vergeben; der Gewinner vergibt sie
   dann nicht neu, bevor die Lease des Verlierers abgelaufen ist.
 
-**clients_ipv4** - lokale Clients mit IPv4, auch ohne ddhcpd.
+#### clients_ipv4
+
+Lokale Clients mit IPv4, auch ohne ddhcpd.
 `{ "total": 14, "ddhcpd": 9 }`. Lokal heißt dasselbe wie bei
 `clients.total` von Gluon: Eintrag in der lokalen Übersetzungstabelle von
 batman-adv, ohne eigene Adressen, in den letzten 60 s aktiv.
@@ -326,10 +349,6 @@ verfehlte Clients, die den next_node nicht ansprechen (im Labor `total` 0
 bei zwei Clients), und zählte fremde Einträge mit (an Testknoten ohne
 eigene Clients je einer).
 
-Auf **swconfig-Geräten** (TL-WDR3600, Archer C7 …) bleibt `ethernet` leer,
-die echten Ports kennt nur der Switch. Eine zweite Stufe per libsw wäre
-möglich (so wie `nodestatus` `swconfig dev switch0 port N get link` fragt).
-
 Geprüft
 -------
 
@@ -338,12 +357,12 @@ Produktiv-respondd unberührt:
 
 | Knoten | Befund |
 | --- | --- |
-| dias-xiaomi4Agiga-test (MT7621, mipsel) | `wan` 1000, `lan2` 100 an einem 100-MBit-Gerät (`possible` 0), `lan1` ohne Link |
-| dias-COVRx1860 (MT7621, mipsel) | `internet`, `ethernet`; Flash 128 MiB trotz ubi-Verkettung; `eth1` ausgeblendet |
-| grw-cudyWR3000Sv1 (MT7981, aarch64) | `wan`, `lan1`–`lan4`; Conduit `eth0` (2500) ausgeblendet; `cpu_model` leer |
-| dias-WR3600-test (ath79, mips, swconfig) | `ethernet` leer |
-| dias-x86-64-test (QEMU) | `eth0`/`eth1` ohne Geschwindigkeit (virtio), BIOS SeaBIOS |
-| dias-futrotest (FUTRO S550, echte x86-Hardware) | `flash` 1018773504 = die ~1-GB-Flash-Disk `sda`, nicht das 126-MB-Image; CPU „Mobile AMD Sempron 2100+“, BIOS Phoenix 6.00; `eth1` (r8169) 1000/full, `eth0` (tg3) ohne Link; ioctl liefert echte Masken |
+| Xiaomi 4A Gigabit (MT7621, mipsel) | `wan` 1000, `lan2` 100 an einem 100-MBit-Gerät (`possible` 0), `lan1` ohne Link |
+| D-Link COVR-X1860 (MT7621, mipsel) | `internet`, `ethernet`; Flash 128 MiB trotz ubi-Verkettung; `eth1` ausgeblendet |
+| Cudy WR3000S v1 (MT7981, aarch64) | `wan`, `lan1`–`lan4`; Conduit `eth0` (2500) ausgeblendet; `cpu_model` leer |
+| TP-Link TL-WDR3600 (ath79, mips, swconfig) | `ethernet` leer |
+| x86-64-VM (QEMU) | `eth0`/`eth1` ohne Geschwindigkeit (virtio), BIOS SeaBIOS |
+| FUTRO S550 (echte x86-Hardware) | `flash` 1018773504 = die ~1-GB-Flash-Disk `sda`, nicht das 126-MB-Image; CPU „Mobile AMD Sempron 2100+“, BIOS Phoenix 6.00; `eth1` (r8169) 1000/full, `eth0` (tg3) ohne Link; ioctl liefert echte Masken |
 
 Am 12.09.2026 `system` ebenso: WDR3600 (128 MB, ohne zram, Refaults 0) und
 Archer C25 (64 MB, zram 27 MB) - Werte gleich `/proc/meminfo`, `/proc/vmstat`,
@@ -373,17 +392,22 @@ Beobachtungen dazu (12.-14.09.2026):
 - mesh- und client-Interface desselben Radios liefern identische
   Survey-Zähler (mac80211 `drv_get_survey` ohne vif). Eine feste Wahl des
   Interfaces bringt also nichts.
-- Der Reihensprung in der Airtime und extreme busy-Werte an Schulstr7-AP01
-  können von der Aufstellung kommen: Die NWA50AX Pro der Schulstr7 stehen dicht
-  gestapelt in einer Kiste in der Werkstatt, auf denselben Kanälen. Vor einer
-  Treiber-Ursache erst Feldwerte anderer mt76-Knoten vergleichen.
+- Der Reihensprung in der Airtime und extreme busy-Werte an einem NWA50AX Pro
+  können von der Aufstellung kommen: Die Testgeräte standen dicht gestapelt auf
+  denselben Kanälen. Vor einer Treiber-Ursache erst Feldwerte anderer
+  mt76-Knoten vergleichen.
 
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Bau 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 11 KB (ath79) bis 12 KB (arm64) im squashfs (xz).
 - **RAM dauerhaft:** im Prozess `respondd`: etwa 15 KB fester Speicher (`.bss`) und 26 bis 32 KB Code (Datei-Seiten), dazu 4 KB unter `/tmp`.
 - **RAM kurzzeitig:** je respondd-Abfrage kurz der Aufbau der Antwort (nicht gemessen).
+
+Lizenz
+------
+
+BSD-3-Clause, siehe `LICENSE`.

@@ -1,21 +1,25 @@
 neanderfunk-linkcheck
-==================================
+=====================
 
-Das Skript beobachtet die WLAN- und LAN-Mesh-Nachbarn eines Knotens. Ziel ist,
-abgestürzte oder flappende Treiber an WLAN und Ethernet zu erkennen, auch
+Prüft das Netz um den Knoten herum: Mesh-Nachbarn je Interface,
+batman-Interfaces und Bridges, die verschwinden, Ports, die aus ihrer Bridge
+fallen, erreichbares batman-Gateway, IPv6-Anycast und öffentliches Präfix. Ziel
+ist, abgestürzte oder flappende Treiber an WLAN und Ethernet zu erkennen, auch
 wenn der Fehler in der Hardware sitzt. Verliert ein Interface alle Nachbarn,
-nachdem es vorher mindestens zwei hatte, folgt im dritten Lauf ohne Nachbarn
+nachdem es vorher mindestens zwei hatte, folgt im dritten Run ohne Nachbarn
 (nach etwa 10 Minuten) ein wifi restart und im vierten (nach etwa
-15 Minuten) ein Reboot.
+15 Minuten) ein Reboot. Jeder Check ist einzeln abschaltbar. Den Zustand des
+Geräts selbst prüft neanderfunk-hotfix.
 
-Seit Version 3 mildert es außerdem den Block-Ack-Fehler im mac80211-Mesh: Nach
-dem Neustart eines Nachbarn behält ein Knoten manchmal den alten
+Außerdem mildert es den Block-Ack-Fehler im mac80211-Mesh: Nach
+dem Reboot eines Nachbarn behält ein Knoten manchmal den alten
 Stationseintrag samt Block-Ack-Session und verwirft die Unicast-Frames dieses
 Nachbarn, während batman ihn über seine OGMs weiter sieht.
 `mesh_peer_unicast` löscht dann nur diesen Stationseintrag, statt das WLAN
 oder den Knoten neu zu starten (Einzelheiten im Abschnitt zu
 `mesh_peer_unicast` unten). Die Ursache behebt der mac80211-Patch in
-gluon-patches-hardware im Kernel; linkcheck deckt die Nachbarn ab, die ihn
+[gluon-patches-hardware](https://github.com/Neanderfunk/gluon-patches-hardware)
+im Kernel; linkcheck deckt die Nachbarn ab, die ihn
 noch nicht haben.
 
 So wird ein Interface scharf
@@ -37,108 +41,10 @@ Fehlen auf einem scharfen Interface alle Nachbarn, zählt jeder Lauf (alle
 
 Kommt ein Nachbar zurück, sind die Strikes vergessen.
 
-In der batctl-o-Tabelle greift die Inselerkennung nur, wenn der jeweilige Link
-up ist. Ist also der LAN-Link (eth, wan/lan) down, weil das Kabel wirklich
-gezogen ist, gibt es keinen Reset. Erkannt wird nur "Link up, aber keine
-Partner auf dem Link".
-
-Beispiel aus der Anfangszeit (2016, damals noch als gluon-linkcheck mit
-IBSS-Mesh und einer Stufe weniger; WLAN absichtlich abgeschaltet):
-
-    Fri Mar 11 11:25:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:13
-    Fri Mar 11 11:30:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:13
-    Fri Mar 11 11:35:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:11
-    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: lost neighbours ibss0.neighbours.
-    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: lost neighbours ibss0.wadhoc.
-    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: batadv.br-wan:4 ibss0.neighbours:0 ibss0.wadhoc:0
-    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: still no neighbours ibss0.neighbours, wifi restart
-    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: still no neighbours ibss0.wadhoc, wifi restart
-    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: batadv.br-wan:4 ibss0.neighbours:0 ibss0.wadhoc:0
-    Fri Mar 11 11:50:05 2016 user.notice gluon-linkcheck: 2nd time no neighbours ibss0.neighbours, rebooting!
-    packet_write_wait: Connection to fda0:747e:ab29:9375:6666:b3ff:fede:a7e4 port 22: Broken pipe
-
-Einbinden
----------
-
-Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
-
-```
-GLUON_SITE_FEEDS="neanderfunk"
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2025.1.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
-
-Dann `neanderfunk-linkcheck` in `site.mk` oder `image-customization.lua`
-aufnehmen. `<commit>` durch einen Commit aus dem Branch `v2025.1.x` ersetzen.
-Nutzt die Site schon andere Feeds, `neanderfunk` an das vorhandene
-`GLUON_SITE_FEEDS` anhängen, statt es zu ersetzen. Siehe auch die
-[Feed-Übersicht](../README.md).
-
-Konfiguration
-=============
-
-Jeder einzelne Check lässt sich je Knoten abschalten, und die Wartezeit für
-Reboots nach dem Boot ist einstellbar. Beides sind UCI-Einstellungen, und
-beides kann die Community für alle Knoten in der `site.conf` vorgeben.
-
-Einen Check auf einem Knoten abschalten:
-
-```
-uci set linkcheck.<check>.disabled='1'
-uci commit linkcheck
-```
-
-`uci show linkcheck` listet die Namen der Checks. Der Name steht auch im
-Grund, der vor einem wifi restart oder Reboot ins Log geht, z. B.
-
-```
-neanderfunk-linkcheck: [bsses] ...
-```
-
-Wer einen Knoten per SSH mit `logread -f` beobachtet und ihn rebooten sieht,
-liest also direkt an der Syslog-Zeile ab, welchen Key er setzen muss, wenn er
-den Check auf diesem Knoten für einen False Positive hält.
-
-Wartezeit für Reboots nach dem Boot (Minuten, ohne Eintrag 60). Vorher darf
-kein Check den Knoten rebooten:
-
-```
-uci set linkcheck.settings.reboot_uptime_min='90'
-uci commit linkcheck
-```
-
-site.conf
----------
-
-Beides lässt sich für die ganze Community vorgeben.
-`/lib/gluon/upgrade/500-neanderfunk-linkcheck` setzt die Werte bei jedem
-`gluon-reconfigure`, überschreibt aber nie einen Wert, der auf dem Knoten
-schon steht. Ein lokales `uci set` gewinnt also immer gegen die Vorgabe der
-Site:
-
-```lua
-  linkcheck = {
-    check_uptime_min  = 5,                  -- optional, minutes, default 5
-    reboot_uptime_min = 60,                 -- optional, minutes, default 60
-    disabled_checks = { 'bsses' },  -- optional
-  },
-```
-
-Zwei Uptime-Thresholds
-----------------------
-
-Sie haben verschiedene Aufgaben und werden getrennt eingestellt:
-
-| unterhalb | was passiert |
-| --- | --- |
-| `check_uptime_min` (Vorgabe 5 min) | Es läuft gar nichts. Direkt nach dem Boot kommt das Netz meist noch hoch, und "kein Gateway" oder "Anycast antwortet nicht" ist dann kein Fehler. Eine Meldung würde nur unnötig Alarm machen. |
-| `reboot_uptime_min` (Vorgabe 60 min) | Die Checks laufen und **melden, was sie finden**, unternehmen aber nichts: kein Reboot, kein wifi restart, kein Neuaufbau des Netzes. Die Log-Zeile sagt das ausdrücklich und nennt den Key, der es zurückgehalten hat. |
-| oberhalb beider | Normalbetrieb. |
-
-Die Strikes zählen weiter, solange nichts unternommen wird. Ein Problem, das
-noch besteht, wenn der Knoten `reboot_uptime_min` überschreitet, wird also
-sofort behandelt, statt dass die Zählung von vorn beginnt.
+Gezählt wird in der batctl-o-Tabelle nur, solange der jeweilige Link up ist.
+Ist der LAN-Link (eth, wan/lan) down, weil das Kabel wirklich gezogen ist,
+passiert nichts; erkannt wird nur „Link up, aber keine Nachbarn auf dem
+Link“.
 
 Checks
 ------
@@ -146,7 +52,7 @@ Checks
 | Check | was er prüft | Reaktion |
 | --- | --- | --- |
 | `batadv_neighbours` | direkte batman-Nachbarn je batman-Interface | wifi restart, Reboot |
-| `bsses` | Netze, die ein `iw scan` je Radio sieht (ein Radio, das gar keins sieht, ist ein starkes Zeichen für ein totes Radio). wifi6-Radios (mt7915, auch MT798x) werden übersprungen, der Scan bricht ihre Mesh-Links | wifi restart, Reboot |
+| `bsses` | Netze, die ein `iw scan` je Radio sieht (ein Radio, das gar keins sieht, ist ein starkes Zeichen für ein totes Radio). Wi-Fi-6-Radios (mt7915, auch MT798x) werden übersprungen, ein Scan unterbricht dort die Mesh-Links | wifi restart, Reboot |
 | `batinterfaces` | ein batman-Interface, das da war, ist verschwunden | wifi restart, Reboot |
 | `batman_originators` | Originators, die über ein batman-Interface erreichbar sind (WLAN-Mesh-Links sind absichtlich ausgenommen) | wifi restart, Reboot |
 | `bridges` | eine Bridge, die da war, ist verschwunden | wifi restart, Reboot |
@@ -156,7 +62,7 @@ Checks
 | `mesh_peer_unicast` | je 802.11s-Peer: ein Peer im Zustand ESTAB, der vorher schon geantwortet hat (oder den batman auf diesem Interface als Nachbarn führt), beantwortet zwei Läufe hintereinander keinen Unicast-ping6 an seine Link-Local-Adresse, während andere Peers auf demselben Radio noch antworten. Siehe unten | `iw dev <mesh> station del <peer>` nur für diesen Peer; nie wifi restart oder Reboot |
 | `no_gateway` | 4 Läufe lang kein batman-Gateway in Reichweite (`gateway.sh`) | Reboot |
 | `ipv6_anycast` | `::ac1` 3 Läufe mit je 20 Pings nicht erreichbar, in jedem öffentlichen Präfix und im ULA-Präfix der Domain (`gateway.sh`) | Reboot |
-| `public_prefix` | br-client hat sein öffentliches IPv6-Präfix verloren, nachdem es eins hatte; Reboot nach 4 Läufen (`gateway.sh`) | Reboot |
+| `public_prefix` | br-client hat sein öffentliches IPv6-Präfix verloren, nachdem es eins hatte (`gateway.sh`) | Reboot nach 4 Läufen |
 
 Ein wifi restart passiert höchstens einmal je Lauf, egal wie viele Checks
 darin ihren dritten Strike erreichen. Ein echter Ausfall legt alle Checks
@@ -166,37 +72,39 @@ jeder Restart den vorigen abschnitt, bevor der sich gefangen hatte. Die
 Strikes zählen weiter je Check, die Eskalation zum vierten, dem Reboot, bleibt
 also gleich.
 
-Die ersten sieben folgen derselben Regel: Ein Check wird erst scharf, wenn er
-in dieser Laufzeit mindestens 2 von dem gesehen hat, was er zählt, und erst
-dann eskaliert der Verlust aller. Ein Knoten, der berechtigt allein steht,
+Die Checks von `batadv_neighbours` bis `mesh_neighbours` folgen derselben
+Regel: Ein Check wird erst scharf, wenn er in dieser Laufzeit mindestens 2 von
+dem gesehen hat, was er zählt (bei `batinterfaces`, `bridges` und
+`bridge_ports` reicht, dass Interface, Bridge oder Port einmal da war), und
+erst dann eskaliert der Verlust aller. Ein Knoten, der berechtigt allein steht,
 eskaliert deshalb nie. Und weil die Marker in `/tmp` liegen, kostet ein
 Ausfall höchstens einen Reboot: Danach ist der Knoten erst wieder scharf, wenn
 er wirklich wieder Nachbarn gesehen hat.
 
-`no_gateway` und `ipv6_anycast` laufen aus einem zweiten Cron-Eintrag
+`no_gateway`, `ipv6_anycast` und `public_prefix` laufen aus einem zweiten Cron-Eintrag
 (`gateway.sh`, alle 8 Minuten) und werden genauso scharf: Nur ein Knoten, der
 seit dem Boot mindestens einmal ein Gateway gesehen oder die Anycast-Adresse
 erreicht hat, kann wegen ihres Verlusts rebooten. `no_gateway` braucht vier
 Fehlschläge hintereinander, etwa eine halbe Stunde. `ipv6_anycast` schickt je
 Lauf 20 Echo Requests (Deadline 25 s, eine Antwort reicht) und rebootet nach
 drei fehlgeschlagenen Läufen hintereinander, also nach 16 bis 24 Minuten ohne
-eine einzige Antwort (bis 14.10.2026: 10 Pings, vier Läufe). Beide lagen
-früher in neanderfunk-hotfix. Sie fragen, ob das Netz noch funktioniert, nicht
+eine einzige Antwort. Sie fragen, ob das Netz noch funktioniert, nicht
 ob dieser Knoten gesund ist, und gehören deshalb hierher.
 
 Die Anycast-Targets sind `<prefix>::ac1` für jedes öffentliche /64 auf
 br-client (gelernt aus den Router Advertisements der Supernodes, eins je
 Supernode, den der Knoten hört) und zuletzt `::ac1` im ULA-Präfix der Domain
-(`prefix6` aus der site.conf). Eine Antwort von einem davon reicht. Die
-Supernodes tragen die ULA-Adresse alle gleich (seit 27.10.2026, noch nicht auf
-jedem Supernode). Sie hängt also nicht davon ab, welcher Supernode gerade sein
+(`prefix6` aus der site.conf). Eine Antwort von einem davon reicht.
+Voraussetzung: Die Gateways der Domain tragen `<prefix>::ac1` im öffentlichen
+Präfix und `::ac1` im ULA-Präfix der Domain, alle gleich. Die ULA-Adresse hängt
+also nicht davon ab, welcher Supernode gerade sein
 öffentliches Präfix ankündigt: Nach einem Wechsel findet die Neighbour
 Discovery den nächsten, während das alte öffentliche Präfix auf dem Knoten
 bleibt, bis seine Lifetime abläuft. Sie kommt zuletzt, damit sie nur dann Zeit
 kostet (bis 25 s), wenn kein öffentliches `::ac1` antwortet.
 
-`mesh_peer_unicast` gilt einem anderen Fehler als `mesh_unicast`, gefunden im
-Labor in 21_dias am 25.11.2026: Startet ein Knoten neu, behält ein Nachbar oft
+`mesh_peer_unicast` gilt einem anderen Fehler als `mesh_unicast`, gefunden am
+25.11.2026 in einer Testdomain: Startet ein Knoten neu, behält ein Nachbar oft
 seinen alten Stationseintrag (der Peer Link bleibt ESTAB) samt der alten
 Block-Ack-Session. Der neu gestartete Knoten zählt seine Sequenznummern wieder
 ab 0, und der Nachbar verwirft dessen Unicast-Frames als alt, bis sie das alte
@@ -222,12 +130,75 @@ Mesh-Interface verwerfen (auf den 2025.1-Images gibt es kein `nft`):
 `ip6tables -A OUTPUT -o meshN -p icmpv6 --icmpv6-type echo-request -j DROP`,
 und die Regel mit `-D` statt `-A` wieder entfernen.
 
+Konfiguration
+-------------
+
+Jeder einzelne Check lässt sich je Knoten abschalten, und die Wartezeit für
+Reboots nach dem Boot ist einstellbar. Beides sind uci-Einstellungen, und
+beides kann die Community für alle Knoten in der `site.conf` vorgeben.
+
+Einen Check auf einem Knoten abschalten:
+
+```
+uci set linkcheck.<check>.disabled='1'
+uci commit linkcheck
+```
+
+`uci show linkcheck` listet die Namen der Checks. Der Name steht auch in der
+Log-Zeile, die vor einem wifi restart oder Reboot den Anlass nennt, z. B.
+
+```
+neanderfunk-linkcheck: [bsses] ...
+```
+
+Wer einen Knoten per SSH mit `logread -f` beobachtet und ihn rebooten sieht,
+liest also direkt an der Syslog-Zeile ab, welchen Check er abschalten kann,
+wenn er ihn auf diesem Knoten für einen False Positive hält.
+
+Wartezeit für Reboots nach dem Boot (Minuten, ohne Eintrag 60). Vorher darf
+kein Check den Knoten rebooten:
+
+```
+uci set linkcheck.settings.reboot_uptime_min='90'
+uci commit linkcheck
+```
+
+### site.conf
+
+Diese Werte lassen sich für die ganze Community vorgeben.
+`/lib/gluon/upgrade/500-neanderfunk-linkcheck` setzt die Werte bei jedem
+`gluon-reconfigure`, überschreibt aber nie einen Wert, der auf dem Knoten
+schon steht. Ein lokales `uci set` gewinnt also immer gegen die Vorgabe der
+Site:
+
+```lua
+  linkcheck = {
+    check_uptime_min  = 5,                  -- optional, Minuten, Vorgabe 5
+    reboot_uptime_min = 60,                 -- optional, Minuten, Vorgabe 60
+    disabled_checks = { 'bsses' },  -- optional
+  },
+```
+
+### Zwei Uptime-Thresholds
+
+Sie haben verschiedene Aufgaben und werden getrennt eingestellt:
+
+| unterhalb | was passiert |
+| --- | --- |
+| `check_uptime_min` (Vorgabe 5 min) | Es läuft gar nichts. Direkt nach dem Boot kommt das Netz meist noch hoch, und "kein Gateway" oder "Anycast antwortet nicht" ist dann kein Fehler. Eine Meldung würde nur unnötig Alarm machen. |
+| `reboot_uptime_min` (Vorgabe 60 min) | Die Checks laufen und **melden, was sie finden**, unternehmen aber nichts: kein Reboot, kein wifi restart, kein Neuaufbau des Netzes. Die Log-Zeile sagt das ausdrücklich und nennt den Key, der es zurückgehalten hat. |
+| oberhalb beider | Normalbetrieb. |
+
+Die Strikes zählen weiter, solange nichts unternommen wird. Ein Problem, das
+noch besteht, wenn der Knoten `reboot_uptime_min` überschreitet, wird also
+sofort behandelt, statt dass die Zählung von vorn beginnt.
+
 Was es loggt, und wie oft
 -------------------------
 
 Befunde, also verlorene Nachbarn, eine verschwundene Bridge oder ein
 verschwundener Port, ein wifi restart, ein Reboot, gehen jedes einzelne Mal
-ins Log. Daran ist nicht zu rütteln, und nichts weiter unten ändert das.
+ins Log. Die Drosselung unten betrifft nur die Zusammenfassung.
 
 Mit der Zusammenfassung am Ende eines Laufs (`batadv.mesh0:1
 bridges.br-client:2 ...`) ist es anders: Auf einem Knoten, dem nichts fehlt,
@@ -244,8 +215,8 @@ dem letzten Lauf *geändert* hat. "Geändert" heißt, ein Check ist von "hat
 etwas" zu "hat nichts" gewechselt oder zurück, nicht dass sich eine Zahl
 bewegt hat. Die Rohwerte schwanken in jedem Lauf (Scan-Ergebnisse und
 Originator-Zähler gehen um ein paar auf und ab), ein Vergleich würde nie
-passen. Verglichen wird deshalb eine reduzierte Signatur aus null gegen nicht
-null. Wird die Zusammenfassung geschrieben, dann vollständig, mit den echten
+passen. Verglichen wird deshalb nur, welche Werte null und welche nicht null
+sind. Wird die Zusammenfassung geschrieben, dann vollständig, mit den echten
 Zahlen.
 
 Ein Knoten bleibt also still, solange alles in Ordnung ist, und meldet sich,
@@ -263,6 +234,13 @@ Dieselbe Zahl steht schon in der Zusammenfassung als
 `batman.originators.<if>:<n>`. Das waren je Lauf und Interface zwei Zeilen
 für nichts.
 
+Einbinden
+---------
+
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+danach `neanderfunk-linkcheck` in `site.mk` oder `image-customization.lua`
+aufnehmen.
+
 Platzbedarf
 -----------
 
@@ -272,3 +250,31 @@ Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 - **Flash:** etwa 5 KB im squashfs (xz).
 - **RAM, dauerhaft:** nur State unter `/tmp`: 50 bis 100 KB (96 KB auf einem TL-WR1043ND v2, davon 52 KB ein WLAN-Scan), dazu etwa 70 leere Marker-Dateien.
 - **RAM, kurzzeitig:** `linkcheck.sh` alle 5 min (124 KB), `gateway.sh` alle 8 min (100 KB).
+
+Geschichte
+----------
+
+- Bis 14.10.2026 schickte `ipv6_anycast` 10 Pings je Run und rebootete nach
+  vier Runs.
+- `no_gateway` und `ipv6_anycast` lagen früher in neanderfunk-hotfix.
+- Ab Version 3 kam `mesh_peer_unicast` dazu.
+
+Beispiel aus der Anfangszeit (2016, damals noch als gluon-linkcheck mit
+IBSS-Mesh und einer Stufe weniger; WLAN absichtlich abgeschaltet):
+
+    Fri Mar 11 11:25:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:13
+    Fri Mar 11 11:30:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:13
+    Fri Mar 11 11:35:07 2016 user.notice gluon-linkcheck: batadv.br-wan:4 batadv.ibss0:0 ibss0.neighbours:2 ibss0.wadhoc:11
+    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: lost neighbours ibss0.neighbours.
+    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: lost neighbours ibss0.wadhoc.
+    Fri Mar 11 11:40:05 2016 user.notice gluon-linkcheck: batadv.br-wan:4 ibss0.neighbours:0 ibss0.wadhoc:0
+    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: still no neighbours ibss0.neighbours, wifi restart
+    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: still no neighbours ibss0.wadhoc, wifi restart
+    Fri Mar 11 11:45:06 2016 user.notice gluon-linkcheck: batadv.br-wan:4 ibss0.neighbours:0 ibss0.wadhoc:0
+    Fri Mar 11 11:50:05 2016 user.notice gluon-linkcheck: 2nd time no neighbours ibss0.neighbours, rebooting!
+    packet_write_wait: Connection to <knoten-ip> port 22: Broken pipe
+
+Lizenz
+------
+
+BSD-2-Clause, siehe `LICENSE`.

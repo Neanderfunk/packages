@@ -1,20 +1,18 @@
 neanderfunk-ap-timer
 ====================
 
-Fork von `ff-ap-timer` und `ff-web-ap-timer` aus den Gluon community packages
-(Commit `91e5fa8`), zu einem Paket zusammengelegt.
-
 Zeitschaltung für das Client-WLAN mit drei Modi (täglich, wöchentlich,
 monatlich). Sie schaltet die `client_radio*`-Interfaces ein und aus, lässt
 aber Mesh und privates WLAN in Ruhe. Die Seite im Config-Mode (Erweiterte
-Einstellungen, "AP-Timer") richtet den täglichen Plan ein.
+Einstellungen, „AP-Timer“) richtet den täglichen Plan ein; Wochen- und
+Monatspläne gehen nur über uci (siehe unten).
 
-Geschaltet wird jedes vorhandene `client_radioN` (auch ein drittes Radio)
-zusammen mit dem OWE-BSS daneben (`owe_radioN`; aus mit seinem Client-AP,
-wieder an nur, wenn die Offline-SSID des ssid-changer nicht aktiv ist), als
-uci-Delta ohne Commit. Angewendet wird es mit `wifi reconf` unter dem
+Geschaltet wird jedes vorhandene `client_radioN` (auch ein drittes Radio) und
+das OWE-BSS daneben (`owe_radioN`). Das OWE-BSS geht mit seinem Client-AP aus,
+kommt aber nur wieder an, wenn die Offline-SSID des ssid-changer nicht aktiv
+ist. Alles als uci-Delta ohne Commit. Angewendet wird es mit `wifi reconf` unter dem
 WLAN-Lock, den sich ap-timer mit ssid-changer, hotfix und linkcheck teilt
-(`/var/lock/neanderfunk-wifi.lock`). Ein blankes `wifi` würde alle Radios
+(`/var/lock/neanderfunk-wifi.lock`). Ein bloßes `wifi` würde alle Radios
 herunter- und wieder hochfahren, Mesh eingeschlossen.
 
 site.conf
@@ -28,27 +26,6 @@ ap_timer = {
 
 Mit `web = false` ist die Seite versteckt, außer auf Knoten, auf denen der
 Timer schon eingeschaltet ist; dort lässt er sich weiterhin abschalten.
-
-Unterschiede zu den Originalen
-------------------------------
-
-* Ein Paket statt zwei; `CONFLICTS` mit `ff-ap-timer` und `ff-web-ap-timer`.
-  Die uci-Konfiguration heißt weiter `ap-timer`, bestehende Pläne überleben
-  also den Wechsel.
-* `000-neanderfunk-ap-timer`: Der Timer schaltet die Client-APs nur als nicht
-  committetes uci-Delta. `gluon-reconfigure` committet zuerst alles
-  (`001-reset-uci`), und `320-gluon-client-bridge-wireless` übernimmt
-  `disabled` aus den vorhandenen `client_radio*`; ein Reconfigure während der
-  Aus-Zeit hat deshalb früher "aus" dauerhaft gespeichert. Dieses Skript
-  verwirft die Laufzeit-Deltas des Timers vor 001; ein Reconfigure in der
-  Aus-Zeit verhält sich jetzt wie ein Reboot in der Aus-Zeit (Client-WLAN an
-  bis zur nächsten Ausschaltzeit).
-* Der Cron-Eintrag startet den Lua-Worker nur, solange
-  `ap-timer.settings.enabled` 1 ist (vorher eine Prüfung per `uci`); sonst tut
-  der Worker ohnehin nichts. Auf 64-MB-Geräten wie dem Archer C25 kann der
-  File Cache Lua nicht von einer Minute zur nächsten halten, jeder Start kam
-  also aus dem Flash: 450 bis 900 ms jede Minute, jetzt etwa 100 ms für die
-  Prüfung.
 
 /etc/config/ap-timer
 --------------------
@@ -79,6 +56,30 @@ config week 'Sun'
 	list off '23:00'
 ```
 
+Herkunft und Unterschiede zu den Originalen
+------------------------------------------
+
+Fork von `ff-ap-timer` und `ff-web-ap-timer` aus den Gluon community packages
+(Commit `91e5fa8`), zu einem Paket zusammengelegt.
+
+* Ein Paket statt zwei; `CONFLICTS` mit `ff-ap-timer` und `ff-web-ap-timer`.
+  Die uci-Konfiguration heißt weiter `ap-timer`, bestehende Pläne überleben
+  also den Wechsel.
+* `000-neanderfunk-ap-timer`: Der Timer schaltet die Client-APs nur als nicht
+  committetes uci-Delta. `gluon-reconfigure` committet zuerst alles
+  (`001-reset-uci`), und `320-gluon-client-bridge-wireless` übernimmt
+  `disabled` aus den vorhandenen `client_radio*`; ein Reconfigure während der
+  Aus-Zeit hat deshalb früher „aus“ dauerhaft gespeichert. Dieses Skript
+  verwirft die Laufzeit-Deltas des Timers vor `001-reset-uci`; ein Reconfigure in der
+  Aus-Zeit verhält sich jetzt wie ein Reboot in der Aus-Zeit (Client-WLAN an
+  bis zur nächsten Ausschaltzeit).
+* Der Cron-Eintrag startet den Lua-Worker nur, solange
+  `ap-timer.settings.enabled` 1 ist (vorher eine Prüfung per `uci`); sonst tut
+  der Worker ohnehin nichts. Auf 64-MB-Geräten wie dem Archer C25 kann der
+  Page Cache Lua nicht von einer Minute zur nächsten halten, jeder Start kam
+  also aus dem Flash: 450 bis 900 ms jede Minute, jetzt etwa 100 ms für die
+  Prüfung.
+
 Platzbedarf
 -----------
 
@@ -88,3 +89,8 @@ Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 - **Flash:** etwa 2 KB im squashfs (xz).
 - **RAM, dauerhaft:** nichts.
 - **RAM, kurzzeitig:** ein `uci get` je Minute; nur wenn eingeschaltet auch `/usr/sbin/ap-timer` (Lua, unter 1 s, geschätzt 0,3 bis 0,5 MB eigener Speicher).
+
+Lizenz
+------
+
+BSD-2-Clause, siehe `LICENSE`.

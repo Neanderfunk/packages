@@ -1,23 +1,25 @@
 neanderfunk-migrate-updatebranch
-=================================
+================================
 
-Upgrade-Skript (`lib/gluon/upgrade/910-neanderfunk-migrate-updatebranch`,
-läuft wie jedes Gluon-Upgrade-Skript bei jedem `gluon-reconfigure`, also
-auch nach jedem sysupgrade), das Autoupdater-Branches aufräumt, die es in
-aktuellen Site-Konfigurationen nicht mehr gibt.
+Stellt Knoten von veralteten Autoupdater-Branches und von `broken` auf
+`stable` zurück und löscht die uci-Sektionen der nicht
+mehr gebauten Branches. Läuft als Upgrade-Skript
+`/lib/gluon/upgrade/910-neanderfunk-migrate-updatebranch` bei jedem
+`gluon-reconfigure`, also auch nach jedem sysupgrade.
 
 Steht `autoupdater.settings.branch` eines Knotens noch auf einem der
-veralteten Branches `experimental`, `broken`, `experimentall2tp`,
-`stablel2tp` oder `beta`, wird er auf `stable` zurückgestellt. Danach werden
+Branches `experimental`, `broken`, `experimentall2tp`, `stablel2tp` oder
+`beta`, wird er auf `stable` zurückgestellt. Danach werden
 die uci-Sektionen `autoupdater.experimental`, `autoupdater.experimentall2tp`,
 `autoupdater.stablel2tp` und `autoupdater.beta` gelöscht, egal auf welchem
 Branch der Knoten landet; sonst blieben sie für immer als verwaiste
 Konfiguration stehen, denn der Autoupdater selbst entfernt sie nie.
 `autoupdater.broken` bleibt stehen.
 
-Weil das Skript bei jedem Upgrade läuft, setzt es auch einen Knoten, der
-gerade erst von Hand auf `broken` gestellt wurde, nach dem nächsten
-sysupgrade wieder auf `stable`.
+`broken` ist kein veralteter Branch: Er wird weiter gebaut, seine Sektion
+bleibt. Ein Knoten, der von Hand auf `broken` gestellt wird, fällt aber beim
+nächsten Upgrade wieder auf `stable` zurück, weil das Skript bei jedem Upgrade
+läuft.
 
 Für einen Knoten ohne eine dieser Branch-Einstellungen gibt es nichts zu
 migrieren.
