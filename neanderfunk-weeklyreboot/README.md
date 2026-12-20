@@ -1,37 +1,29 @@
-weekly reboot
-=============
+neanderfunk-weeklyreboot
+========================
 
-this script basically reboots a node once a week on thursday morning at a random
-time between 3h15 and 6h AM.
+Startet einen Knoten einmal pro Woche neu, am Donnerstagmorgen zu einer
+zufälligen Zeit zwischen 3:15 und 6:00 Uhr.
 
-This clears up long-running memory/state issues on nodes that otherwise stay up
-for months. If an autoupdater run is in progress, the reboot is skipped for
-that week rather than interrupting the update (`flock` on
-`/var/lock/autoupdater.lock`, then `pgrep sysupgrade`, see below). The schedule is fixed in `files/usr/lib/micron.d/weeklyreboot`; there
-is no site.conf option to change it, so to change the day/time you have to
-edit that cron line and rebuild.
+Das räumt Speicher- und Zustandsprobleme ab, die sich auf Knoten ansammeln,
+die sonst monatelang durchlaufen. Läuft gerade ein Autoupdater, fällt der
+Reboot für diese Woche aus, statt das Update zu unterbrechen (`flock` auf
+`/var/lock/autoupdater.lock`, dann `pgrep sysupgrade`, siehe unten). Der
+Zeitplan steht fest in `files/usr/lib/micron.d/weeklyreboot`; eine
+site.conf-Option dafür gibt es nicht. Wer Tag oder Uhrzeit ändern will, muss
+diese Cron-Zeile ändern und neu bauen.
 
-Add the feed to your site's `modules` file (next to `site.conf`):
-
-```
-GLUON_SITE_FEEDS="neanderfunk"
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
-
-Then add `neanderfunk-weeklyreboot` to your `site.mk` or `image-customization.lua`. Replace
-`<commit>` with a commit of the `v2023.2.x` branch. If your site already uses
-other feeds, append `neanderfunk` to the existing `GLUON_SITE_FEEDS` instead
-of replacing it. See also [Using this feed](../README.md#using-this-feed).
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+dann `neanderfunk-weeklyreboot` in `site.mk` oder `image-customization.lua`
+eintragen.
 
 
-Mutually exclusive packages
----------------------------
+Pakete, die sich ausschließen
+-----------------------------
 
-Declares `CONFLICTS:=ffac-weeklyreboot gluon-weeklyreboot`. `ffac-weeklyreboot`
-installs the same two paths and does the same job; `gluon-weeklyreboot` is what
-this package was called before the rename and still exists upstream.
+Erklärt `CONFLICTS:=ffac-weeklyreboot gluon-weeklyreboot`. `ffac-weeklyreboot`
+installiert dieselben zwei Pfade und erledigt dieselbe Aufgabe;
+`gluon-weeklyreboot` hieß dieses Paket vor der Umbenennung, upstream gibt es
+das noch.
 
 Wann NICHT rebootet wird
 ------------------------
@@ -58,12 +50,12 @@ Die Markierung fuer "Uhr wurde gestellt" setzt
 `ACTION=stratum`. Die Datei liegt in `/tmp`, muss also nach jedem Boot neu
 verdient werden.
 
-Footprint
----------
+Platzbedarf
+-----------
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
+Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** about 1 KB in the squashfs (xz).
-- **RAM, permanent:** nothing.
-- **RAM, short-lived:** once a week (shell) and at the first time sync (hotplug).
+- **Flash:** etwa 1 KB im squashfs (xz).
+- **RAM, dauerhaft:** nichts.
+- **RAM, kurzzeitig:** einmal pro Woche (Shell) und bei der ersten Zeitsynchronisation (Hotplug).

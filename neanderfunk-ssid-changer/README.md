@@ -1,120 +1,118 @@
 # neanderfunk-ssid-changer
 
-forked from  
-https://github.com/freifunk-gluon/community-packages/tree/v2023.2.x/ffac-ssid-changer
-https://github.com/freifunk-gluon/community-packages/commit/91e5fa8a253b1c5cf73fca7f5f519520cf6c90c2
+Fork von
+https://github.com/freifunk-gluon/community-packages/tree/v2023.2.x/ffac-ssid-changer,
+Stand https://github.com/freifunk-gluon/community-packages/commit/91e5fa8a253b1c5cf73fca7f5f519520cf6c90c2.
 
+Das Paket bringt ein Skript mit, das die SSID ändert, wenn keine Verbindung zu
+einem Gateway besteht. Die Offline-SSID lässt sich aus Anfang und Ende des
+Knotennamens oder aus der MAC-Adresse bilden; so erkennt man von außen, welcher
+Knoten kein Gateway erreicht. `micrond` ruft das Skript jede Minute auf. Es
+schaltet auf die Offline-SSID, wenn der Knoten mehrere Prüfungen hintereinander
+kein Gateway hatte, und schaltet zurück auf die normale SSID, sobald das Gateway
+wieder da ist.
 
-This package adds a script to change the SSID when there is no
-connection to any gateway. This Offline-SSID can be generated from the
-first and last part of the node\'s name or from the MAC address allowing
-observers to recognize which node does not have a connection to a
-gateway. This script is called once every minute by `micrond`. It will
-change the SSID to the Offline-SSID after the node had no
-gateway-connectivity for several consecutive checks. As soon as the
-gateway-connectivity is back it toggles back to the original SSID.
+Im Config-Mode lässt es sich ein- und ausschalten.
 
-You can enable/disable it in the config mode.
+In einem festen Intervall prüft es, ob ein Gateway erreichbar ist. Dafür gibt
+es zwei Verfahren:
 
-It checks if a gateway is reachable in an interval. Different algorithms
-can be selected to determine whether a gateway is assumed reachable:
+-   `tq_limit_enabled=true` (geht nicht mit BATMAN_V): ein oberes und ein
+    unteres Limit für den TQ. Solange der TQ dazwischen liegt, bleibt die SSID
+    wie sie ist.
 
--   `tq_limit_enabled=true`: (not working with BATMAN_V) define an upper
-    and lower bound to toggle the SSID. As long as the TQ stays
-    in-between those bounds the SSID will not be changed.
-
--   `tq_limit_enabled=false`: there will be only checked, if the gateway
-    is reachable with:
+-   `tq_limit_enabled=false`: Es wird nur geprüft, ob ein Gateway erreichbar
+    ist, mit
 
         batctl gwl -H
 
-The SSID is always changed back to normal every minute as soon as the
-gateway-connectivity is back.
+Ist das Gateway wieder da, kommt die normale SSID bei der nächsten
+minütlichen Prüfung zurück.
 
-The parameter `switch_timeframe` defines how long it will record the
-gateway-connectivity. **Only** if the gateway is not reachable during at
-least half the checks within `switch_timeframe` minutes, the SSID will
-be changed to \"FF_Offline\_\$node_hostname\" (or \_\$node_mac)
+`switch_timeframe` legt fest, über wie viele Minuten die Gateway-Verbindung
+aufgezeichnet wird. **Nur** wenn das Gateway in mindestens der Hälfte der
+Prüfungen innerhalb von `switch_timeframe` Minuten nicht erreichbar war,
+wechselt die SSID auf "FF_Offline_$node_hostname" (bzw. _$node_mac).
 
-The parameter `first` defines a learning phase after reboot (in minutes)
-during which the SSID may be changed to the Offline-SSID **every
-minute**.
+`first` legt eine Lernphase nach dem Boot fest (in Minuten), in der die SSID
+**jede Minute** auf die Offline-SSID wechseln darf.
 
-The Offline-SSID only ever lives in the uncommitted uci delta (`uci save`,
-reverted with `uci revert`); nothing is written to flash. A **manual
-`uci commit` during the offline phase** writes it into `/etc/config/wireless`
-anyway, and the revert then lands on the Offline-SSID again. The script
-notices this, puts the site SSID back as a delta (per band, like Gluon's
-`320-gluon-client-bridge-wireless`) and logs
-`offline ssid is stored in /etc/config/wireless`; `gluon-reconfigure` fixes
-the stored config for good. A `gluon-reconfigure` or sysupgrade during the
-offline phase is harmless: 320 recreates `client_radio*` with the site SSID.
-With `neanderfunk-banner`, a bare `uci commit` in an interactive shell is
-refused while such a delta is pending, and `nodestatus` warns about a stored
-Offline-SSID.
+Die Offline-SSID steht immer nur im nicht committeten uci-Delta (`uci save`,
+zurückgenommen mit `uci revert`); in den Flash wird nichts geschrieben. Ein
+**manuelles `uci commit` während der Offline-Phase** schreibt sie trotzdem
+nach `/etc/config/wireless`, und das Revert landet dann wieder auf der
+Offline-SSID. Das Skript erkennt das, setzt die SSID der Site wieder als Delta
+(je Band, wie Gluons `320-gluon-client-bridge-wireless`) und loggt
+`offline ssid is stored in /etc/config/wireless`; `gluon-reconfigure` repariert
+die gespeicherte Konfiguration dauerhaft. Ein `gluon-reconfigure` oder
+sysupgrade während der Offline-Phase schadet nicht: 320 legt `client_radio*`
+mit der SSID der Site neu an. Mit `neanderfunk-banner` wird ein blankes
+`uci commit` in einer interaktiven Shell verweigert, solange so ein Delta
+ansteht, und `nodestatus` warnt vor einer gespeicherten Offline-SSID.
 
-# site.conf
+## site.conf
 
-Adapt and add this block to your `site.conf`:
+Diesen Block anpassen und in die `site.conf` übernehmen. Alle Keys sind
+optional; fehlt einer, gilt die Vorgabe in eckigen Klammern (aus
+`/lib/gluon/upgrade/500-ssid-changer`):
 
     ssid_changer = {
-      enabled = true,
-      switch_timeframe = 30,    -- only once every timeframe (in minutes) the SSID will change to the Offline-SSID
-                                -- set to 1440 to change once a day
-                                -- set to 1 minute to change every time the router gets offline
-      first = 5,                -- the first few minutes directly after reboot within which an Offline-SSID may be
-                                -- activated every minute (must be <= switch_timeframe)
-      prefix = 'FF_Offline_',   -- use something short to leave space for the nodename (no '~' allowed!)
-      suffix = 'nodename',      -- generate the SSID with either 'nodename', 'mac' or to use only the prefix: 'none'
+      enabled = true,            -- [true]
+      switch_timeframe = 30,     -- [30] nur einmal je Zeitfenster (in Minuten) wechselt die SSID auf die Offline-SSID
+                                 -- 1440: einmal am Tag
+                                 -- 1: jedes Mal, wenn der Router offline geht
+      first = 5,                 -- [5] die ersten Minuten nach dem Boot, in denen die Offline-SSID jede Minute
+                                 -- aktiviert werden darf (muss <= switch_timeframe sein)
+      prefix = 'FF_Offline_',    -- ['FF_Offline_'] kurz halten, damit Platz für den Knotennamen bleibt (kein '~'!)
+      prefix_owe = 'FF_Off_OWE_',-- ['FF_Off_OWE_'] dasselbe für die OWE-SSID ("Freifunk verschluesselt")
+      suffix = 'nodename',       -- ['nodename'] SSID mit 'nodename' oder 'mac' bilden, oder nur das Präfix: 'none'
+      gwofflinemaxcount = 3,     -- [3] Entprellung: Minuten in Folge ohne Gateway, bis der Knoten als offline gilt;
+                                 -- ein lokal per uci gesetzter Wert gewinnt
 
-      tq_limit_enabled = false, -- if false, the offline SSID will only be set if there is no gateway reachable
-                                -- if true, set upper and lower limit to turn the offline_ssid on and off
-                                -- in-between these two values the SSID will never be changed to prevent it from
-                                -- toggling every minute:
-      tq_limit_max = 45,        -- upper limit, above that the online SSID will be used
-      tq_limit_min = 35         -- lower limit, below that the offline SSID will be used
-      debug_log_enabled = true, -- optional: enable extra debug logs
+      tq_limit_enabled = false,  -- [false] bei false nur dann Offline-SSID, wenn kein Gateway erreichbar ist
+                                 -- bei true ein oberes und unteres Limit zum Ein- und Ausschalten;
+                                 -- dazwischen wechselt die SSID nie, damit sie nicht jede Minute hin- und herspringt:
+      tq_limit_max = 45,         -- [45] oberes Limit, darüber gilt die normale SSID
+      tq_limit_min = 35,         -- [35] unteres Limit, darunter gilt die Offline-SSID
     },
 
-# Commandline options
+`debug_log_enabled` gibt es nur als uci-Option, nicht in der site.conf (siehe
+unten).
 
-You can configure the ssid-changer on the commandline with `uci`, for
-example disable it with:
+# Auf der Kommandozeile
+
+Der ssid-changer lässt sich auf der Kommandozeile mit `uci` einstellen, etwa
+abschalten:
 
     uci set ssid-changer.settings.enabled='0'
 
-Or set the timeframe to every three minutes with
+oder das Zeitfenster auf drei Minuten setzen:
 
     uci set ssid-changer.settings.switch_timeframe='3'
     uci set ssid-changer.settings.first='3'
 
+Zusätzliche Debug-Logs:
+
+    uci set ssid-changer.settings.debug_log_enabled='1'
+
 # Alternative: gluon-ssid-notifier
 
-If you just need the Offline-SSID for administrative purposes, there is
-a better solution, that will just add an extra SSID if a node is
-offline: <https://github.com/freifunk-kiel/gluon-ssid-notifier/>
+Wer die Offline-SSID nur für die Administration braucht, ist mit einer
+anderen Lösung besser bedient, die bei einem Offline-Knoten nur eine
+zusätzliche SSID aufspannt: <https://github.com/freifunk-kiel/gluon-ssid-notifier/>
 
-# Implement this package in your firmware
+# In die Firmware einbauen
 
-Add the feed to your site's `modules` file (next to `site.conf`):
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+dann `neanderfunk-ssid-changer` in `site.mk` oder `image-customization.lua`
+eintragen.
 
-```
-GLUON_SITE_FEEDS="neanderfunk"
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
+# Herkunft
 
-Then add `neanderfunk-ssid-changer` to your `site.mk` or `image-customization.lua`. Replace
-`<commit>` with a commit of the `v2023.2.x` branch. If your site already uses
-other feeds, append `neanderfunk` to the existing `GLUON_SITE_FEEDS` instead
-of replacing it. See also [Using this feed](../README.md#using-this-feed).
-
-# History
-
-*This is a merge of https://github.com/ffac/gluon-ssid-changer and
-https://github.com/viisauksena/gluon-ssid-changer and https://github.com/tecff/gluon-packages/tree/main/tecff-ssid-changer
-Some SSID changers are in use in:
+Zusammengeführt aus https://github.com/ffac/gluon-ssid-changer,
+https://github.com/viisauksena/gluon-ssid-changer und
+https://github.com/tecff/gluon-packages/tree/main/tecff-ssid-changer.
+SSID-Changer sind unter anderem im Einsatz bei:
 
 -   [Freifunk Aachen](https://github.com/ffac/gluon-ssid-changer/)
 -   [Freifunk Kiel](https://github.com/freifunk-kiel/gluon-ssid-notifier)
@@ -127,18 +125,19 @@ Some SSID changers are in use in:
 -   [Freifunk Altdorf](https://github.com/tecff/gluon-packages/tree/main/tecff-ssid-changer)
 
 
-Mutually exclusive packages
----------------------------
+Pakete, die sich ausschließen
+-----------------------------
 
-This package declares `CONFLICTS:=ffac-ssid-changer gluon-ssid-changer`. It is a
-fork of `ffac-ssid-changer` and installs the exact same six paths, uses the same
-`/tmp` state files and drives the same SSID, so the two can only be installed
-together by mistake - the package manager now refuses instead of leaving it to
-whoever edits `image-customization.lua`. `gluon-ssid-changer` is the older shell
-variant this feed used to carry (removed here, still present upstream).
+Das Paket erklärt `CONFLICTS:=ffac-ssid-changer gluon-ssid-changer`. Es ist ein
+Fork von `ffac-ssid-changer`, installiert genau dieselben sechs Pfade, nutzt
+dieselben Zustandsdateien in `/tmp` und steuert dieselbe SSID; beide zusammen
+kann man also nur aus Versehen installieren. Der Paketmanager verweigert das
+jetzt, statt es dem zu überlassen, der `image-customization.lua` bearbeitet.
+`gluon-ssid-changer` ist die ältere Shell-Variante, die dieser Feed früher
+mitbrachte (hier entfernt, upstream noch vorhanden).
 
-`ffac-eol-ssid` is *not* a conflict: different purpose, different files, and it
-can be used alongside this one.
+`ffac-eol-ssid` ist *kein* Konflikt: anderer Zweck, andere Dateien, beide
+lassen sich zusammen nutzen.
 
 Stand 2026-09-06: TQ-Schwelle war wirkungslos
 ---------------------------------------------
@@ -197,13 +196,13 @@ Punkte des PR (Umschalten nur an Fenstergrenzen, Umschalten in den ersten
 Minuten nach dem Boot, `uci:save` in der Schleife, leere Zustandsdateien)
 wirken mit unseren Site-Werten (`switch_timeframe = 2`, `first = 10`,
 `gwofflinemaxcount = 3`, `tq_limit` 35/45) nicht oder sind schon behoben.
-Feldbeobachtung adorfer: kein Flappen der Offline-SSID. Keine Aenderung.
+Feldbeobachtung: kein Flappen der Offline-SSID. Keine Aenderung.
 
-## Footprint
+## Platzbedarf
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
+Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** about 3 KB in the squashfs (xz).
-- **RAM, permanent:** only state below `/tmp`: 20 KB.
-- **RAM, short-lived:** `ssid-changer.lua` every minute (Lua, under 1 s, estimated 0.3 to 0.5 MB own memory).
+- **Flash:** etwa 3 KB im squashfs (xz).
+- **RAM, dauerhaft:** nur Zustand unter `/tmp`: 20 KB.
+- **RAM, kurzzeitig:** `ssid-changer.lua` jede Minute (Lua, unter 1 s, geschätzt 0,3 bis 0,5 MB eigener Speicher).

@@ -195,8 +195,8 @@ Weitere Befunde aus dem realen Test an der M60 bb31 (26111822bro,
   bleibt nicht zurück, wenn sich im Freifunk etwas ändert, zum Beispiel am
   VPN. Ohne Updates verliert er irgendwann den Anschluss.“
 
-Im nächsten Multi-Bau (alles gepinnt auf FirmwareConfigs
-`v2025.1.x-next`, spätestens `a9b789a`) im Browser bzw. am Knoten prüfen:
+Ab FirmwareConfigs `a9b789a` (damals Branch `v2025.1.x-next`) im Browser
+bzw. am Knoten prüfen:
 
 Stand 15.12.2026, Image `26121002sta` am Testknoten (MR80X v2 ede0): Die
 Dateien im Image sind geprüft, die Sichtprüfung im Browser steht bei allen

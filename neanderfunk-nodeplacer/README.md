@@ -1,79 +1,88 @@
 # neanderfunk-nodeplacer
 
-Moves individual Gluon nodes to another domain of the same community,
-controlled by a signed manifest on the community's servers.
+Verschiebt einzelne Gluon-Knoten in eine andere Domain derselben Community,
+gesteuert über ein signiertes Manifest auf den Servern der Community.
 
-Nodes fetch `<mirror>/nodeplacer.manifest` once per hour. The manifest uses
-the framing of the autoupdater manifest (header, body, `---`, signatures)
-and is signed with the same tools and keys (`contrib/sign.sh`, `ecdsasign`).
+Die Knoten holen einmal pro Stunde `<mirror>/nodeplacer.manifest`. Das
+Manifest hat den Rahmen des Autoupdater-Manifests (Header, Body, `---`,
+Signaturen) und wird mit denselben Tools und Keys signiert (`contrib/sign.sh`,
+`ecdsasign`).
 
-The package carries the community prefix; the program, its config and the
-manifest are simply called `nodeplacer`.
-A node that finds its own node id in the verified body switches:
+Das Paket trägt das Präfix der Community; Programm, Konfiguration und
+Manifest heißen einfach `nodeplacer`.
+Ein Knoten, der seine eigene Node-ID im geprüften Body findet, wechselt:
 
-* `domain`: multi-domain firmware, target domain contained in the image.
-  Uses `gluon-switch-domain <target>` (reboot). Tested on 2026-11-20 with a
-  multi-domain image, round trip in an x86-64 VM and on one real test device
-  (docs/TESTING.md); not yet used on operators' nodes.
-* `firmware`: installs the target domain's image via the regular autoupdater
-  (`autoupdater -f --force-version -b <branch> <mirror...>`). Branch name,
-  signing keys (`pubkey=`) and signature threshold (`good_signatures=`) of
-  the target domain are independent of each other. Left out, the threshold
-  defaults to this node's own current trust level - the same one that just
-  verified `nodeplacer.manifest` itself - not whatever value happens to be
-  locally configured under the target branch name, which may belong to a
-  branch this node is not currently running. Overrides live in the UCI
-  delta and are gone after the reboot; so is any change from an attempt
-  that does not end in a real flash (a dry run, or a failed real one).
+* `domain`: Multi-Domain-Firmware, die Ziel-Domain ist im Image enthalten.
+  Nutzt `gluon-switch-domain <ziel>` (Reboot). Getestet am 2026-11-20 mit
+  einem Multi-Domain-Image, hin und zurück in einer x86-64-VM und auf einem
+  echten Testgerät (docs/TESTING.md); seitdem auch im Feld benutzt
+  ([docs/matrix-domainwechsel.md](../docs/matrix-domainwechsel.md)).
+* `firmware`: installiert das Image der Ziel-Domain über den regulären
+  Autoupdater (`autoupdater -f --force-version -b <branch> <mirror...>`).
+  Branch-Name, Signier-Keys (`pubkey=`) und Signatur-Threshold
+  (`good_signatures=`) der Ziel-Domain sind voneinander unabhängig. Fehlt der
+  Threshold, gilt die aktuelle Vertrauensstufe dieses Knotens, also dieselbe,
+  mit der er gerade `nodeplacer.manifest` geprüft hat, und nicht der Wert,
+  der lokal zufällig unter dem Namen des Ziel-Branches steht; der kann zu
+  einem Branch gehören, auf dem der Knoten gerade gar nicht läuft. Overrides
+  stehen im uci-Delta und sind nach dem Reboot weg; ebenso jede Änderung aus
+  einem Versuch, der nicht mit einem echten Flash endet (ein Dry Run oder ein
+  gescheiterter echter Versuch).
 
-Whoever can sign the manifest can point a node at almost any firmware, so
-the signature under `nodeplacer.manifest` is the only trust anchor of this
-mechanism.
+Wer das Manifest signieren kann, kann einen Knoten auf fast jede Firmware
+schicken. Die Signatur unter `nodeplacer.manifest` ist deshalb der einzige
+Trust Anchor dieses Mechanismus.
 
-Nothing is written to flash for an attempt; state lives in `/tmp`. Attempts
-are limited to 3 per 7 days per target (rolling window). A gluon-reconfigure
-during a firmware move does not store the temporary autoupdater branch
-override either: `000-nodeplacer` drops it before `001-reset-uci` commits
-(D-041).
+Für einen Versuch wird nichts in den Flash geschrieben; der State liegt in
+`/tmp`. Höchstens 3 Versuche je 7 Tage und Ziel (gleitendes Fenster). Auch
+ein gluon-reconfigure während eines Firmware-Wechsels speichert den
+vorübergehenden Branch-Override des Autoupdaters nicht: `000-nodeplacer`
+verwirft ihn, bevor `001-reset-uci` committet (D-041).
 
 ## site.conf
 
-The whole block is optional: an installed package is active (D-042). Every
-value left out defaults to the autoupdater branch the node is running - its
-mirrors (the manifest then sits next to the firmware manifest,
-`<autoupdater-mirror>/nodeplacer.manifest`), its keys and its threshold.
+Der ganze Block ist optional: Ein installiertes Paket ist aktiv (D-042). Jeder
+fehlende Wert richtet sich nach dem Autoupdater-Branch, auf dem der Knoten
+läuft: dessen Mirrors (das Manifest liegt dann neben dem Firmware-Manifest,
+`<autoupdater-mirror>/nodeplacer.manifest`), dessen Keys und dessen
+Threshold.
 
-On a multi-domain firmware `mirrors` belongs in the domain configurations
-(`domains/<code>.conf`, each domain with its full list, e.g. its own ULA
-first), not in site.conf; Gluon's check_site rejects it there. The other keys
-stay site-wide. `510-nodeplacer` reads the merged site and active domain on
-every `gluon-reconfigure`, so a domain switch brings the new domain's mirrors.
+Auf einer Multi-Domain-Firmware gehört `mirrors` in die
+Domain-Konfigurationen (`domains/<code>.conf`, jede Domain mit ihrer
+vollständigen Liste, etwa mit der eigenen ULA zuerst), nicht in die
+site.conf; Gluons check_site lehnt es dort ab. Die übrigen Keys gelten für
+die ganze Site. `510-nodeplacer` liest bei jedem `gluon-reconfigure` die
+zusammengeführte Site und die aktive Domain, ein Domainwechsel bringt also
+die Mirrors der neuen Domain mit.
 
 ```lua
 nodeplacer = {
-  -- optional; default: the mirrors of the autoupdater branch
+  -- optional; Vorgabe: die Mirrors des Autoupdater-Branches
   mirrors = {
     'http://firmware.example.org/nodeplacer',
     'http://[2001:db8::1]/nodeplacer',
   },
-  -- Optional overrides, normally left out: without them the control file
-  -- is verified with the keys and the threshold of the autoupdater branch
-  -- this node runs, so whoever may release a firmware may also move it.
+  -- Optionale Overrides, normalerweise weggelassen: Ohne sie wird die
+  -- Steuerdatei mit Keys und Threshold des Autoupdater-Branches geprüft,
+  -- auf dem der Knoten läuft; wer eine Firmware freigeben darf, darf ihn
+  -- also auch verschieben.
   -- pubkeys = { '<hex>', '<hex>' },
   -- good_signatures = 2,
-  -- optional, default 0; node owners may set nodeplacer.settings.disable=1
+  -- optional, Vorgabe 0; Knotenbetreibende können
+  -- nodeplacer.settings.disable=1 setzen
   -- disable = 0,
 },
 ```
 
-`pubkeys` and `good_signatures` may also be set in a domain file (D-045),
-for a domain whose nodes are to be moved with a key of their own, such as a
-default domain nodes should not stay in. A list from the domain replaces the
-site's list as a whole. Set in the domain, `good_signatures` is an upper
-bound (the smaller of it and the running autoupdater branch's threshold
-applies), and the node then accepts only the method `domain`, never
-`firmware`. Mirrors are plain `http://`: `nodeplacer-fetch` has no TLS, the
-signatures protect the content.
+`pubkeys` und `good_signatures` dürfen auch in einer Domain-Datei stehen
+(D-045), für eine Domain, deren Knoten mit einem eigenen Key verschoben
+werden sollen, etwa eine Default-Domain, in der Knoten nicht bleiben sollen.
+Eine Liste aus der Domain ersetzt die Liste der Site als Ganzes. In der
+Domain gesetzt, ist `good_signatures` ein oberes Limit (es gilt der kleinere
+Wert aus ihm und dem Threshold des laufenden Autoupdater-Branches), und der
+Knoten nimmt dann nur noch die Methode `domain` an, nie `firmware`. Mirrors
+sind schlichtes `http://`: `nodeplacer-fetch` hat kein TLS, die Signaturen
+schützen den Inhalt.
 
 ## Manifest
 
@@ -81,7 +90,7 @@ signatures protect the content.
 FORMAT=1
 DATE=2026-09-04 12:00:00+02:00
 EXPIRES=2026-10-02 12:00:00+02:00
-# comments are allowed and signed
+# Kommentare sind erlaubt und werden mitsigniert
 80afcacfc55c domain target=ffnef21dias
 80afcacfc55d firmware branch=stable mirror=http://firmware.example.org/firmware/stable/21_dias/sysupgrade mirror=http://[2001:db8::1]/firmware/stable/21_dias/sysupgrade target=nef-21_dias
 80afcacfc55e firmware mirror=http://fw.other-community.example/stable/sysupgrade good_signatures=2 pubkey=<hex> pubkey=<hex> pubkey=<hex>
@@ -90,72 +99,71 @@ EXPIRES=2026-10-02 12:00:00+02:00
 <signature>
 ```
 
-Full format description: `docs/MANIFEST-FORMAT.md` next to this file (in the
-feed) or in https://github.com/Adorfer/neanderfunk-nodeplacer-dev.
+Die vollständige Formatbeschreibung steht in `docs/MANIFEST-FORMAT.md` neben dieser Datei.
 
-## Installing on a node with opkg
+## Auf einem Knoten mit opkg installieren
 
-`opkg install neanderfunk-nodeplacer_*.ipk` works, but the postinst runs `check_site.lua`
-against the node's `site.json`; if that has no `nodeplacer` block, opkg
-reports postinst status 1. The files are installed anyway. In an image
-build the check runs at build time.
+`opkg install neanderfunk-nodeplacer_*.ipk` funktioniert, aber das postinst
+lässt `check_site.lua` gegen die `site.json` des Knotens laufen; hat die
+keinen `nodeplacer`-Block, meldet opkg postinst-Status 1. Die Dateien werden
+trotzdem installiert. Im Image-Build läuft die Prüfung zur Build-Zeit.
 
-## Files
+## Dateien
 
-| Path | Purpose |
+| Pfad | Zweck |
 |---|---|
-| `/usr/sbin/nodeplacer` | Lua, policy: preconditions, parse, plausibility, state, action |
-| `/usr/sbin/nodeplacer-fetch` | C, derived from the autoupdater: download, signature and header check, prints the verified body |
-| `/usr/lib/lua/nodeplacer/manifest.lua` | body parser and date parser |
-| `/usr/lib/lua/nodeplacer/state.lua` | attempt counter in `/tmp/nodeplacer.state` |
-| `/lib/gluon/upgrade/510-nodeplacer` | writes `/etc/config/nodeplacer` from site.conf, installs the cron job |
-| `/usr/lib/micron.d/nodeplacer` | hourly run at a random minute, plus a random 0-29 s delay |
-| `/usr/lib/respondd/neanderfunk-nodeplacer.so` | `nodeinfo.software.nodeplacer`: enabled, target, attempts, last manifest date |
+| `/usr/sbin/nodeplacer` | Lua, Policy: Vorbedingungen, Parsen, Plausibilität, State, Aktion |
+| `/usr/sbin/nodeplacer-fetch` | C, aus dem Autoupdater abgeleitet: Download, Prüfung von Signatur und Header, gibt den geprüften Body aus |
+| `/usr/lib/lua/nodeplacer/manifest.lua` | Parser für Body und Datum |
+| `/usr/lib/lua/nodeplacer/state.lua` | Versuchszähler in `/tmp/nodeplacer.state` |
+| `/lib/gluon/upgrade/510-nodeplacer` | schreibt `/etc/config/nodeplacer` aus der site.conf, legt den Cron-Job an |
+| `/usr/lib/micron.d/nodeplacer` | stündlicher Run zu einer zufälligen Minute, dazu 0 bis 29 s zufällige Verzögerung |
+| `/usr/lib/respondd/neanderfunk-nodeplacer.so` | `nodeinfo.software.nodeplacer`: aktiv, Ziel, Versuche, Datum des letzten Manifests |
 
-## Exit codes of nodeplacer-fetch
+## Exit-Codes von nodeplacer-fetch
 
-| Code | Meaning |
+| Code | Bedeutung |
 |---|---|
-| 0 | verified, body on stdout |
-| 1 | configuration error |
-| 2 | no manifest on any mirror (the normal case) |
-| 3 | manifest found but rejected (signatures, FORMAT, DATE/EXPIRES, expired); no further mirror is tried |
+| 0 | geprüft, Body auf stdout |
+| 1 | Konfigurationsfehler |
+| 2 | auf keinem Mirror ein Manifest (der Normalfall) |
+| 3 | Manifest gefunden, aber abgelehnt (Signaturen, FORMAT, DATE/EXPIRES, abgelaufen); kein weiterer Mirror wird versucht |
 
-## Debugging on a node
+## Fehlersuche auf einem Knoten
 
 ```
-nodeplacer-fetch            # prints the verified body or an error
-nodeplacer                  # one policy run, logs to syslog
-cat /tmp/nodeplacer.state   # attempts
-uci set nodeplacer.settings.disable=1 && uci commit nodeplacer   # owner opt-out
+nodeplacer-fetch            # gibt den geprüften Body oder einen Fehler aus
+nodeplacer                  # ein Policy-Run, loggt ins Syslog
+cat /tmp/nodeplacer.state   # Versuche
+uci set nodeplacer.settings.disable=1 && uci commit nodeplacer   # Opt-out der Betreibenden
 ```
 
-## Scope
+## Reichweite
 
-Same community only. Moving nodes into a domain of another community
-requires a procedure agreed between both communities (registration in the
-target domain, a migration firmware that copes with the leftover UCI
-configuration, timing). See `docs/DESIGN.md` section 15.
+Nur innerhalb derselben Community. Knoten in eine Domain einer anderen
+Community zu verschieben, braucht ein zwischen beiden Communities
+abgestimmtes Verfahren (Anmeldung in der Ziel-Domain, eine
+Migrations-Firmware, die mit der übrig gebliebenen uci-Konfiguration
+zurechtkommt, Timing). Siehe `docs/DESIGN.md`, Abschnitt 15.
 
-## Status
+## Stand
 
-Developed and tested against Neanderfunk's own site configuration so far;
-we would like to see it used and tested by other communities too, since
-that is what it takes to mature the design before a v2021.1.x backport is
-worth doing (see the project's `docs/DECISIONS.md` D-038).
-**PRs and suggestions welcome!**
+Bisher gegen die Site-Konfiguration des Neanderfunk entwickelt und getestet.
+Rückmeldungen und PRs aus anderen Communities sind willkommen; erst damit
+reift das Design. Ein Backport nach v2021.1.x lohnt erst, wenn das Design reifer ist (siehe
+`docs/DECISIONS.md` D-038).
 
-## Footprint
+## Platzbedarf
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
+Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** about 12 KB in the squashfs (xz).
-- **RAM, permanent:** nothing worth mentioning: the respondd module has 4 to 5 KB of code and hardly any fixed memory.
-- **RAM, short-lived:** hourly `nodeplacer` (Lua, 0.4 MB own memory, 2.1 MB including Lua) and `nodeplacer-fetch` (C, 0.1 MB).
+- **Flash:** etwa 12 KB im squashfs (xz).
+- **RAM, dauerhaft:** nicht der Rede wert: Das respondd-Modul hat 4 bis 5 KB Code und kaum festen Speicher.
+- **RAM, kurzzeitig:** stündlich `nodeplacer` (Lua, 0,4 MB eigener Speicher, 2,1 MB samt Lua) und `nodeplacer-fetch` (C, 0,1 MB).
 
-## License
+## Lizenz
 
-BSD-2-Clause. `src/uclient.c`, `src/hexutil.c`, `src/util.c` and
-`src/manifest.c` are derived from the Gluon autoupdater
+BSD-2-Clause. `src/uclient.c`, `src/hexutil.c`, `src/util.c` und
+`src/manifest.c` sind aus dem Gluon-Autoupdater abgeleitet
 (https://github.com/freifunk-gluon/packages, `admin/autoupdater`).

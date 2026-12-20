@@ -1,42 +1,44 @@
-How the node whisperer works
-============================
+So funktioniert der Node Whisperer
+==================================
 
-How a Gluon node sends status data to phones that are **not** associated with
-it, and how the app picks it up. Checked against the source of this fork, the
-daemon and the app (2026-09-13), not written from memory.
+Wie ein Gluon-Knoten Statusdaten an Handys schickt, die **nicht** mit ihm
+assoziiert sind, und wie die App sie aufnimmt. Geprüft gegen den Quelltext
+dieses Forks, des Daemons und der App (2026-09-13), nicht aus dem Gedächtnis
+geschrieben.
 
-- This package: [`neanderfunk-node-whisperer`](https://github.com/Neanderfunk/packages/tree/v2023.2.x/neanderfunk-node-whisperer)
-  (fork of [`ffda-node-whisperer`](https://github.com/freifunk-gluon/community-packages/tree/v2023.2.x/ffda-node-whisperer)
-  from the Gluon community packages; why we forked is in [README.md](README.md))
-- Daemon source: [fnsh/node-whisperer](https://github.com/fnsh/node-whisperer)
-  (formerly blocktrron/node-whisperer; David Bauer, Matthias Schiffer;
-  GPL-2.0-or-later), pinned to `c2d410d` (2026-11-12)
+- Dieses Paket: [`neanderfunk-node-whisperer`](https://github.com/Neanderfunk/packages/tree/v2025.1.x/neanderfunk-node-whisperer)
+  (Fork von [`ffda-node-whisperer`](https://github.com/freifunk-gluon/community-packages/tree/v2023.2.x/ffda-node-whisperer)
+  aus den Gluon community packages; warum wir geforkt haben, steht im
+  [README.md](README.md))
+- Quelltext des Daemons: [fnsh/node-whisperer](https://github.com/fnsh/node-whisperer)
+  (früher blocktrron/node-whisperer; David Bauer, Matthias Schiffer;
+  GPL-2.0-or-later), gepinnt auf `c2d410d` (2026-11-12)
 - App: [freifunk-darmstadt/NodeMonitor](https://github.com/freifunk-darmstadt/NodeMonitor)
   (Android, Kotlin)
 
-Sender: the node
-----------------
+Sender: der Knoten
+------------------
 
-1. **Collect data** every 30 s (`UPDATE_INTERVAL` in `daemon.c`), the first
-   time 5 s after start. Each source becomes a type-length-data record:
+1. **Daten sammeln** alle 30 s (`UPDATE_INTERVAL` in `daemon.c`), das erste
+   Mal 5 s nach dem Start. Jede Quelle wird ein Type-Length-Data-Record:
 
-   | Type | Source |
+   | Typ | Quelle |
    |---|---|
-   | 0 | hostname |
+   | 0 | Hostname |
    | 1 | node_id |
-   | 2 | uptime |
-   | 3 | site code |
-   | 4 | domain (usually absent for us, see patch 0001) |
-   | 5 | system load |
-   | 6 | firmware version |
-   | 20 | batman-adv, 8 bytes: byte 0 = VPN uplink yes/no, byte 1 = TQ of the selected gateway (patch 0002; before, it carried the TQ of the VPN neighbour), bytes 2-3 = originators (each one once, not each route; upstream since `e194120`, before that our patch), bytes 4-5 = neighbours, bytes 6-7 = clients (local translation table of `bat0`, without NOPURGE entries, last seen within 60 s; same count as `clients.total` in respondd). 16-bit values are big endian |
+   | 2 | Uptime |
+   | 3 | Site-Code |
+   | 4 | Domain (fehlt auf Single-Domain-Firmware, siehe Patch 0001) |
+   | 5 | System-Load |
+   | 6 | Firmware-Version |
+   | 20 | batman-adv, 8 Bytes: Byte 0 = VPN-Uplink ja/nein, Byte 1 = TQ des gewählten Gateways (Patch 0002; vorher stand dort der TQ des VPN-Nachbarn), Bytes 2-3 = Originators (jeder einmal, nicht jede Route; upstream seit `e194120`, vorher unser Patch), Bytes 4-5 = Nachbarn, Bytes 6-7 = Clients (lokale Translation Table von `bat0`, ohne NOPURGE-Einträge, zuletzt gesehen innerhalb von 60 s; dieselbe Zahl wie `clients.total` in respondd). 16-Bit-Werte sind Big Endian |
 
-   Which sources are active comes from `site.conf`
-   (`node_whisperer.information`), stored in uci as
+   Welche Quellen aktiv sind, kommt aus der `site.conf`
+   (`node_whisperer.information`) und steht in uci als
    `neanderfunk-node-whisperer.settings.information`.
 
-2. **Wrap it in a vendor specific information element** (IEEE 802.11
-   "Vendor Specific", element ID 221 = `0xDD`):
+2. **In ein Vendor Specific Information Element verpacken** (IEEE 802.11
+   "Vendor Specific", Element-ID 221 = `0xDD`):
 
    ```
    DD <len> 00 20 91 04 <type> <len> <data> <type> <len> <data> ...
@@ -45,65 +47,68 @@ Sender: the node
    element ID 221
    ```
 
-   At most 255 bytes in total (an element has a one-byte length).
+   Höchstens 255 Bytes insgesamt (ein Element hat ein Längenbyte).
 
-3. **Hand it to hostapd** via ubus `hostapd.<iface> set_vendor_elements`, as a
-   hex string, on every client AP - for us the `client_radio*` interfaces from
-   `/etc/config/wireless`, found by the package's upgrade script. hostapd
-   appends vendor elements to **every beacon and probe response** of that
-   SSID (same as the `vendor_elements` option documented in
-   [hostapd.conf](https://w1.fi/cgit/hostap/plain/hostapd/hostapd.conf):
-   "into the end of the Beacon and Probe Response frames").
+3. **An hostapd übergeben** per ubus `hostapd.<iface> set_vendor_elements`, als
+   Hex-String, auf jedem Client-AP; bei uns sind das die
+   `client_radio*`-Interfaces aus `/etc/config/wireless`, die das
+   Upgrade-Skript des Pakets findet. hostapd hängt Vendor Elements an **jeden
+   Beacon und jede Probe Response** dieser SSID an (wie die in
+   [hostapd.conf](https://w1.fi/cgit/hostap/plain/hostapd/hostapd.conf)
+   dokumentierte Option `vendor_elements`: "into the end of the Beacon and
+   Probe Response frames").
 
-The air interface
------------------
+Die Luftschnittstelle
+---------------------
 
-Beacons are management frames: the AP sends them about every 100 ms,
-**unencrypted, to everyone** (broadcast). Every device looking for networks
-receives them anyway - that is how it learns SSID, channel and security mode.
-No association is needed, and the node sends nothing extra: the data rides
-along in the beacon. On an active scan the AP answers with a probe response,
-which carries the element as well.
+Beacons sind Management Frames: Der AP sendet sie etwa alle 100 ms,
+**unverschlüsselt und an alle** (Broadcast). Jedes Gerät, das nach Netzen
+sucht, empfängt sie ohnehin; so erfährt es SSID, Kanal und
+Sicherheitsmodus. Eine Assoziation ist nicht nötig, und der Knoten sendet
+nichts zusätzlich: Die Daten fahren im Beacon mit. Bei einem aktiven Scan
+antwortet der AP mit einer Probe Response, die das Element ebenfalls trägt.
 
-To look at it without the app, from a Linux machine with wifi:
+Ansehen ohne App, von einem Linux-Rechner mit WLAN:
 
 ```sh
 sudo iw dev wlan0 scan | grep -A2 -i "OUI 00:20:91"
 ```
 
-`iw` prints unknown vendor elements as `Vendor specific: OUI 00:20:91, data:
-04 ...`; after the `04` come the type-length-data records above.
+`iw` zeigt unbekannte Vendor Elements als `Vendor specific: OUI 00:20:91, data:
+04 ...`; nach der `04` folgen die Type-Length-Data-Records von oben.
 
-Receiver: the app (Android only)
+Empfänger: die App (nur Android)
 --------------------------------
 
-- The app starts wifi scans (`WifiManager.startScan()`) and waits for
+- Die App startet WLAN-Scans (`WifiManager.startScan()`) und wartet auf
   `SCAN_RESULTS_AVAILABLE_ACTION` (`services/WifiScanService.kt`).
-- Since **Android 11 (API 30)** every `ScanResult` returns the raw information
-  elements of the network via
+- Seit **Android 11 (API 30)** liefert jedes `ScanResult` die rohen
+  Information Elements des Netzes über
   [`getInformationElements()`](https://developer.android.com/reference/android/net/wifi/ScanResult#getInformationElements()).
-  That is why NodeMonitor requires `minSdk = 30`.
-- The app keeps elements with `id == 221` whose first four bytes are
-  `00 20 91 04` and parses the rest into records (`models/WifiScanResult.kt`).
-  More than one such element per network is discarded.
-- Android requires **`ACCESS_FINE_LOCATION`** and location services switched
-  on for this, because wifi scans reveal the location. The app asks for the
-  permission at start.
+  Deshalb verlangt NodeMonitor `minSdk = 30`.
+- Die App behält Elemente mit `id == 221`, deren erste vier Bytes
+  `00 20 91 04` sind, und zerlegt den Rest in Records
+  (`models/WifiScanResult.kt`). Mehr als ein solches Element je Netz wird
+  verworfen.
+- Android verlangt dafür **`ACCESS_FINE_LOCATION`** und eingeschaltete
+  Standortdienste, weil WLAN-Scans den Standort verraten. Die App fragt die
+  Berechtigung beim Start ab.
 
-Limits and side effects
------------------------
+Limits und Nebenwirkungen
+-------------------------
 
-- **Android throttles scans** for apps (see
+- **Android drosselt Scans** von Apps (siehe
   [Wi-Fi scanning overview](https://developer.android.com/develop/connectivity/wifi/wifi-scan)).
-  The display is not live; the node data is up to 30 s old anyway. How often
-  NodeMonitor actually scans was not checked.
-- **iOS**, as far as we know, has no public API for the information elements
-  of scan results, so an iOS version of the app would not be possible this
-  way. Not checked.
-- **Public:** anyone in radio range can read hostname, node_id, uptime, load
-  and firmware. That is about what the map shows anyway.
-- **Airtime:** every beacon grows by the element (a few dozen bytes), per SSID
-  and band about ten times a second. Measurable on 2.4 GHz with a low basic
-  rate, but small.
-- Two daemons (`ffda-node-whisperer` and this fork) on one node would both
-  write to the same interfaces; the package therefore declares `CONFLICTS`.
+  Die Anzeige ist nicht live; die Daten des Knotens sind ohnehin bis zu 30 s
+  alt. Wie oft NodeMonitor tatsächlich scannt, wurde nicht geprüft.
+- **iOS** hat, soweit bekannt, keine öffentliche API für die Information
+  Elements von Scan-Ergebnissen; eine iOS-Version der App ginge auf diesem
+  Weg also nicht. Nicht geprüft.
+- **Öffentlich:** Jeder in Funkreichweite kann Hostname, node_id, Uptime, Load
+  und Firmware lesen. Das ist ungefähr das, was die Karte ohnehin zeigt.
+- **Airtime:** Jeder Beacon wächst um das Element (einige Dutzend Bytes), je
+  SSID und Band etwa zehnmal pro Sekunde. Auf 2.4 GHz mit niedriger Basic
+  Rate messbar, aber klein.
+- Zwei Daemons (`ffda-node-whisperer` und dieser Fork) auf einem Knoten
+  würden beide auf dieselben Interfaces schreiben; das Paket erklärt deshalb
+  `CONFLICTS`.

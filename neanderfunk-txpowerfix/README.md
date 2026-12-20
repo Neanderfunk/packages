@@ -128,14 +128,8 @@ laufen die Radios noch gar nicht.
 Einbindung
 ----------
 
-```
-GLUON_SITE_FEEDS="neanderfunk ..."
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
-
-Danach `neanderfunk-txpowerfix` in `image-customization.lua` bzw. `site.mk`
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+danach `neanderfunk-txpowerfix` in `image-customization.lua` bzw. `site.mk`
 aufnehmen.
 
 Radio-Erkennung (Stand 2026-09-06)

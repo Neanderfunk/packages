@@ -1,41 +1,37 @@
 neanderfunk-migrate-updatebranch
 =================================
 
-One-shot upgrade script (`lib/gluon/upgrade/910-neanderfunk-migrate-updatebranch`,
-runs once during sysupgrade like any other Gluon upgrade script) that cleans up
-autoupdater branches which no longer exist in current site configs.
+Upgrade-Skript (`lib/gluon/upgrade/910-neanderfunk-migrate-updatebranch`,
+läuft wie jedes Gluon-Upgrade-Skript bei jedem `gluon-reconfigure`, also
+auch nach jedem sysupgrade), das Autoupdater-Branches aufräumt, die es in
+aktuellen Site-Konfigurationen nicht mehr gibt.
 
-If a node's `autoupdater.settings.branch` is still set to one of the outdated
-branches `experimental`, `broken`, `experimentall2tp`, `stablel2tp` or `beta`,
-it is switched back to `stable`. The corresponding UCI `autoupdater.<branch>`
-sections for those outdated branches are then deleted, regardless of which
-branch the node ends up on - they'd otherwise stick around as orphaned config
-forever, since the autoupdater itself never removes them.
+Steht `autoupdater.settings.branch` eines Knotens noch auf einem der
+veralteten Branches `experimental`, `broken`, `experimentall2tp`,
+`stablel2tp` oder `beta`, wird er auf `stable` zurückgestellt. Danach werden
+die uci-Sektionen `autoupdater.experimental`, `autoupdater.experimentall2tp`,
+`autoupdater.stablel2tp` und `autoupdater.beta` gelöscht, egal auf welchem
+Branch der Knoten landet; sonst blieben sie für immer als verwaiste
+Konfiguration stehen, denn der Autoupdater selbst entfernt sie nie.
+`autoupdater.broken` bleibt stehen.
 
-This only matters for nodes upgrading from a firmware old enough to still
-carry one of those branch settings; on a clean/current install there's
-nothing to migrate.
+Weil das Skript bei jedem Upgrade läuft, setzt es auch einen Knoten, der
+gerade erst von Hand auf `broken` gestellt wurde, nach dem nächsten
+sysupgrade wieder auf `stable`.
 
-Add the feed to your site's `modules` file (next to `site.conf`):
+Für einen Knoten ohne eine dieser Branch-Einstellungen gibt es nichts zu
+migrieren.
 
-```
-GLUON_SITE_FEEDS="neanderfunk"
-PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
-PACKAGES_NEANDERFUNK_COMMIT=<commit>
-```
+Feed einbinden wie im [Feed-README](../README.md#using-this-feed) beschrieben,
+dann `neanderfunk-migrate-updatebranch` in `site.mk` oder
+`image-customization.lua` eintragen.
 
-Then add `neanderfunk-migrate-updatebranch` to your `site.mk` or `image-customization.lua`. Replace
-`<commit>` with a commit of the `v2023.2.x` branch. If your site already uses
-other feeds, append `neanderfunk` to the existing `GLUON_SITE_FEEDS` instead
-of replacing it. See also [Using this feed](../README.md#using-this-feed).
+Platzbedarf
+-----------
 
-Footprint
----------
+Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
+Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-Estimate (22.11.2026, build 26112210bro). Method and all packages compared:
-[docs/platzbedarf.md](../docs/platzbedarf.md) (German).
-
-- **Flash:** under 1 KB in the squashfs (xz).
-- **RAM, permanent:** nothing.
-- **RAM, short-lived:** only at the first boot after an update (upgrade script).
+- **Flash:** unter 1 KB im squashfs (xz).
+- **RAM, dauerhaft:** nichts.
+- **RAM, kurzzeitig:** nur bei `gluon-reconfigure`, also beim ersten Boot nach einem Update (Upgrade-Skript).

@@ -1,261 +1,327 @@
 # Neanderfunk Packages
 
-This branch targets **Gluon 2025.1.x**. It was branched off `v2023.2.x` on
-2026-09-09 and is byte-identical to it at that point; differences appear only
-where 2025.1 makes them necessary.
+Dieser Branch gehört zu **Gluon 2025.1.x**. Er wurde am 2026-09-09 von
+`v2023.2.x` abgezweigt und war zu diesem Zeitpunkt byte-identisch damit;
+Unterschiede gibt es nur dort, wo 2025.1 sie nötig macht.
 
-> ## Status: in testing, not in production
+> ## Stand
 >
-> **Nodes in the field run Gluon 2023.2 and use `v2023.2.x`.** This branch is
-> what the 2025.1 test builds are made from since 2026-09-27, running on test
-> nodes only. Most test builds cover four targets (ath79-generic,
-> mediatek-filogic, ramips-mt7621, x86-64), one covered all 20.
+> **Aus diesem Branch wird die Firmware im Feld gebaut:** Gluon 2025.1, ein
+> Multi-Domain-Image je Target. Die meisten Knoten im Feld laufen darauf.
+> Geräte mit 4 MB Flash (meist zugleich 32 MB RAM, die 4/32-Klasse), für die
+> es kein neueres Gluon gibt, bleiben auf der Sackgasse aus Branch
+> `v2021.1.x`. Den Branch `v2023.2.x`
+> gibt es weiter, er wird aber nicht mehr gebaut.
 >
-> * **EdgeRouter X, Xiaomi AX6S and Linksys E8450 (UBI) get images, but no
->   autoupdater manifest entry** (compat level 2.0), so none of them updates
->   itself from 2023.2 until their migration is sorted out.
-> * **`neanderfunk-erx-migrate` is gone from this branch**: it belongs to the
->   intermediate Gluon 2023.2 image of the EdgeRouter X migration.
-> * **`neanderfunk-mt7915-backlog` is gone as well.** Our images replace
->   Gluon's own `patches/openwrt/0012-mt7915-detect-and-purge-stuck-PLE-queues.patch`
->   (a Gluon patch, not part of OpenWrt 24.10) with the six mt7915
->   power-save/AQL patches from Gluon main (#3673), see gluon-patches-hardware
->   `kernel/mt7915-ps-aql` (adb6e5377cff0c198750ab96849febf54a82ff29). Whether
->   these, together with the mt7915 recovery fixes and mt76 `e5fef138`
->   (inactivity polling) in 2025.1, keep the backlog pattern away is derived,
->   not measured; the field evaluation is open. The package still exists on
->   `v2023.2.x`.
-> * Points that can only be settled on running hardware are listed in
+> * **Xiaomi Redmi AX6S und Linksys E8450 (UBI) bekommen Images, aber keinen
+>   Eintrag im Autoupdater-Manifest:** Ihr Compat-Level springt mit OpenWrt
+>   24.10 auf 2.0, `sysupgrade` lehnt den Sprung ab. Von 2023.2 kommen sie nur
+>   per factory.bin auf 2025.1. Die EdgeRouter X sind migriert, ihre Images
+>   heißen `-ka` und stehen normal im Manifest.
+> * **`neanderfunk-erx-migrate` fehlt in diesem Branch:** Es gehört zum
+>   Zwischenimage auf Gluon 2023.2, mit dem die EdgeRouter X migriert wurden.
+> * **`neanderfunk-mt7915-backlog` fehlt ebenfalls.** Unsere Images ersetzen
+>   Gluons eigenen `patches/openwrt/0012-mt7915-detect-and-purge-stuck-PLE-queues.patch`
+>   (ein Gluon-Patch, nicht Teil von OpenWrt 24.10) durch die sechs
+>   mt7915-Patches zu Power Save und AQL aus Gluon main (#3673), siehe
+>   gluon-patches-hardware `kernel/mt7915-ps-aql`
+>   (adb6e5377cff0c198750ab96849febf54a82ff29). Dass diese Patches zusammen
+>   mit den mt7915-Recovery-Fixes und mt76 `e5fef138` (Inactivity Polling) in
+>   2025.1 das Backlog-Muster fernhalten, ist abgeleitet, nicht gemessen; die
+>   Auswertung im Feld steht aus. Auf `v2023.2.x` gibt es das Paket noch.
+> * Punkte, die sich nur auf laufender Hardware klären lassen, stehen in
 >   `docs/2025.1-regressionstest.md` ("Was der Prüfer NICHT abdeckt").
 
-For the previous branch, see `v2023.2.x`.
+<a id="using-this-feed"></a>
 
-How Gluon's `gluon-reconfigure` works, and what upgrade scripts in this feed
-rely on: [docs/gluon-reconfigure.md](docs/gluon-reconfigure.md).
+## Feed einbinden
 
-Which devices in the field drive their LAN ports via DSA and which via swconfig,
-and whether Gluon 2025.1 changes that:
-[docs/feldgeraete-dsa-swconfig.md](docs/feldgeraete-dsa-swconfig.md).
-
-## Using this feed
-
-Add the feed to your site's `modules` file (next to `site.conf`):
+Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
 
 ```
 GLUON_SITE_FEEDS="neanderfunk"
 PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2023.2.x
+PACKAGES_NEANDERFUNK_BRANCH=v2025.1.x
 PACKAGES_NEANDERFUNK_COMMIT=<commit>
 ```
 
-Replace `<commit>` with a commit of the `v2023.2.x` branch (Gluon 2023.2;
-for a Gluon 2025.1 test build use `v2025.1.x` in both lines). If your site
-already uses other feeds, append `neanderfunk` to the existing
-`GLUON_SITE_FEEDS` instead of replacing it - in particular do not reuse the
-name `community`, that is the feed of freifunk-gluon/community-packages. Then
-add the packages you want to `site.mk` or `image-customization.lua`.
+`<commit>` durch einen Commit des Branches `v2025.1.x` ersetzen (Gluon
+2025.1; für Gluon 2023.2 `v2023.2.x`, für Gluon 2021.1 `v2021.1.x`, jeweils in
+beiden Zeilen). Nutzt die Site schon andere Feeds, `neanderfunk` an das
+vorhandene `GLUON_SITE_FEEDS` anhängen statt es zu ersetzen. Den Namen
+`community` nicht wiederverwenden, das ist der Feed von
+freifunk-gluon/community-packages. Danach die gewünschten Pakete in `site.mk`
+oder `image-customization.lua` eintragen.
 
-Several packages are forks of a community or ffac package and declare
-`CONFLICTS` with the original; take the original out of your package list.
-`neanderfunk-config-mode-theme` replaces Gluon's theme, so the site has to
-drop it with `'-gluon-config-mode-theme'`. Which site.conf keys a package
-reads, and whether it needs any, is in its own README.
+Mehrere Pakete sind Forks eines community- oder ffac-Pakets und erklären
+`CONFLICTS` mit dem Original; das Original dann aus der Paketliste nehmen.
+`neanderfunk-config-mode-theme` ersetzt Gluons Theme, die Site muss es mit
+`'-gluon-config-mode-theme'` abwählen. Welche site.conf-Keys ein Paket liest
+und ob es überhaupt welche braucht, steht in seinem README.
 
-How Gluon's `gluon-reconfigure` works, and what upgrade scripts in this feed
-rely on: [docs/gluon-reconfigure.md](docs/gluon-reconfigure.md).
+## Weitere Doku
 
-Which devices in the field drive their LAN ports via DSA and which via swconfig,
-and whether Gluon 2025.1 changes that:
-[docs/feldgeraete-dsa-swconfig.md](docs/feldgeraete-dsa-swconfig.md).
+- Wie Gluons `gluon-reconfigure` arbeitet und worauf sich die
+  Upgrade-Skripte dieses Feeds verlassen:
+  [docs/gluon-reconfigure.md](docs/gluon-reconfigure.md).
+- Welche Geräte im Feld ihre LAN-Ports per DSA und welche per swconfig
+  ansteuern und ob Gluon 2025.1 daran etwas ändert:
+  [docs/feldgeraete-dsa-swconfig.md](docs/feldgeraete-dsa-swconfig.md).
+- Flash und RAM der Geräte im Feld, gruppiert danach, wie bald ein
+  Gluon-Release sie fallen lassen könnte:
+  [docs/feldgeraete-flash-ram.md](docs/feldgeraete-flash-ram.md).
+- Was jedes Paket dieses Feeds an Flash (xz im squashfs) und RAM zur Laufzeit
+  kostet, als Schätzung für die Paketauswahl:
+  [docs/platzbedarf.md](docs/platzbedarf.md), dazu der Abschnitt
+  "Platzbedarf" in jedem Paket-README.
+- Fallen für Shell-Pakete zur Laufzeit (in busybox fehlende Tools wie `od`
+  und `pkill`, busybox-`sort` ignoriert `-o`, `-t` und `-k` stillschweigend,
+  `ifdown <name>_mesh` löscht das Interface, sodass nur `ifup <name>` es
+  zurückholt, Bridge-Ports per `brctl showmacs`, ebtables je Port):
+  [docs/gluon-laufzeit-fallen.md](docs/gluon-laufzeit-fallen.md).
+- `sysupgrade` aus einem Skript aufrufen: per exec und danach nichts mehr
+  tun. Es kehrt zurück, sobald es an procd übergeben hat, Sekunden bevor
+  stage2 das Image liest; jedes Aufräumen danach macht das Upgrade kaputt:
+  [docs/sysupgrade-aus-skripten.md](docs/sysupgrade-aus-skripten.md).
+- Was sich für diese Pakete mit einem Multi-Domain-Image (eine Firmware für
+  alle Domains) ändert, als Checkliste für die Abnahme:
+  [docs/multidomain-abnahme.md](docs/multidomain-abnahme.md).
 
-Flash and RAM of the devices in the field, grouped by how soon a Gluon
-release may drop them: [docs/feldgeraete-flash-ram.md](docs/feldgeraete-flash-ram.md).
+## Kommentare in Shell-Skripten
 
-What each package of this feed costs in flash (xz in the squashfs) and RAM
-at runtime, as an estimate for choosing packages:
-[docs/platzbedarf.md](docs/platzbedarf.md) (German), and the section
-"Platzbedarf"/"Footprint" in every package README.
+Gluon minifiziert nur Lua unter `luasrc/` (luasrcdiet). Alles unter `files/`
+käme sonst mitsamt Kommentaren ins Image. Jedes Paket-Makefile bindet direkt
+nach `gluon.mk` die [neanderfunk.mk](neanderfunk.mk) ein; nach der
+Installation läuft damit
+[scripts/strip-shell-comments](scripts/strip-shell-comments), das ganze
+Kommentarzeilen und Leerzeilen aus allen Shell-Dateien des Pakets entfernt.
+Es beachtet Quotes, `$( ... )` und Heredocs, behält Shebang und SPDX-Zeilen,
+lässt `etc/config/` in Ruhe und fällt auf das Original zurück, wenn `sh -n`
+danach scheitert. Ein Paket mit eigenem `define Package/<name>/install`
+beendet es mit `$(call NfStripShell,$(1))`. Das ersetzt das frühere
+`gluonShellDiet.sh` je Paket.
 
-Pitfalls for shell packages at runtime (tools missing from busybox such as
-`od` and `pkill`, busybox `sort` silently ignoring `-o`, `-t` and `-k`,
-`ifdown <name>_mesh` deleting the interface so that only `ifup <name>`
-brings it back, bridge ports via `brctl showmacs`, per-port ebtables):
-[docs/gluon-laufzeit-fallen.md](docs/gluon-laufzeit-fallen.md).
+## Pakete
 
-Calling `sysupgrade` from a script: exec it and do nothing afterwards. It
-returns as soon as it has handed over to procd, seconds before stage2 reads
-the image, so any cleanup after it breaks the upgrade:
-[docs/sysupgrade-aus-skripten.md](docs/sysupgrade-aus-skripten.md).
+### neanderfunk-config-mode-theme
 
-What changes for these packages with a multi-domain image (one firmware for
-all domains), as a checklist for the acceptance test:
-[docs/multidomain-abnahme.md](docs/multidomain-abnahme.md).
+Ersetzt gluon-config-mode-theme: Layout und Stylesheet des Config-Mode,
+responsiv bis zur Handybreite, Dark Mode nach Browser-Einstellung,
+Freifunk-Farben, nur Systemschriften. Deckt jede Seite des Config-Mode ab. Die
+Site muss Gluons Theme abwählen (`'-gluon-config-mode-theme'`). Siehe
+[README](neanderfunk-config-mode-theme/README.md).
 
-Comments in shell scripts: Gluon minifies only Lua below `luasrc/`
-(luasrcdiet). Everything below `files/` would otherwise go into the image
-with its comments. Every package Makefile includes
-[neanderfunk.mk](neanderfunk.mk) right after `gluon.mk`; after installation
-it runs [scripts/strip-shell-comments](scripts/strip-shell-comments), which
-drops whole comment lines and blank lines from all shell files of the
-package. It tracks quotes, `$( ... )` and heredocs, keeps the shebang and
-SPDX lines, leaves `etc/config/` alone and falls back to the original if
-`sh -n` fails afterwards. A package with its own
-`define Package/<name>/install` ends it with `$(call NfStripShell,$(1))`.
-This replaces the former per-package `gluonShellDiet.sh`.
+### neanderfunk-setup-mode
 
-### neanderfunk-config-mode-theme ###
+Der ganze Config-Mode auf einer Seite: oben der Wizard, darunter jedes
+Formular aus "Erweiterte Einstellungen" als eingeklappte Gruppe, ein
+"Speichern & Neustarten". Entweder sind alle Formulare gültig, oder es wird
+nichts geschrieben; geschrieben werden nur geänderte Formulare, der Wizard
+zuletzt. Die Formulare bleiben die von Gluon und den Paketen. Braucht
+neanderfunk-config-mode-theme. Siehe [README](neanderfunk-setup-mode/README.md).
 
-replaces gluon-config-mode-theme: config mode layout and stylesheet,
-responsive down to phone width, dark mode following the browser, Freifunk
-colours, system fonts only. Covers every page of the config mode. The site
-has to drop Gluon's theme (`'-gluon-config-mode-theme'`). See
-[](neanderfunk-config-mode-theme/README.md).
+### neanderfunk-setup-wifi
 
-### neanderfunk-setup-mode ###
+Setup-Mode per WLAN: Im Setup-Mode spannt der Knoten ein eigenes WLAN
+`setup.gluon_<MAC>` auf, die Portal-Erkennung des Handys öffnet die
+Setup-Seite. Start, Verschlüsselung, Key und Timeout per site.conf. Siehe
+[README](neanderfunk-setup-wifi/README.md).
 
-the whole config mode on one page: the wizard on top, every form of
-"Advanced settings" below as a collapsed group, one "Save & restart". All
-forms valid or nothing is written, only changed forms are written, the wizard
-last. The forms stay Gluon's and the packages' own. Needs
-neanderfunk-config-mode-theme. See [](neanderfunk-setup-mode/README.md).
+### neanderfunk-respondd
 
-### neanderfunk-respondd ###
+respondd-Modul in C, das `neanderfunk` zu nodeinfo (CPU-Modell, Flashgröße,
+BIOS, preserve_channels) und statistics hinzufügt (Kanal, HT-Mode, SSID und
+Sendeleistung je Radio, wie sie gerade laufen; Zähler der Offline-SSID; Link,
+Speed, Duplex und Hinweis auf ein beschädigtes Kabel je Ethernet-Port;
+Speicherdruck, Temperaturen, ddhcpd, domainhelper). Das sind die Werte, die die
+Statusseite über Gluons respondd hinaus zeigt. Siehe
+[README](neanderfunk-respondd/README.md).
 
-respondd module in C that adds `neanderfunk` to nodeinfo (CPU model, flash
-size, BIOS, preserve_channels) and statistics (live channel, HT mode, SSID,
-tx power per radio; offline-SSID counters; link, speed, duplex and a
-damaged-cable hint per ethernet port) - the values the status page shows on
-top of Gluon's respondd. See [](neanderfunk-respondd/README.md).
+### neanderfunk-status-page
 
-### neanderfunk-wifi-blackout ###
+Übersetzungen (de, fr) für die Neanderfunk-Zeilen der Statusseite und das CGI
+`/cgi-bin/dyn/gateway-name`, das den Hostnamen eines batman-Gateways
+erfragt. Die Zeilen selbst kommen aus den Patches in gluon-patches-packages
+(`status-page/`). Siehe [README](neanderfunk-status-page/README.md).
 
-detects a wifi blackout - the radios are up, but not a single station is
-associated anywhere on the node, neither client nor mesh peer, and none has been
-for hours - and restarts the wifi, rebooting if that does not help. It is the
-only check here without the "arm once the healthy state was seen" rule, which is
-what makes it the one that catches a radio broken from the moment it came up.
-Not restricted to any chipset. Was `neanderfunk-ath9kblackout`; see
-[](neanderfunk-wifi-blackout/README.md) for why the name and three defects had
-to go.
+### neanderfunk-wifi-blackout
+
+Erkennt einen WLAN-Blackout: Die Radios sind an, aber am ganzen Knoten ist
+keine einzige Station assoziiert, weder Client noch Mesh-Nachbar, und das
+seit Stunden. Dann startet es das WLAN neu und rebootet, wenn das nicht
+hilft. Es ist der einzige Check hier ohne die Regel "erst scharf, wenn der
+gesunde Zustand einmal da war"; deshalb fängt nur er ein Radio, das von
+Anfang an kaputt ist. Auf keinen Chipsatz beschränkt. Hieß früher
+`neanderfunk-ath9kblackout`; warum der Name und drei Fehler weg mussten, steht
+im [README](neanderfunk-wifi-blackout/README.md).
 
 ### neanderfunk-button-bind
 
-lets the node owner bind the router's wifi button to a function (wifi on/off,
-nothing, wifi reset, or a night mode that keeps the LEDs dark) from config mode.
-Ported from ffffm-button-bind, see [](neanderfunk-button-bind/README.md)
+Der Knotenbetreiber kann die WLAN-Taste des Routers im Config-Mode mit einer
+Funktion belegen (WLAN an/aus, nichts, WLAN-Reset oder ein Nachtmodus, der die
+LEDs dunkel lässt). Portiert von ffffm-button-bind, siehe
+[README](neanderfunk-button-bind/README.md).
 
 ### neanderfunk-hotfix
 
-Local health of the node itself - everything that is wrong on this box rather
-than out in the network. Looks for
-- kernel/malloc issues on the way down to a freeze
-- a frozen wifi driver, dfs-scan panics
-- hostapd with non-matching pid files, rendered dysfunctional
-- an AP whose clients have all been gone for a long time
-- an illogical number of tunneldigger instances
-- br-client without an address from the site's own (ULA) prefix
-- respondd or dropbear not running
-- a deadman watchdog for micrond itself
-Every check can be switched off individually and the reboot hold-off after a
-boot is configurable. See [](neanderfunk-hotfix/README.md).
-Questions about the network around the node - missing gateway, anycast,
-neighbours, bridge ports - live in neanderfunk-linkcheck instead.
+Die Gesundheit des Knotens selbst, also alles, was an diesem Gerät falsch
+ist und nicht draußen im Netz. Sucht nach
+- Kernel- und malloc-Problemen auf dem Weg zum Einfrieren
+- hostapd, das AP-Interfaces nicht bedient, und DFS-Fehlern
+- abgestürzter WLAN-Firmware (mt76) und ath10k-Hängern
+- einem AP, dessen Clients alle seit Langem weg sind
+- einer unlogisch hohen Zahl von tunneldigger-Instanzen
+- br-client ohne Adresse aus dem eigenen (ULA-)Präfix der Site
+- dauerhaft hoher Load
+- respondd oder dropbear, die nicht laufen
+- hängendem Ethernet-TX nach einem Transmit Timeout (ab Werk nur geloggt)
+- einem Remote-Syslog-Socket mit veralteter Quelladresse
+- einem Deadman-Watchdog für micrond selbst
 
-### neanderfunk-migrate-updatebranch ###
+Jeder Check lässt sich einzeln abschalten, die Reboot-Sperre nach dem Boot
+ist einstellbar. Siehe [README](neanderfunk-hotfix/README.md). Fragen zum
+Netz um den Knoten herum (fehlendes Gateway, Anycast, Nachbarn,
+Bridge-Ports) beantwortet stattdessen neanderfunk-linkcheck.
 
-moving upgradebranch from experimental to stable systematically
-and removing l2tp from branches
+### neanderfunk-migrate-updatebranch
+
+Upgrade-Skript, das veraltete Autoupdater-Branches (`experimental`, `broken`,
+`beta`, l2tp-Varianten) auf `stable` zurückstellt und deren uci-Sektionen
+aufräumt. Siehe [README](neanderfunk-migrate-updatebranch/README.md).
 
 ### neanderfunk-banner
 
-Banner file replacement, Some nice messages on login and more aliases set.
+Ersetzt Banner und Profil der Shell: Beim Login zeigt `nodestatus` eine
+Übersicht über Knoten, Domain, Firmware, Radios, Mesh, Ports und Uplink, dazu
+kommen Befehle für den Betrieb (`help`, `channel`, `domainswitch`, `vpn`,
+`flash`, `offlinescan` und weitere). Siehe
+[README](neanderfunk-banner/README.md).
 
 ### neanderfunk-linkcheck
 
-Everything about the network around the node: an interface that had 2 or more
-neighbours and has lost all of them, a batman interface or a bridge that has
-disappeared, a port that dropped out of its bridge, no batman gateway in range,
-and the IPv6 anycast address gone unreachable. Escalates from a wifi restart to
-a reboot; each check is individually switchable.
-See [](neanderfunk-linkcheck/README.md)
+Alles zum Netz um den Knoten herum: ein Interface, das 2 oder mehr Nachbarn
+hatte und alle verloren hat, ein batman-Interface oder eine Bridge, die
+verschwunden ist, ein Port, der aus seiner Bridge gefallen ist, kein
+batman-Gateway in Reichweite und eine nicht mehr erreichbare IPv6-Anycast-Adresse.
+Eskaliert von einem WLAN-Neustart bis zum Reboot; jeder Check ist einzeln
+schaltbar. Siehe [README](neanderfunk-linkcheck/README.md).
 
 ### neanderfunk-ddhcpd
 
-Distributed DHCP server on the nodes: the nodes of a domain share an IPv4 range
-in blocks and hand out addresses to their own clients. Daemon from our fork
-https://github.com/Neanderfunk/ddhcpd (node id, one lease per client, NAK for
-other clients' leases, shorter learning phase), package after `ffgraz-ddhcpd`
-from the Gluon community packages. Everything per domain (`ddhcpd = { ... }`:
-range, client prefix for the netmask, router, DNS), off unless the domain
-enables it. Experimental, for the 2025.1-next line.
-See [](neanderfunk-ddhcpd/README.md)
+Verteilter DHCP-Server auf den Knoten: Die Knoten einer Domain teilen sich
+einen IPv4-Bereich in Blöcken und vergeben Adressen an ihre eigenen Clients.
+Daemon aus unserem Fork https://github.com/Neanderfunk/ddhcpd (Node-ID, eine
+Lease je Client, NAK für Leases anderer Clients, kürzere Lernphase), Paket nach
+`ffgraz-ddhcpd` aus den Gluon community packages. Alles je Domain
+(`ddhcpd = { ... }`: Bereich, Client-Präfix für die Netzmaske, Router, DNS,
+MTU), ab Werk aus, die Domain schaltet es ein. Siehe
+[README](neanderfunk-ddhcpd/README.md).
 
 ### neanderfunk-port-roles
 
-One role per network port instead of per port group: Gluon's multi-port
-interface sections (all LAN ports in `gluon.iface_lan`) are split into one
-section per port, on DSA switches and separate network interfaces. Plus a
-choice how LAN ports with the mesh role are joined - bridged, isolated, or one
-bridge and batman-adv interface per port for switches that cannot isolate in
-hardware (`auto` picks), and tagged VLANs per port with their own roles. "Ports"
-page in the config mode. DSA ports and separate NICs only, not swconfig. Gluon
-2025.1 only. See [](neanderfunk-port-roles/README.md)
+Eine Rolle je Netzwerkport statt je Portgruppe: Gluons Interface-Sektionen
+für mehrere Ports (alle LAN-Ports in `gluon.iface_lan`) werden in eine Sektion
+je Port aufgeteilt, auf DSA-Switches und bei getrennten Netzwerkkarten. Dazu
+die Wahl, wie LAN-Ports mit der Rolle Mesh verbunden werden: gebridgt,
+isoliert oder mit einer Bridge und einem batman-adv-Interface je Port für
+Switches, die in Hardware nicht isolieren können (`auto` wählt), außerdem
+getaggte VLANs je Port mit eigenen Rollen. Seite "Ports" im Config-Mode. Nur
+DSA-Ports und getrennte Netzwerkkarten, kein swconfig. Nur Gluon 2025.1. Siehe
+[README](neanderfunk-port-roles/README.md).
 
 ### neanderfunk-preserve-wifichannel
 
-Makes `wifi24.preserve_channels` from the site.conf the default for Gluon's uci
-option `gluon.wireless.preserve_channels` - Gluon itself never read the site
-key. Sets it where it is missing (on fresh installs once the config mode wizard
-is done), leaves an existing 0 or 1 alone, and applies the site's channels once
-after a site or domain switch, the 5 GHz channels once after an outdoor switch.
-See [](neanderfunk-preserve-wifichannel/README.md)
+Macht `wifi24.preserve_channels` aus der site.conf zur Vorgabe für Gluons
+uci-Option `gluon.wireless.preserve_channels`; Gluon selbst hat den Site-Key
+nie gelesen. Setzt die Option, wo sie fehlt (bei Neuinstallationen, sobald der
+Wizard des Config-Mode durch ist), lässt ein vorhandenes 0 oder 1 in Ruhe und
+übernimmt die Kanäle der Site einmal nach einem Site- oder Domainwechsel, die
+5-GHz-Kanäle einmal nach einem Wechsel auf Outdoor. Siehe
+[README](neanderfunk-preserve-wifichannel/README.md).
 
 ### neanderfunk-ssid-changer
 
-Changes the SSID to an Offline-SSID so clients don't connect to an offline WiFi,
-configurable in config mode. See [](neanderfunk-ssid-changer/README.md)
+Schaltet auf eine Offline-SSID um, wenn der Knoten kein Gateway erreicht,
+damit sich Clients nicht in ein WLAN ohne Internet einbuchen. Im Config-Mode
+abschaltbar. Siehe [README](neanderfunk-ssid-changer/README.md).
+
+### neanderfunk-ap-timer
+
+Zeitschaltung für das Client-WLAN (täglich, wöchentlich, monatlich), Mesh
+bleibt an. Seite im Config-Mode. Fork von `ff-ap-timer` und `ff-web-ap-timer`,
+in ein Paket zusammengelegt. Siehe [README](neanderfunk-ap-timer/README.md).
 
 ### neanderfunk-txpowerfix
 
-Sets a regulatory country (DE/JP/TW/US) matching the configured channels and
-the widest HT mode per radio. No longer pins txpower and removes existing pins
-once per node (keep them with `gluon.wireless.preserve_txpower=1`). Config only, no wifi
-restart. See [](neanderfunk-txpowerfix/README.md)
-
+Setzt je Radio ein Regulierungsland (DE/JP/TW/US) passend zu den
+eingestellten Kanälen und den breitesten HT-Mode. Pinnt die Sendeleistung
+nicht mehr und entfernt vorhandene Pins einmal je Knoten (behalten mit
+`gluon.wireless.preserve_txpower=1`). Nur Konfiguration, kein WLAN-Neustart.
+Siehe [README](neanderfunk-txpowerfix/README.md).
 
 ### neanderfunk-weeklyreboot
 
-weekly reboot sheduled on thursday morning. See [](neanderfunk-weeklyreboot/README.md)
+Wöchentlicher Reboot am Donnerstagmorgen zu einer zufälligen Zeit zwischen
+3:15 und 6:00 Uhr. Siehe [README](neanderfunk-weeklyreboot/README.md).
 
+### neanderfunk-node-whisperer
 
-### neanderfunk-node-whisperer ###
-
-kodiert Statusinformationen in die Beacons der Client-WLANs, auslesbar mit der
+Kodiert Statusinformationen in die Beacons der Client-WLANs, auslesbar mit der
 App NodeMonitor. Fork von `ffda-node-whisperer` mit zwei lokalen Korrekturen:
-eine fehlende Domain wird auf Single-Domain-Firmware nicht mehr alle 30 Sekunden
-als Fehler ins Syslog geschrieben, und das Byte, das die App als "Gateway"
-anzeigt, traegt jetzt den TQ des tatsaechlich gewaehlten Batman-Gateways statt
-des TQ eines mesh-vpn-Nachbarn - ein Knoten, der ueber WLAN oder LAN mesht,
-galt sonst als "Gateway nicht erreichbar". Drahtformat und App bleiben
-unveraendert. Upstream ist gepinnt, unsere Aenderungen liegen als Patches
-daneben; siehe [](neanderfunk-node-whisperer/README.md) samt Backport-Anleitung.
+Eine fehlende Domain wird auf Single-Domain-Firmware nicht mehr alle 30
+Sekunden als Fehler ins Syslog geschrieben, und das Byte, das die App als
+"Gateway" anzeigt, trägt jetzt den TQ des tatsächlich gewählten
+batman-Gateways statt des TQ eines mesh-vpn-Nachbarn. Ein Knoten, der über
+WLAN oder LAN mesht, galt sonst als "Gateway nicht erreichbar". Drahtformat
+und App bleiben unverändert. Upstream ist gepinnt, unsere Änderungen liegen
+als Patches daneben; siehe [README](neanderfunk-node-whisperer/README.md)
+samt Backport-Anleitung.
 
-### neanderfunk-domainhelper ###
+### neanderfunk-domainhelper
 
-helpers around a node's domain, all in shell. `bridge` detects domain
-bridges on the LAN mesh (with `mesh.vxlan = false` two domains merge as soon
-as a cable connects them) and cuts them at runtime when both sides keep an
-uplink of their own. `locate` reports the surrounding wifi networks to the
-locator in the no-parking default domain and switches over a LAN cable to
-the neighbour's domain. See [](neanderfunk-domainhelper/README.md).
+Hält Knoten in der Domain, aus der ihr Netz kommt, alles in Shell. `bridge`
+erkennt Domain-Brücken am LAN-Mesh (mit `mesh.vxlan = false` verschmelzen zwei
+Domains, sobald ein Kabel sie verbindet) und trennt sie zur Laufzeit, wenn
+beide Seiten einen eigenen Uplink haben. `follow` wechselt einen Knoten ohne
+eigenes VPN in die Domain, aus der sein Netz kommt. `island` holt eine Insel
+ohne Gateway auf ein WLAN-Mesh in Reichweite. `locate` meldet in der
+Halteverbots-Domain die umgebenden WLANs an den Locator und wechselt am Kabel
+in die Domain des Nachbarn. Siehe [README](neanderfunk-domainhelper/README.md).
 
-### neanderfunk-nodeplacer ###
+### neanderfunk-domain-from-legacy
 
-moves individual nodes to another domain of the same community, controlled by a
-signed manifest on the community's firmware servers (same signing tools and keys
-as the autoupdater manifest). A node that finds its own node id listed either
-switches domain locally (multi-domain firmware) or installs the target domain's
-firmware through the regular autoupdater. Documentation in
-neanderfunk-nodeplacer/docs/; development happens in
-https://github.com/Adorfer/neanderfunk-nodeplacer-dev, the directory here is
-generated and must not be edited.
+Erkennt beim ersten Upgrade von einer Single-Domain- auf eine
+Multi-Domain-Firmware die alte Domain eines Knotens und setzt
+`gluon.core.domain`, bevor Gluon den Knoten in die `default_domain` steckt.
+Siehe [README](neanderfunk-domain-from-legacy/README.md).
+
+### neanderfunk-legacy-migrate
+
+Upgrade-Skripte für große Sprünge auf Gluon 2025.1 (etwa von 2014.4 bis 2017.1),
+deren Konfigurationsmigrationen Gluon über die Jahre entfernt hat; auf x86
+dazu eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte. Siehe
+[README](neanderfunk-legacy-migrate/README.md).
+
+### neanderfunk-default-hostname
+
+Neue Knoten heißen beim ersten Start `<hostname_prefix><Modell>-<letzte 4 der
+node_id>`, etwa `dias-WDR3600-1b8c`. Braucht den Patch
+`hostname/default-hostname` aus gluon-patches-packages. Siehe
+[README](neanderfunk-default-hostname/README.md).
+
+### neanderfunk-nodeplacer
+
+Verschiebt einzelne Knoten in eine andere Domain derselben Community,
+gesteuert über ein signiertes Manifest auf den Firmware-Servern der Community
+(dieselben Signier-Tools und Keys wie beim Autoupdater-Manifest). Ein Knoten,
+der seine eigene Node-ID darin findet, wechselt entweder lokal die Domain
+(Multi-Domain-Firmware) oder installiert über den regulären Autoupdater die
+Firmware der Ziel-Domain. Doku in neanderfunk-nodeplacer/docs/. Entwickelt
+wurde es in https://github.com/Adorfer/neanderfunk-nodeplacer-dev; der letzte
+Abgleich von dort war am 2026-09-18, seitdem wird das Verzeichnis direkt hier
+im Feed gepflegt.
+
+### neanderfunk-common
+
+Bausteine, die mehrere Pakete dieses Feeds brauchen, etwa eine Prozesssuche,
+die sich selbst nie findet. Siehe [README](neanderfunk-common/README.md).
