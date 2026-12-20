@@ -395,11 +395,12 @@ nächsten Zeitabschnitt und beendet sich. Eine Instanz, die *nicht* binnen des
 Dreifachen dieses Intervalls abgelöst wird, schließt daraus, dass kein micrond
 mehr Jobs startet, und rebootet.
 
-Achtung beim Abschalten zur Laufzeit (`uci set hotfix.watchdog.disabled=1`):
-In dieser Fassung beendet sich jeder neue Run dann sofort, ohne seine pid
-einzutragen. Eine Instanz, die vorher gestartet wurde, sieht weiter ihre
-eigene pid, hält micrond nach der Deadline für tot und rebootet den Knoten
-nach etwa 15 Minuten. In `v2025.1.x` ist das behoben.
+Abschalten zur Laufzeit (`uci set hotfix.watchdog.disabled=1`) geht ohne
+Reboot: Auch abgeschaltet trägt jeder neue Run seine pid ein, bevor er sich
+beendet, und löst so die laufende Instanz ab. Bis Dezember 2026 fehlte das
+hier; die vorher gestartete Instanz sah dann weiter ihre eigene pid, hielt
+micrond nach der Deadline für tot und rebootete den Knoten nach etwa 15
+Minuten (übernommen aus `v2025.1.x`).
 
 Der Wert wird auf die Periode begrenzt, die micrond tatsächlich verwendet;
 das Skript liest sie aus seinem eigenen Cron-Eintrag in
