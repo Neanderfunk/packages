@@ -383,6 +383,11 @@ die sich selbst nie findet. Siehe [README](neanderfunk-common/README.md).
 - Was sich für diese Pakete mit einem Multi-Domain-Image (eine Firmware für
   alle Domains) ändert, als Checkliste für die Abnahme:
   [docs/multidomain-abnahme.md](docs/multidomain-abnahme.md).
+- Ob `autoupdater` und `nodeplacer-fetch` feindliche Manifest-Responses
+  (überlange Zeilen, endlose Antworten, zu viele Signaturen, HTML) schnell
+  abweisen: Kriterien, Anlässe und ein Prüfskript für den Knoten, fester
+  Teil jedes Testlaufs vor einem Release:
+  [docs/manifest-haertung-pruefung.md](docs/manifest-haertung-pruefung.md).
 
 ## Für Paket-Autor*innen: Kommentare in Shell-Skripten
 
