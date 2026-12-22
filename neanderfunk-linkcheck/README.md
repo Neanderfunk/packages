@@ -69,6 +69,11 @@ Checks
 | `ipv6_anycast` | `::ac1` 3 Läufe mit je 20 Pings nicht erreichbar, in jedem öffentlichen Präfix und im ULA-Präfix der Domain (`gateway.sh`) | Reboot |
 | `public_prefix` | br-client hat sein öffentliches IPv6-Präfix verloren, nachdem es eins hatte (`gateway.sh`) | Reboot nach 4 Läufen |
 
+Alle Aufrufe von `iw` haben eine Grenze von 20 s. Hängt eines an einem
+verklemmten Radio fest, geht der Lauf ohne sein Ergebnis weiter, und solange
+es hängt, startet linkcheck kein neues (`iw … hangs, skipped` im Log). Die
+übrigen Checks laufen weiter.
+
 Ein wifi restart passiert höchstens einmal je Lauf, egal wie viele Checks
 darin ihren dritten Strike erreichen. Ein echter Ausfall legt alle Checks
 gleichzeitig um. Früher hieß das je Interface ein komplettes

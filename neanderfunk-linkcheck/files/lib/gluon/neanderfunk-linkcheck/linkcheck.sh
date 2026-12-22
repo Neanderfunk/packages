@@ -104,8 +104,8 @@ valuecheck ()
 autoupdater_running && exit 0
 
 # Einzelinstanz-Lock. Dieses Skript kann laenger laufen als sein Cron-Intervall:
-# je Radio zwei "sleep 4" um den Scan, ein 20-Sekunden-Waechter um "iw station
-# dump", 15 Sekunden nach einem WLAN-Neustart, 10 vor einem Reboot. Ohne Lock
+# je Radio zwei "sleep 4" um den Scan, bis zu 20 s fuer ein haengendes iw
+# (nf_iw), 15 Sekunden nach einem WLAN-Neustart, 10 vor einem Reboot. Ohne Lock
 # startet micrond den naechsten Lauf trotzdem, und zwei gleichzeitige Laeufe
 # zaehlen dieselbe Stoerung doppelt in die Strike-Dateien.
 #
@@ -127,6 +127,38 @@ fi
 #     Checks und melden, was sie finden, aber nichts startet das WLAN neu
 #     oder rebootet.
 checks_ok || exit 0
+
+# nf_iw <ausgabedatei> <iw-argumente...>: iw mit Zeitgrenze. Rueckgabe: die von
+# iw, 125 wenn es haengt. An einem verklemmten Radio kann iw im Kernel
+# feststecken (D-Zustand); dann wirkt auch kill -9 nicht. Deshalb:
+# - Es laeuft im Hintergrund, nach 20 s geht es ohne Ergebnis weiter.
+# - Es erbt den Lock (fd 200) nicht. Sonst hielte das haengende iw ihn fuer
+#   immer, und linkcheck liefe bis zum Reboot nie wieder.
+# - Steckt noch eines aus einem frueheren Lauf fest, startet kein neues, sonst
+#   kaeme alle 5 Minuten eines dazu.
+iwhang=/tmp/linkcheck.iwhang
+nf_iw() {
+  local out="$1" p='' n=0
+  shift
+  if [ -e "$iwhang" ] ; then
+    read -r p < "$iwhang"
+    if [ "$(cat "/proc/$p/comm" 2>/dev/null)" = iw ] ; then
+      return 125
+    fi
+    logger -s -t "neanderfunk-linkcheck" -p 5 "iw (pid $p) does not hang anymore"
+    rm -f "$iwhang"
+  fi
+  ( exec iw "$@" > "$out" 2>/dev/null 200>&- ) &
+  p=$!
+  while [ $n -lt 20 ] && kill -0 $p 2>/dev/null ; do sleep 1 ; n=$((n + 1)) ; done
+  if kill -0 $p 2>/dev/null ; then
+    kill -9 $p 2>/dev/null
+    echo $p > "$iwhang"
+    logger -s -t "neanderfunk-linkcheck" -p 5 "iw $* hangs, skipped"
+    return 125
+  fi
+  wait $p
+}
 
 ifnameseparator=','  # charcters like . - # or even : may cause issues
 
@@ -227,7 +259,7 @@ iface_is_up() {
 }
 
 radio_is_wifi6() {
-  # $1: ifname
+  # $1: ifname; 0 ja, 1 nein, 2 iw haengt
   #
   # Die Frage, um die es hier eigentlich geht, ist nicht "ist das ein mt7915",
   # sondern "zerlegt ein Scan auf diesem Radio seine Mesh-Links". Das haengt an
@@ -244,7 +276,10 @@ radio_is_wifi6() {
   local phy info
   phy="$(cat "/sys/class/net/$1/phy80211/name" 2>/dev/null)"
   if [ -n "$phy" ] ; then
-    info="$(iw phy "$phy" info 2>/dev/null)"
+    nf_iw /tmp/linkcheck.iwphy phy "$phy" info
+    [ $? -eq 125 ] && return 2
+    info="$(cat /tmp/linkcheck.iwphy 2>/dev/null)"
+    rm -f /tmp/linkcheck.iwphy
     if [ -n "$info" ] ; then
       case "$info" in
         *"HE Iftypes"*|*"EHT Iftypes"*) return 0 ;;
@@ -298,7 +333,13 @@ if ! check_disabled "$checkgroup" ; then
     if ! iface_is_up "${linkname}" ; then
       continue
      fi
-    if radio_is_wifi6 "${linkname}" ; then
+    # einmal erkannt gilt bis zum Reboot, spart iw
+    [ -e "/tmp/linkcheck.wifi6.${linkname}" ] && continue
+    radio_is_wifi6 "${linkname}"
+    rc=$?
+    # iw haengt: nicht scannen, das haengte genauso
+    [ $rc -eq 2 ] && continue
+    if [ $rc -eq 0 ] ; then
       # Einmal pro Boot, nicht alle fuenf Minuten. An einem ZyXEL NWA50AX Pro
       # feuert das fuer mesh0, client0 und client1 in jedem Lauf: drei gleiche
       # Zeilen alle fuenf Minuten, etwa 1700 am Tag, die dasselbe sagen wie
@@ -314,17 +355,8 @@ if ! check_disabled "$checkgroup" ; then
     iwfile=/tmp/linkcheck.iwscan.$NF_VAL
     if [ ! -f $iwfile ] ; then
       sleep 4
-      # Derselbe Waechter wie um "iw station dump" weiter unten: ein iw-Aufruf
-      # gegen ein verklemmtes Radio kann haengen bleiben, und dieser hier lief
-      # bisher ungesichert - der ganze Lauf haette dann gestanden, waehrend
-      # micrond alle 5 Minuten den naechsten startet.
-      ( iw dev "${linkname}" scan lowpri passive > "$iwfile" 2>/dev/null ) &
-      scanpid=$!
-      n=0
-      while [ $n -lt 20 ] && kill -0 $scanpid 2>/dev/null ; do sleep 1 ; n=$((n + 1)) ; done
-      if kill -0 $scanpid 2>/dev/null ; then
-        kill -9 $scanpid 2>/dev/null
-        logger -s -t "neanderfunk-linkcheck" -p 5 "[bsses] iw dev ${linkname} scan hangs, skipped"
+      nf_iw "$iwfile" dev "${linkname}" scan lowpri passive
+      if [ $? -eq 125 ] ; then
         rm -f "$iwfile"
         continue
        fi
@@ -548,19 +580,10 @@ mesh_radio_dev() {
   iface_is_up "$dev"
 }
 
-# iw kann an einem festgefahrenen Radio haengen, also im Hintergrund laufen
-# lassen und nach 20 s aufgeben, statt den ganzen Lauf aufzuhalten. $1 dev,
-# $2 Zieldatei; 1 wenn iw haengt.
+# $1 dev, $2 Zieldatei; 1 wenn iw haengt (nf_iw)
 mesh_station_dump() {
-  ( iw dev "$1" station dump > "$2" 2>/dev/null ) &
-  p=$!
-  n=0
-  while [ $n -lt 20 ] && kill -0 $p 2>/dev/null ; do sleep 1 ; n=$((n + 1)) ; done
-  if kill -0 $p 2>/dev/null ; then
-    kill -9 $p 2>/dev/null
-    return 1
-  fi
-  return 0
+  nf_iw "$2" dev "$1" station dump
+  [ $? -ne 125 ]
 }
 
 # Bei 802.11s nur Peers mit zustande gekommener Verbindung (mesh plink
@@ -585,10 +608,7 @@ if ! check_disabled "$checkgroup" ; then
   for mesh_radio in $mesh_radios ; do
     mesh_radio_dev "$mesh_radio" || continue
     dump="/tmp/linkcheck.meshpeers.${mesh_radio}.dump"
-    if ! mesh_station_dump "$dev" "$dump" ; then
-      logger -s -t "neanderfunk-linkcheck" -p 5 "[mesh_neighbours] iw dev $dev station dump hangs, skipped"
-      continue
-    fi
+    mesh_station_dump "$dev" "$dump" || continue
     dumped="$dumped$mesh_radio "
     wert=$(mesh_peers "$mesh_radio" "$dump" | wc -l)
     check="${mesh_radio}"
@@ -688,14 +708,17 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
     esac
     peers=$(mesh_peers "$mesh_radio" "$dump")
     [ -n "$peers" ] || continue
+    pings=''
     for mac in $peers ; do
       ll=$(ll_of_mac "$mac") || continue
       k="$pdir/$dev.$(echo "$mac" | sed 's/://g')"
       rm -f "$k.ok"
       ( ping6 -c 2 -W 1 -w 3 -I "$dev" "$ll" >/dev/null 2>&1 \
-        && : > "$k.ok" ) &
+        && : > "$k.ok" ) 200>&- &
+      pings="$pings $!"
     done
-    wait
+    # nur auf die Pings: ein blankes wait wartete auch auf ein haengendes iw
+    [ -n "$pings" ] && wait $pings
     anyok=0
     for mac in $peers ; do
       k="$pdir/$dev.$(echo "$mac" | sed 's/://g')"
@@ -749,7 +772,7 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
         continue
       fi
       ct=$(awk -v m="$mac" '/^Station /{s=($2==m)} s && /connected time/{print $3}' "$dump")
-      if iw dev "$dev" station del "$mac" 2>/dev/null ; then
+      if nf_iw /dev/null dev "$dev" station del "$mac" ; then
         logger -s -t "neanderfunk-linkcheck" -p 5 \
           "[$checkgroup] $dev $mac: ESTAB ${ct:-?}s, $n runs without unicast, station deleted"
         echo "$now" > "$k.last"
