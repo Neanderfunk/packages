@@ -104,7 +104,9 @@ Fehler, aber der Vorbote von C.
 **Wichtig:** Häuft sich B, ohne dass C folgt, blockiert etwas dauerhaft. Ein
 liegengebliebenes `/tmp/hotfix.autoupdater-flashing` etwa entwaffnet das gesamte
 Sicherheitsnetz still, sichtbar nur daran, dass `safety checks failed`
-unaufhörlich kommt.
+unaufhörlich kommt. Seit dem 22.12.2026 räumt `upgrade_rescue.sh` den Marker
+nach einem abgebrochenen sysupgrade weg und meldet
+`neanderfunk-hotfix: sysupgrade aborted without flashing, starting services again (abort.d)`.
 
 ### C: Befund mit Eskalationsstufe
 

@@ -569,6 +569,26 @@ und eines mitten im Run zu beenden könnte es zwischen `uci set` und
 in Stage 2 herausfinden, welcher Prozess das Overlay tatsächlich hält, statt
 auf Verdacht zu beenden.
 
+### Wenn sysupgrade abbricht
+
+Der Autoupdater (und `flash`) ersetzt sich vor dem Flashen durch sysupgrade.
+Bricht das ab, etwa weil sich die Einstellungen nicht sichern lassen, rief
+bisher niemand `abort.d` auf: Der Knoten lief weiter, aber ohne Netz, WLAN,
+micrond und Watchdog, bis jemand den Stecker zog.
+
+`upgrade.d/20neanderfunk-hotfix` startet deshalb `upgrade_rescue.sh`. Das
+beobachtet den Prozess des Updaters. Endet der und ist PID 1 weiter `procd`,
+wird nicht geflasht (dafür ersetzt sich procd durch `upgraded`). Nach 30 s
+Sicherheitsabstand löscht das Skript das Image aus `/tmp` und ruft `abort.d`
+auf: Netz, micrond und die übrigen Dienste laufen wieder an, die Marker sind
+weg, im Log steht `sysupgrade aborted without flashing`. Hängt sysupgrade
+länger als 20 Minuten, wird es vorher beendet. Beginnt das Flashen, beendet
+sich das Skript, damit es `/overlay` nicht festhält.
+
+Geprüft am 22.12.2026 auf einem D-Link M60: mit einem sysupgrade, das
+abbricht, war der Knoten nach etwa einer Minute wieder am Netz; je ein echtes
+Update per Autoupdater und per `flash --hooks` lief unverändert durch.
+
 ## Watchdog (Deadman-Switch für micrond)
 
 Jeder andere Check hier läuft aus micrond. Stirbt micrond selbst (Absturz,
@@ -598,13 +618,15 @@ Frist schaffen, die keine Ablösung je einhalten kann, und der Watchdog würde
 einen völlig gesunden Knoten alle paar Minuten rebooten; ein größerer wird
 beachtet.
 
-Nach dem `sleep` startet das Skript absichtlich keinen Prozess mehr, denn zu der Lage, für die
-es da ist, gehört Speichermangel, in dem das Starten von `logger`, `date` oder
-`/sbin/reboot` einfach fehlschlagen kann: `echo`, `read` und `kill` sind
-ash-Builtins, der Grund geht nach `/dev/kmsg` (taucht trotzdem in `logread`
-auf), und der Reboot geht über `/proc/sysrq-trigger`, `s` für sync, `b` für
-sofortigen Reboot. `/sbin/reboot -f` ist nur ein Fallback für Kernel ohne
-sysrq.
+Zu der Lage, für die es da ist, gehört Speichermangel, in dem sich kein
+Prozess mehr starten lässt, auch kein `sleep`. busybox ash bricht das Skript
+dann mit `can't fork` ab. Ein EXIT-Trap fängt das und startet den Knoten neu,
+nur mit Builtins: Der Grund geht nach `/dev/kmsg` (taucht in `logread` auf)
+und ins Reboot-Log, der Reboot über `/proc/sysrq-trigger`, `s` für sync, `b`
+für sofortigen Reboot. In den ersten 10 Minuten nach dem Boot endet das Skript
+in diesem Fall nur, damit ein Knoten mit dauerhaft zu wenig RAM nicht im
+Minutentakt neu startet. `/sbin/reboot -f` ist nur ein Fallback für Kernel
+ohne sysrq.
 
 Der Autoupdater stoppt micrond absichtlich, während er lädt und flasht, und das
 darf nicht mit einem toten micrond verwechselt werden. Drei Hooks aus diesem
@@ -614,7 +636,7 @@ Paket hinterlassen Marker:
 | --- | --- | --- |
 | `download.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-running` (Uptime beim Start) | ein Update läuft |
 | `upgrade.d/20neanderfunk-hotfix` | `/tmp/hotfix.autoupdater-flashing` | sysupgrade schreibt gleich in den Flash |
-| `abort.d/20neanderfunk-hotfix` | entfernt beide | das Update wurde abgebrochen |
+| `abort.d/20neanderfunk-hotfix` | entfernt beide | das Update wurde abgebrochen, vor oder in sysupgrade |
 
 Diese Marker fragt `now_reboot()` in `common.sh` ab, deshalb wird **jeder**
 Check dieses Pakets zurückgehalten, solange ein Update läuft, und keiner kann

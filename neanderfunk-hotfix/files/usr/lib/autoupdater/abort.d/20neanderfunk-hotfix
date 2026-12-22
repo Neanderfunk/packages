@@ -2,3 +2,7 @@
 # Das Update wurde abgebrochen, micrond wird wieder gestartet: beide Marker
 # entfernen, damit der Watchdog wieder seine normale Deadline hat.
 rm -f /tmp/hotfix.autoupdater-running /tmp/hotfix.autoupdater-flashing
+
+# von upgrade.d gestoppt
+. /lib/gluon/autoupdater/lib.sh
+start_enabled neanderfunk-node-whisperer

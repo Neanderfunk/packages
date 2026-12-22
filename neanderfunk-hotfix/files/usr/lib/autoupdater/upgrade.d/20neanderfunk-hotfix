@@ -1,9 +1,9 @@
 #!/bin/sh
 # Laeuft unmittelbar, bevor sysupgrade ins Flash schreibt. Ab hier darf
 # nichts von uns den Knoten rebooten: Ein unterbrochenes Flash-Schreiben
-# macht ihn zum Brick. Der Marker wird nie entfernt: Entweder rebootet das
-# Upgrade den Knoten (und /tmp ist weg), oder es wurde abgebrochen, dann
-# raeumt abort.d auf.
+# macht ihn zum Brick. Entweder rebootet das Upgrade den Knoten (und /tmp ist
+# weg), oder es bricht ab, dann entfernt abort.d den Marker. Den ruft nach dem
+# Abbruch von sysupgrade upgrade_rescue.sh auf, siehe 3.
 touch /tmp/hotfix.autoupdater-flashing
 
 # Ab hier: unsere eigenen langlebigen Prozesse beenden.
@@ -51,6 +51,12 @@ if [ -r /tmp/hotfix.watchdog.pid ] ; then
 		;;
 	esac
 fi
+
+# 3. Wer ruft abort.d, wenn sysupgrade abbricht? Der Autoupdater nicht, er ist
+#    dann laengst durch sysupgrade ersetzt (exec, gleiche PID, hier $PPID).
+#    Ohne das bliebe der Knoten ohne Netz, micrond und Watchdog stehen.
+#    upgrade_rescue.sh beendet sich, sobald stage2 beginnt.
+/lib/gluon/neanderfunk-hotfix/upgrade_rescue.sh "$PPID" < /dev/null > /dev/null 2>&1 &
 
 # Absichtlich nicht erfasst: die periodischen Skripte aus unseren
 # micron.d-Eintraegen (linkcheck, ssid-changer, ap-timer, mt7915-backlog,
