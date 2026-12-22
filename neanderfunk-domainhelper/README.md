@@ -121,7 +121,9 @@ und `meshN` werden per respondd nach ihrer Domain gefragt, neue sofort,
 bekannte alle 15 min. Fremd ist ein Nachbar nur auf positiven Beleg: Er
 nennt eine Domain, die in dieser Firmware steht und nicht die eigene ist
 (wie die Domain erkannt wird: [LAN-Nachbarn](#lan-nachbarn-und-ihre-domain)).
-Unbekannte Codes, etwa von Nachbar-Communities, lösen nichts aus. Ohne
+Unbekannte Codes, etwa von Nachbar-Communities, lösen nichts aus. Wer per
+respondd antwortet, aber kein batman-Nachbar ist, zählt nicht: Den hat die
+Gegenseite schon getrennt, es gibt nichts mehr zu trennen. Ohne
 LAN-Mesh-Nachbarn endet der Lauf nach `batctl n`.
 
 **Trennen** im nächsten Durchgang, nach frischer Nachfrage, nur wenn alles
@@ -140,6 +142,10 @@ zutrifft:
    am LAN kein Nachbar der eigenen Domain hängt. Der Switch leitet in
    Hardware weiter; Trennen kappte nur unsere eigenen Links, die fremden
    Knoten blieben über unseren Switch mit den eigenen verbunden.
+5. Mit Bridge (DSA): Hinter demselben Port hängt kein Nachbar der eigenen
+   Domain ohne eigenes VPN (etwa an einem einfachen Switch). Trennen nähme
+   ihm das Netz. Die Gegenseite trennt ihren Port trotzdem, wenn bei ihr
+   nichts dagegen spricht.
 
 Sonst bleibt die Brücke stehen und wird gemeldet. Ohne Bridge nennt die
 Meldung den Switch-Port aus `swconfig … get arl_table`, sofern der Switch die
@@ -149,7 +155,7 @@ MAC kennt.
 
 | Hardif | Trennung | Wirkung |
 | --- | --- | --- |
-| Bridge (`br-mesh_other`, `br-wan` bei Mesh-on-WAN; mit DSA ist jeder Port ein Gerät) | ebtables verwirft batman-Frames (0x4305) an genau dem Port des fremden Nachbarn (`/sys/class/net/<bridge>/brforward`), für uns (`INPUT -i`, `OUTPUT -o`) und für die Weiterleitung (`FORWARD -i`/`-o`) | Nachbarn der eigenen Domain an anderen Ports bleiben dran. Port nicht zu finden: die ganze Bridge für uns (`--logical-in`/`--logical-out`) |
+| Bridge (`br-mesh_other`, `br-wan` bei Mesh-on-WAN; mit DSA ist jeder Port ein Gerät) | ebtables verwirft batman-Frames (0x4305) an genau dem Port des fremden Nachbarn (`/sys/class/net/<bridge>/brforward`), für uns (`INPUT -i`, `OUTPUT -o`) und für die Weiterleitung (`FORWARD -i`/`-o`) | Nachbarn der eigenen Domain an anderen Ports bleiben dran. Port nicht zu finden: die ganze Bridge für uns, sofern kein eigener Nachbar ohne VPN daran hängt (`--logical-in`/`--logical-out`) |
 | einzelnes Gerät (etwa `eth1.1`) | `ifdown mesh_other_mesh` (nur die batman-Schnittstelle) | Gerät und link-local-Adresse bleiben, der Nachbar ist weiter per respondd erreichbar; unser respondd hört dort nicht mehr |
 
 Die Nachbarn fallen nach etwa 200 s aus `batctl n`. Jeder Lauf prüft, ob
@@ -158,7 +164,8 @@ und setzt sie neu.
 
 **Getrennt bis zum Reboot.** Wieder verbunden wird nur, wenn der
 getrennte Nachbar inzwischen selbst in unserer Domain steht (per `follow`
-herübergewechselt); gefragt wird alle 270 s über das getrennte Kabel.
+herübergewechselt) oder hinter der Trennung ein Nachbar der eigenen Domain
+ohne eigenes VPN auftaucht; gefragt wird alle 270 s über das getrennte Kabel.
 Ohne Bridge legt `ifup mesh_other` die Schnittstelle neu an. Fällt nach
 dem Trennen ein VPN weg und steht die Wolke ohne Gateway da, startet
 linkcheck (`no_gateway`) den Knoten neu, dann beginnt die Prüfung von
@@ -193,7 +200,12 @@ nach **60 min** am Stück:
   geht durch. Direkt vor dem Wechsel wird noch einmal frisch gefragt,
   damit der Knoten sich nicht selbst auf eine Insel schiebt. Ausnahme:
   Trennt der Nachbar ohne Bridge (`ifdown`), hört sein respondd am Kabel
-  nicht mehr, dann greift R1 nicht.
+  nicht mehr, dann greift R1 nicht. Zweite Ausnahme: Am Kabel steht auch
+  ein Nachbar der eigenen Domain mit VPN, und aus D kommt kein Gateway über
+  ein Kabel. Dann haben beide Seiten getrennt, und nach dem Wechsel sähe es
+  umgekehrt genauso aus; der Knoten wechselte stündlich hin und her. Er
+  bleibt, sein eigener Nachbar hebt die Trennung auf (siehe
+  [bridge](#bridge)).
 - **R2 nur fremde Gateways:** In `batctl gwl` stehen nur Gateways einer
   fremden Domain D. Das betrifft Knoten, die per WLAN hinter einem
   R1-Knoten hängen. Gegenprobe vor dem Wechsel: Der Supernode hinter dem

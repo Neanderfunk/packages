@@ -26,6 +26,11 @@
 #      Domain D (Originator 02:ca:ff:ee:<NN>:..). Fuer Knoten, die nur per
 #      WLAN hinter einem R1-Knoten haengen.
 #
+#      Kein Wechsel, wenn am Kabel auch ein Nachbar der eigenen Domain mit
+#      VPN steht und kein Gateway aus D ueber ein Kabel kommt: Dann haben
+#      beide getrennt, und der Knoten wechselte stuendlich hin und her
+#      (22.12.).
+#
 # Wechsel: alle Laufzeit-Deltas verwerfen, Marke fuer
 # neanderfunk-preserve-wifichannel (WLAN-Kanaele bleiben, soweit
 # preserve_channels gesetzt ist), gluon-switch-domain <D> mit Neustart.
@@ -133,10 +138,12 @@ fo_ok_target() {
 
 # --- R1: Nachbarn am Kabel, auch hinter einer Trennung -----------------------------
 #
-# fo_cable <datei>: je fremdem Nachbarn am Kabel "<domain> <vpn 0|1> <node_id> <device>"
+# fo_cable <datei>: je fremdem Nachbarn am Kabel "<domain> <vpn 0|1> <node_id> <device>",
+# nach <datei>.own dasselbe fuer Nachbarn der eigenen Domain
 fo_cable() {
-	local dev line
+	local dev line sl vpn
 	: > "$1"
+	: > "$1.own"
 	for dev in $(dh_wired_mesh_devs) ; do
 		dh_respondd "$dev" nodeinfo "$FO_DIR/ni"
 		dh_respondd "$dev" statistics "$FO_DIR/st"
@@ -147,16 +154,16 @@ fo_cable() {
 			NI_ID="$(echo "$NI_ID" | tr 'A-F' 'a-f')"
 			dh_is_nodeid "$NI_ID" && [ "$NI_ID" != "$own_id" ] || continue
 			NI_DC="$(dh_clean_dom "$(dh_domain_of "$NI_DC" "$NI_SC")")"
-			[ -n "$NI_DC" ] && [ "$NI_DC" != "$own_domain" ] || continue
+			[ -n "$NI_DC" ] || continue
 			vpn=0
 			while read -r sl ; do
-				ST_ID= ; ST_GW= ; ST_NH=
-				eval "$(jsonfilter -s "$sl" -e 'ST_ID=@.node_id' -e 'ST_GW=@.gateway' \
-					-e 'ST_NH=@.gateway_nexthop' 2>/dev/null)"
-				[ "$(echo "$ST_ID" | tr 'A-F' 'a-f')" = "$NI_ID" ] || continue
-				[ -n "$ST_GW" ] && [ "$(echo "$ST_GW" | tr 'A-F' 'a-f')" = "$(echo "$ST_NH" | tr 'A-F' 'a-f')" ] && vpn=1
+				dh_stat_vpn "$sl" "$NI_ID" && vpn=1
 			done < "$FO_DIR/st"
-			echo "$NI_DC $vpn $NI_ID $dev" >> "$1"
+			if [ "$NI_DC" = "$own_domain" ] ; then
+				echo "$NI_DC $vpn $NI_ID $dev" >> "$1.own"
+			else
+				echo "$NI_DC $vpn $NI_ID $dev" >> "$1"
+			fi
 		done < "$FO_DIR/ni"
 	done
 	# busybox sort kennt kein -o
@@ -178,6 +185,19 @@ else
 			why="mehrere fremde Domains mit VPN am Kabel: $(echo $r1)"
 		elif fo_ok_target "$r1" ; then
 			cand="$r1" rule=R1
+			# Am selben Kabel auch ein Nachbar der eigenen Domain mit VPN, und
+			# aus der fremden Domain kommt kein Gateway ueber ein Kabel: Dann
+			# haben beide Seiten das Kabel getrennt, und nach dem Wechsel saehe
+			# es genauso aus, nur umgekehrt. Bleiben (22.12.), der eigene
+			# Nachbar hebt seine Trennung auf (cmd_bridge.sh, br_own_behind).
+			r1_nn="$(dh_dom_nn "$r1")"
+			if grep -q "^[^ ]* 1 " "$FO_DIR/cable.own" &&
+					! awk -v n="$r1_nn" '$3 == n && $2 !~ /^mesh[0-9]+$/ { f = 1 } END { exit !f }' "$FO_DIR/gw" ; then
+				cand= rule=
+				why="Nachbar der eigenen Domain mit VPN am selben Kabel, Wechsel nach $r1 braechte nichts"
+				fo_clear "$why"
+				exit 0
+			fi
 		else
 			why="Nachbar mit VPN in $r1, kein Ziel (Ortung oder nicht in dieser Firmware)"
 		fi

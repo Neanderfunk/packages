@@ -12,7 +12,9 @@
 # Ablauf:
 #   1. LAN-Mesh-Nachbarn (batman-Interfaces ausser mesh-vpn und meshN) per
 #      respondd nach ihrer Domain fragen (lib.sh, dh_lan_mesh). Neue
-#      Nachbarn sofort, bekannte alle BR_CACHE_AGE Sekunden.
+#      Nachbarn sofort, bekannte alle BR_CACHE_AGE Sekunden. Wer antwortet,
+#      aber kein batman-Nachbar ist, zaehlt nicht: Den hat schon die
+#      Gegenseite getrennt (respondd geht durch die Trennung).
 #   2. Ein Nachbar ist fremd nur auf positiven Beleg: Er nennt eine Domain,
 #      die in dieser Firmware steht und nicht die eigene ist (_EOL der
 #      Sackgasse zaehlt nicht). Unbekannte Codes loesen nichts aus.
@@ -36,9 +38,14 @@
 #        Switch ihn kennt): Trennen kappte nur unsere eigenen Links, die
 #        fremden Knoten blieben ueber unseren Switch mit den eigenen
 #        verbunden (22.11.).
+#      - Mit Bridge (DSA) nur, wenn hinter demselben Port kein Nachbar der
+#        eigenen Domain ohne eigenes VPN haengt (ungemanagter Switch am Port,
+#        22.12.): Der verloere mit dem Fremden auch uns und damit sein Netz.
 #      Getrennt wird nur zur Laufzeit, kein uci commit. Wieder verbunden
 #      wird nur, wenn der getrennte Nachbar inzwischen selbst in unserer
-#      Domain steht (er ist per follow herueber gewechselt, 22.11.),
+#      Domain steht (er ist per follow herueber gewechselt, 22.11.) oder
+#      hinter der Trennung ein Nachbar der eigenen Domain ohne eigenes VPN
+#      auftaucht (22.12.),
 #      sonst bleibt es getrennt bis zum naechsten Neustart: kein erneutes
 #      Zusammenwachsen zweier Domains. Faellt danach ein VPN weg und die
 #      Wolke steht ohne Gateway da, startet ein Waechter (linkcheck
@@ -48,8 +55,9 @@
 #        (0x4305) an genau dem Port, hinter dem der fremde Nachbar steht
 #        (aus der Weiterleitungstabelle der Bridge), fuer uns und fuer die
 #        Weiterleitung zu den anderen Ports. Nachbarn der eigenen Domain an
-#        anderen Ports bleiben dran. Ist der Port nicht zu finden, wie
-#        frueher die ganze Bridge fuer uns. Die Nachbarn fallen nach etwa
+#        anderen Ports bleiben dran. Ist der Port nicht zu finden, die ganze
+#        Bridge fuer uns, sofern kein eigener Nachbar ohne VPN daran haengt.
+#        Die Nachbarn fallen nach etwa
 #        200 s aus batctl n.
 #      - Sonst (ein einzelnes Geraet wie eth1.1): "ifdown" nur auf der
 #        batman-Schnittstelle (mesh_other_mesh, proto gluon_mesh). Das
@@ -156,10 +164,13 @@ br_cut_enabled() {
 	return 0
 }
 
-# Erster fremder Nachbar aus einer dh_lan_mesh-Datei: "<iface> <node_id> <domain> <mac|->"
+# Erster fremder Nachbar aus einer dh_lan_mesh-Datei: "<iface> <node_id> <domain> <mac>"
+# Nur batman-Nachbarn (mit MAC). Ohne MAC hat die Gegenseite schon getrennt,
+# etwa nach unserem Neustart: Dann gibt es keine Bruecke, und ein Trennen
+# faende keinen Port und kappte die ganze Bridge samt eigenen Nachbarn (22.12.).
 br_foreign() {
 	local i id d m
-	awk -F "$DH_US" '$2 != "" && $3 != "" { d = $3; sub(/_EOL$/, "", d); print $1, $2, d, ($4 == "" ? "-" : $4) }' "$1" |
+	awk -F "$DH_US" '$2 != "" && $3 != "" && $4 != "" { d = $3; sub(/_EOL$/, "", d); print $1, $2, d, $4 }' "$1" |
 	while read -r i id d m ; do
 		[ "$d" = "$own_domain" ] && continue
 		case "$d" in
@@ -264,6 +275,26 @@ br_fdb_port() {
 	return 1
 }
 
+# br_own_behind <bridge> <port|-> <datei>: Haengt hinter diesem Port (- = an
+# der ganzen Bridge) ein Nachbar der eigenen Domain ohne eigenes VPN? <datei>
+# hat Zeilen "<node_id> <mac>" der eigenen Nachbarn. Wer auf statistics nicht
+# antwortet, gilt als ohne VPN: im Zweifel nicht trennen. Gibt seine node_id aus.
+br_own_behind() {
+	local id mac line vpn
+	[ -s "$3" ] || return 1
+	gluon-neighbour-info -i "$1" -d ff02::2:1001 -p 1001 -t 5 \
+		-r statistics > "$BR_DIR/ownst" 2>/dev/null
+	while read -r id mac ; do
+		[ "$2" = - ] || [ "$(br_fdb_port "$1" "$mac")" = "$2" ] || continue
+		vpn=0
+		while read -r line ; do
+			dh_stat_vpn "$line" "$id" && vpn=1
+		done < "$BR_DIR/ownst"
+		[ "$vpn" = 0 ] && { echo "$id" ; return 0 ; }
+	done < "$3"
+	return 1
+}
+
 # br_arl_port <mac>: Switch-Port aus arl_table (swconfig, nur manche Switches)
 br_arl_port() {
 	local sw
@@ -340,6 +371,24 @@ br_peer_domain() {
 	return 1
 }
 
+# br_own_list <nodeinfo-datei>: eigene Nachbarn aus respondd-Antworten, je
+# Mesh-MAC eine Zeile "<node_id> <mac>" (fuer br_own_behind)
+br_own_list() {
+	local line mac
+	while read -r line ; do
+		NI_ID= ; NI_DC= ; NI_SC=
+		eval "$(jsonfilter -s "$line" -e 'NI_ID=@.node_id' \
+			-e 'NI_DC=@.system.domain_code' -e 'NI_SC=@.system.site_code' 2>/dev/null)"
+		NI_ID="$(echo "$NI_ID" | tr 'A-F' 'a-f')"
+		dh_is_nodeid "$NI_ID" && [ "$NI_ID" != "$own_id" ] || continue
+		[ "$(dh_domain_of "$NI_DC" "$NI_SC")" = "$own_domain" ] || continue
+		for mac in $(jsonfilter -s "$line" -e '@.network.mesh[*].interfaces[*][*]' \
+				2>/dev/null | tr 'A-F' 'a-f') ; do
+			dh_is_mac "$mac" && echo "$NI_ID $mac"
+		done
+	done < "$1"
+}
+
 # Ziel zum batman-Hardif <device> und Nachbarn <mac>: ebp:<device>:<port>
 # bei einer Bridge mit bekanntem Port, eb:<device> bei einer Bridge sonst,
 # mif:<batman-interface>:<gluon_wired-Interface>:<device> ohne Bridge,
@@ -383,6 +432,21 @@ if [ "$state" = cut ] ; then
 			br_banner ''
 			exit 0
 		fi
+		# Ist hinter der Trennung ein eigener Nachbar ohne VPN aufgetaucht?
+		# (br_peer_domain hat $BR_DIR/peer eben gefuellt)
+		br_tparts "$s_if"
+		case "$T_KIND" in
+			eb|ebp)
+				br_own_list "$BR_DIR/peer" > "$BR_DIR/own"
+				if own="$(br_own_behind "$T_A" "${T_B:--}" "$BR_DIR/own")" ; then
+					br_do_lift "$s_if"
+					br_say "Domain-Bruecke: Nachbar $own aus $own_domain ohne eigenes VPN haengt hinter der Trennung $s_if, aufgehoben"
+					br_save idle
+					br_banner ''
+					exit 0
+				fi
+				;;
+		esac
 		br_save cut "$s_if" "$s_since" "$s_dom" "$s_node" "$now" "$s_note" $s_vpn $s_peer
 	fi
 	if ! br_still_cut "$s_if" ; then
@@ -501,6 +565,18 @@ else
 					note=eigene_am_lan
 					port="$(br_arl_port "$f_mac")"
 					text="ohne Port-Isolation, am selben LAN auch Nachbarn der eigenen Domain${port:+ (fremder Nachbar an Switch-$port)}"
+				fi
+				;;
+			eb:*|ebp:*)
+				# Eigene Nachbarn ohne VPN hinter demselben Port (Switch
+				# dazwischen): Trennen naehme ihnen das Netz, und follow
+				# schoebe sie dann zwischen den Domains hin und her (22.12.)
+				br_tparts "$target"
+				awk -F "$DH_US" -v w="$f_if" -v o="$own_domain" \
+					'$1 == w && $2 != "" && $3 == o && $4 != "" { print $2, $4 }' "$cache" > "$BR_DIR/own"
+				if own="$(br_own_behind "$T_A" "${T_B:--}" "$BR_DIR/own")" ; then
+					note=eigene_am_lan
+					text="Nachbar $own der eigenen Domain ohne VPN haengt am selben Kabel${T_B:+ ($T_B)}"
 				fi
 				;;
 		esac

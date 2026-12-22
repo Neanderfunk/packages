@@ -414,6 +414,16 @@ dh_respondd() {
 	gluon-neighbour-info -i "$1" -d ff02::2:1001 -p 1001 -t 3 -r "$2" > "$3" 2>/dev/null
 }
 
+# dh_stat_vpn <statistics-zeile> <node_id>: Stammt die Antwort von diesem Knoten
+# und hat er ein eigenes VPN? Dann ist sein Gateway zugleich sein Nexthop.
+dh_stat_vpn() {
+	ST_ID= ; ST_GW= ; ST_NH=
+	eval "$(jsonfilter -s "$1" -e 'ST_ID=@.node_id' -e 'ST_GW=@.gateway' \
+		-e 'ST_NH=@.gateway_nexthop' 2>/dev/null)"
+	[ "$(echo "$ST_ID" | tr 'A-F' 'a-f')" = "$2" ] && [ -n "$ST_GW" ] &&
+		[ "$(echo "$ST_GW" | tr 'A-F' 'a-f')" = "$(echo "$ST_NH" | tr 'A-F' 'a-f')" ]
+}
+
 # dh_gw_domain <originator>: Gegenprobe "Wer ist dieses Gateway?"
 # (docs/entwurf-automesh.md, Abschnitt 4, #3). Aus batctl tg die Clients
 # dieses Originators (die bat-Schnittstellen der Supernodes,

@@ -136,7 +136,9 @@ Andere Domain, LAN-Mesh einer anderen Domain.
   wenn die Gegenseite selbst einen Uplink hat (eigenes VPN oder ein Gateway
   ihrer Domain in `batctl gwl`); sonst nur Meldung (Banner, Syslog).
   - Mit DSA: nur den Port des fremden Nachbarn (ebtables verwirft dort
-    batman-Frames), auch für die Weiterleitung zu den anderen Ports.
+    batman-Frames), auch für die Weiterleitung zu den anderen Ports. Nicht,
+    wenn hinter demselben Port (einfacher Switch) ein Nachbar der eigenen
+    Domain ohne VPN hängt; taucht er erst später auf, wird wieder verbunden.
   - Mit swconfig: 2 min später (200 s) und nur, wenn am LAN kein Nachbar
     der eigenen Domain hängt, sonst nur Meldung mit Switch-Port. Getrennt
     wird per `ifdown` die ganze batman-Schnittstelle.
@@ -317,6 +319,10 @@ Zum Überdenken
   dritten 91-s-Durchgang), und die 60 min von `follow` beginnen
   jedes Mal von vorn (über WLAN ist ein eigenes Gateway zu sehen). Das
   Kabel bleibt damit faktisch dauerhaft tot.
+- **Beide Domains mit einem Knoten ohne VPN am selben Switch-Port:** Seit
+  0.17-3 trennt dann keine Seite, beide Domains bleiben verbunden, und es
+  wird gemeldet. Vorher trennten beide, und die Knoten ohne VPN waren
+  offline. Auflösen lässt sich das nur an der Verkabelung.
 - **Nachtest mit 0.16:** Die Insel-Fälle A2, A3, B2 und B3 hängen vom Scan
   ab, der seit 0.15/0.16 passiv läuft; die Testvermerke stammen von 0.11.
   A2 ist im Feld vorgekommen (nodeplacer und `island`), A3, B2 und B3
@@ -361,7 +367,11 @@ Entschieden am 2026-11-22
 - **#9 (`follow`):** Knoten ohne VPN folgen der Domain, aus der ihr Netz
   über das Kabel kommt, nach 60 min. Keine Grenze „einmal je Tag“: Nach
   dem Wechsel sieht der Knoten ein Gateway der eigenen Domain, ein Pendeln
-  ist nicht möglich. LAN-Mesh schlägt WLAN-Mesh (B1w).
+  ist damit ausgeschlossen. **Korrektur 2026-12-22:** Hängen an einem Kabel
+  zwei Knoten mit VPN aus verschiedenen Domains und einer ohne, trennten
+  beide, und der dritte wechselte in der Simulation stündlich. Seit
+  domainhelper 0.17-3 trennt der Knoten seiner eigenen Domain nicht mehr,
+  und `follow` bleibt in dieser Lage stehen. LAN-Mesh schlägt WLAN-Mesh (B1w).
 - **B1 mit VPN, Gegenseite ohne Uplink:** Die Brücke bleibt stehen, die
   Gegenseite wechselt per `follow` herüber.
 - **Kanäle beim Domainwechsel:** Über das LAN-Mesh (`follow`) bleiben die
