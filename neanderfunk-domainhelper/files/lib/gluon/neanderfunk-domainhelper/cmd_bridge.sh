@@ -70,6 +70,13 @@
 #      (ein Neuladen der Firewall loescht die Regeln), und setzt sie neu;
 #      alle BR_LIFT_EVERY Sekunden fragt er den getrennten Nachbarn nach
 #      seiner Domain.
+#   5. Mehrere Bruecken (0.18): Jeder fremde Nachbar wird fuer sich bewertet,
+#      auch wenn an einem anderen Port schon getrennt ist, einer nicht
+#      getrennt werden kann oder der getrennte Knoten auf einen anderen Port
+#      umgesteckt wird. Wer hinter einem getrennten Port steht, zaehlt nicht
+#      noch einmal (er bleibt nach dem Trennen etwa 200 s in batctl n). Ob
+#      die Gegenseite einen Uplink hat, gilt bei einer Bridge je Port, denn
+#      getrennt wird auch die Weiterleitung zwischen den Ports.
 #
 # Nur zum Testen: uci set neanderfunk-domainhelper.bridge.test_domain=<d>
 # (ohne commit) laesst bridge so tun, als stuende der Knoten in <d>. So
@@ -110,6 +117,15 @@ if [ "$dry" = 0 ] ; then
 	fi
 	mkdir "$BR_DIR/lock" 2>/dev/null || exit 0
 	trap 'rmdir "$BR_DIR/lock" 2>/dev/null' EXIT
+else
+	# Trockenlauf ohne Sperre: auf einer Kopie, sonst kaeme er dem Dienst in
+	# die Quere
+	mkdir -p "$BR_DIR.dry" || exit 1
+	for f in seen cuts ; do
+		: > "$BR_DIR.dry/$f"
+		[ -r "$BR_DIR/$f" ] && cp "$BR_DIR/$f" "$BR_DIR.dry/$f"
+	done
+	BR_DIR="$BR_DIR.dry"
 fi
 
 now="$(dh_uptime)"
@@ -121,40 +137,69 @@ case "$test_domain" in
 	*) own_domain="$test_domain" ;;
 esac
 
-# Zustand: <zustand> <iface> <seit> <domain> <nachbar> <geprueft> <grund>
+# Drei Dateien in BR_DIR:
+#   seen   offene Bruecken, je fremdem Nachbarn eine Zeile
+#          <iface> <nachbar> <domain> <seit> <geprueft> <grund> <eigenes_vpn> <gegenseite_uplink>
+#          Grund "neu" = noch nicht bewertet. Die beiden letzten Felder (1/0,
+#          vorher -) stehen nach jeder Bewertung, auch wenn der Grund (locate,
+#          abgeschaltet) schon vorher feststeht.
+#   cuts   Trennungen, je Zeile
+#          <ziel> <seit> <domain> <nachbar> <geprueft> <eigenes_vpn> <gegenseite_uplink> <iface>
+#   state  eine Zeile fuer respondd (Karte, Statusseite), aus den beiden
+#          anderen: die erste offene Bruecke, sonst die juengste Trennung
+#          idle | bridge|cut <iface|ziel> <seit> <domain> <nachbar> <geprueft> <grund>
 #          [<eigenes_vpn> <gegenseite_uplink>]
-#   idle | bridge (gesehen, nicht getrennt) | cut (<iface> = eb:<bridge>
-#   bei ebtables, if:<interface> bei ifdown). Die beiden letzten Felder (1/0)
-#   stehen nach jeder Bewertung, auch wenn der Grund (locate, abgeschaltet)
-#   schon vorher feststeht; respondd meldet sie als own_vpn und peer_uplink.
-state=idle s_if= s_since=0 s_dom= s_node= s_eval=0 s_note= s_vpn= s_peer=
-[ -r "$BR_DIR/state" ] && read -r state s_if s_since s_dom s_node s_eval s_note s_vpn s_peer < "$BR_DIR/state"
+SEEN="$BR_DIR/seen"
+CUTS="$BR_DIR/cuts"
+[ -e "$SEEN" ] || : > "$SEEN"
+[ -e "$CUTS" ] || : > "$CUTS"
 
 br_say() {
 	if [ "$dry" = 1 ] ; then echo "$*" ; else dh_log "$*" ; fi
 }
 
-br_save() {
+# Offene Bruecken aus <datei> uebernehmen, state und Banner daraus neu schreiben
+# (Banner: Zeilen "<yellow|red>|<text>" fuer nodestatus)
+br_publish() {
+	local if id dom since ev note vpn peer target st=idle
 	[ "$dry" = 1 ] && return 0
-	echo "$*" > "$BR_DIR/state.new" && mv "$BR_DIR/state.new" "$BR_DIR/state"
-}
-
-# br_banner "<yellow|red>|<text>" oder leer: Zeile fuer nodestatus
-br_banner() {
-	[ "$dry" = 1 ] && return 0
-	if [ -n "$1" ] ; then
-		echo "$1" > "$BR_BANNER"
+	[ "$1" = "$SEEN" ] || mv "$1" "$SEEN"
+	: > "$BR_DIR/banner"
+	while read -r target since dom id ev vpn peer if ; do
+		st="cut $target $since $dom $id $ev getrennt $vpn $peer"
+		echo "yellow|Domain-Bruecke zu $dom an $target getrennt (Nachbar $id), bis zum Neustart" >> "$BR_DIR/banner"
+	done < "$CUTS"
+	local open=
+	while read -r if id dom since ev note vpn peer ; do
+		[ -n "$open" ] || st="bridge $if $since $dom $id $ev $note"
+		[ -n "$open" ] || [ "$vpn" = - ] || st="$st $vpn $peer"
+		open=1
+		if [ "$note" = neu ] ; then
+			echo "yellow|Domain-Bruecke an $if zu $dom (Nachbar $id), wird geprueft" >> "$BR_DIR/banner"
+		elif [ "$note" != locate ] ; then
+			br_text "$note"
+			echo "yellow|Domain-Bruecke an $if zu $dom (Nachbar $id) bleibt: $text" >> "$BR_DIR/banner"
+		fi
+	done < "$SEEN"
+	echo "$st" > "$BR_DIR/state.new" && mv "$BR_DIR/state.new" "$BR_DIR/state"
+	if [ -s "$BR_DIR/banner" ] ; then
+		mv "$BR_DIR/banner" "$BR_BANNER"
 	else
-		rm -f "$BR_BANNER"
+		rm -f "$BR_DIR/banner" "$BR_BANNER"
 	fi
 }
 
-br_idle() {
-	if [ "$state" != idle ] ; then
-		br_say "Domain-Bruecke weg${1:+ ($1)}"
-	fi
-	br_save idle
-	br_banner ''
+# Klartext zum Grund, warum nicht getrennt wird
+br_text() {
+	case "$1" in
+		locate) text="Domain mit Ortung, locate schaltet um" ;;
+		abgeschaltet) text="Trennen abgeschaltet (uci neanderfunk-domainhelper.bridge.cut)" ;;
+		ohne_vpn) text="kein eigenes VPN, Trennen wuerde uns abschneiden" ;;
+		gegenseite_ohne_uplink) text="Gegenseite ohne eigenen Uplink, Trennen wuerde sie abschneiden" ;;
+		keine_schnittstelle) text="weder Bridge noch gluon_wired-Interface dazu" ;;
+		eigene_am_lan) text="am selben Kabel haengt ein Nachbar der eigenen Domain" ;;
+		*) text="$1" ;;
+	esac
 }
 
 br_cut_enabled() {
@@ -164,7 +209,8 @@ br_cut_enabled() {
 	return 0
 }
 
-# Erster fremder Nachbar aus einer dh_lan_mesh-Datei: "<iface> <node_id> <domain> <mac>"
+# Fremde Nachbarn aus einer dh_lan_mesh-Datei, je Zeile "<iface> <node_id> <domain> <mac>",
+# ohne die hinter einer Trennung (br_behind_cut).
 # Nur batman-Nachbarn (mit MAC). Ohne MAC hat die Gegenseite schon getrennt,
 # etwa nach unserem Neustart: Dann gibt es keine Bruecke, und ein Trennen
 # faende keinen Port und kappte die ganze Bridge samt eigenen Nachbarn (22.12.).
@@ -181,37 +227,72 @@ br_foreign() {
 		# lan_switch selbst zu uns um; Trennen hielte ihn danach bis zum
 		# Neustart ab.
 		dh_is_hvb "$d" && continue
+		br_behind_cut "$i" "$m" && continue
 		echo "$i $id $d $m"
-		break
 	done
 }
 
-# Alle fremden Nachbarn an <iface> aus einer dh_lan_mesh-Datei, je Zeile eine node_id
+# Steht der Nachbar <mac> an <iface> hinter einer bestehenden Trennung? Bei
+# Trennung je Port entscheidet sein Port. Ist der nicht zu finden, gilt er als
+# dahinter: Sonst wuerde seinetwegen die ganze Bridge getrennt.
+br_behind_cut() {
+	local target rest port=
+	[ -s "$CUTS" ] || return 1
+	while read -r target rest ; do
+		br_tparts "$target"
+		case "$T_KIND" in
+			eb) [ "$T_A" = "$1" ] && return 0 ;;
+			mif) [ "$T_C" = "$1" ] && return 0 ;;
+			ebp)
+				[ "$T_A" = "$1" ] || continue
+				[ -n "$port" ] || port="$(br_fdb_port "$1" "$2")" || return 0
+				[ "$port" = "$T_B" ] && return 0
+				;;
+		esac
+	done < "$CUTS"
+	return 1
+}
+
+# Alle fremden Nachbarn an <iface> aus einer dh_lan_mesh-Datei, je Zeile eine
+# node_id. Mit <port> nur die hinter diesem Port der Bridge.
 br_foreign_ids() {
-	local i id d
-	awk -F "$DH_US" -v w="$2" '$1 == w && $2 != "" && $3 != "" { d = $3; sub(/_EOL$/, "", d); print $1, $2, d }' "$1" |
-	while read -r i id d ; do
+	local i id d m
+	awk -F "$DH_US" -v w="$2" '$1 == w && $2 != "" && $3 != "" { d = $3; sub(/_EOL$/, "", d); print $1, $2, d, $4 }' "$1" |
+	while read -r i id d m ; do
 		[ "$d" = "$own_domain" ] && continue
 		case "$d" in
 			*[!A-Za-z0-9_-]*) continue ;;
 		esac
-		[ -f "/lib/gluon/domains/$d.json" ] && echo "$id"
+		[ -f "/lib/gluon/domains/$d.json" ] || continue
+		[ -z "$3" ] || [ "$(br_fdb_port "$i" "$m")" = "$3" ] || continue
+		echo "$id"
 	done
 }
 
-# Hat die Gegenseite hinter <iface> einen eigenen Uplink? (<iface> <datei> <domain>)
-# Nach dem Trennen bleiben die Knoten dort ueber die Ports untereinander
-# verbunden; es reicht also, wenn einer von ihnen einen eigenen Uplink hat.
+# Hat die Gegenseite einen eigenen Uplink? (<iface> <datei> <domain> [<port>])
+# Mit <port> (Bridge, getrennt wird nur dieser Port) zaehlt nur, was hinter ihm
+# steht: Nach dem Trennen erreichen die Knoten dort die anderen Ports nicht mehr.
+# Ohne <port> bleiben sie untereinander verbunden, dann reicht einer am <iface>.
 br_far_uplink() {
-	local line ids nn
-	# Ein Gateway ihrer Domain (02:ca:ff:ee:<NN>:..)
+	local line ids nn nh
+	# Ein Gateway ihrer Domain (02:ca:ff:ee:<NN>:..), ueber dieses Kabel
 	nn="$(dh_dom_nn "$3")"
 	if [ -n "$nn" ] ; then
-		dh_gw_list "$BR_DIR/gw"
-		awk -v n="$nn" '$3 == n { f = 1 } END { exit !f }' "$BR_DIR/gw" && return 0
+		for nh in $(batctl gwl -H 2>/dev/null | awk -v n="$nn" -v w="$1" '
+				{
+					s = tolower($0); sub(/^[ \t]*\*?[ \t]*/, "", s)
+					if (substr(s, 1, 14) != "02:ca:ff:ee:" n) next
+					if (!match($0, /\[[ \t]*[^] \t]+[ \t]*\]/)) next
+					i = substr($0, RSTART + 1, RLENGTH - 2); gsub(/[ \t]/, "", i)
+					if (i != w) next
+					sub(/^[^)]*\)[ \t]*/, "", s); print substr(s, 1, 17)
+				}') ; do
+			[ -z "$4" ] || [ "$(br_fdb_port "$1" "$nh")" = "$4" ] || continue
+			return 0
+		done
 	fi
 	# Ein fremder Nachbar erreicht sein Gateway direkt, also ueber eigenen Tunnel
-	ids="$(br_foreign_ids "$2" "$1")"
+	ids="$(br_foreign_ids "$2" "$1" "$4")"
 	[ -n "$ids" ] || return 1
 	gluon-neighbour-info -i "$1" -d ff02::2:1001 -p 1001 -t 5 \
 		-r statistics > "$BR_DIR/stats" 2>/dev/null
@@ -413,57 +494,79 @@ br_target() {
 	echo "mif:$m:$p:$1"
 }
 
-# --- getrennt: bis zum Neustart halten ----------------------------------------
+# --- Trennungen bis zum Neustart halten ---------------------------------------
 
-if [ "$state" = cut ] ; then
-	# Ist der getrennte Nachbar inzwischen in unserer Domain (follow)?
-	if [ "$dry" = 1 ] || [ $((now - s_eval)) -ge "$BR_LIFT_EVERY" ] ; then
-		qd="$(br_query_dev "$s_if")"
+# br_hold: eine Zeile aus cuts pruefen (h_*). Rueckgabe 1 = aufgehoben
+br_hold() {
+	local qd pd own
+	if [ "$dry" = 1 ] || [ $((now - h_eval)) -ge "$BR_LIFT_EVERY" ] ; then
+		# Ist der getrennte Nachbar inzwischen in unserer Domain (follow)?
+		qd="$(br_query_dev "$h_target")"
 		pd=
-		[ -n "$qd" ] && pd="$(br_peer_domain "$qd" "$s_node")"
+		[ -n "$qd" ] && pd="$(br_peer_domain "$qd" "$h_node")"
 		if [ "$dry" = 1 ] ; then
-			echo "getrennt: $s_if seit $((now - s_since)) s, Nachbar $s_node jetzt in ${pd:-?}"
-			exit 0
+			echo "getrennt: $h_target seit $((now - h_since)) s, Nachbar $h_node jetzt in ${pd:-?}"
+			return 0
 		fi
 		if [ -n "$pd" ] && [ "$pd" = "$own_domain" ] ; then
-			br_do_lift "$s_if"
-			br_say "Domain-Bruecke: Nachbar $s_node ist jetzt in $own_domain, Trennung $s_if aufgehoben"
-			br_save idle
-			br_banner ''
-			exit 0
+			br_do_lift "$h_target"
+			br_say "Domain-Bruecke: Nachbar $h_node ist jetzt in $own_domain, Trennung $h_target aufgehoben"
+			return 1
 		fi
 		# Ist hinter der Trennung ein eigener Nachbar ohne VPN aufgetaucht?
 		# (br_peer_domain hat $BR_DIR/peer eben gefuellt)
-		br_tparts "$s_if"
+		br_tparts "$h_target"
 		case "$T_KIND" in
 			eb|ebp)
 				br_own_list "$BR_DIR/peer" > "$BR_DIR/own"
 				if own="$(br_own_behind "$T_A" "${T_B:--}" "$BR_DIR/own")" ; then
-					br_do_lift "$s_if"
-					br_say "Domain-Bruecke: Nachbar $own aus $own_domain ohne eigenes VPN haengt hinter der Trennung $s_if, aufgehoben"
-					br_save idle
-					br_banner ''
-					exit 0
+					br_do_lift "$h_target"
+					br_say "Domain-Bruecke: Nachbar $own aus $own_domain ohne eigenes VPN haengt hinter der Trennung $h_target, aufgehoben"
+					return 1
 				fi
 				;;
 		esac
-		br_save cut "$s_if" "$s_since" "$s_dom" "$s_node" "$now" "$s_note" $s_vpn $s_peer
+		h_eval="$now"
 	fi
-	if ! br_still_cut "$s_if" ; then
-		br_say "Domain-Bruecke: Trennung $s_if war aufgehoben, setze sie neu"
-		br_do_cut "$s_if"
+	if [ "$dry" = 0 ] && ! br_still_cut "$h_target" ; then
+		br_say "Domain-Bruecke: Trennung $h_target war aufgehoben, setze sie neu"
+		br_do_cut "$h_target"
 	fi
-	exit 0
+	return 0
+}
+
+if [ -s "$CUTS" ] ; then
+	: > "$CUTS.new"
+	while read -r h_target h_since h_dom h_node h_eval h_vpn h_peer h_if <&3 ; do
+		if br_hold ; then
+			echo "$h_target $h_since $h_dom $h_node $h_eval $h_vpn $h_peer $h_if" >> "$CUTS.new"
+		else
+			# Domains der Nachbarn gleich neu erfragen
+			rm -f "$BR_DIR/cache.ts"
+		fi
+	done 3< "$CUTS"
+	if [ "$dry" = 1 ] ; then
+		rm -f "$CUTS.new"
+	else
+		mv "$CUTS.new" "$CUTS"
+	fi
 fi
 
 # --- LAN-Mesh-Nachbarn ----------------------------------------------------------
+
+# br_gone [<grund>]: keine offene Bruecke (mehr)
+br_gone() {
+	[ -s "$SEEN" ] && br_say "Domain-Bruecke weg${1:+ ($1)}"
+	[ "$dry" = 1 ] || : > "$SEEN"
+	br_publish "$SEEN"
+}
 
 batctl n -H 2>/dev/null | awk '
 	$1 != "mesh-vpn" && $1 !~ /^mesh[0-9]+$/ && $2 ~ /^[0-9a-fA-F][0-9a-fA-F]:/ { print $1, tolower($2) }' |
 	sort -u > "$BR_DIR/macs"
 if [ ! -s "$BR_DIR/macs" ] ; then
 	[ "$dry" = 1 ] && echo 'keine LAN-Mesh-Nachbarn'
-	br_idle 'keine LAN-Mesh-Nachbarn'
+	br_gone 'keine LAN-Mesh-Nachbarn'
 	exit 0
 fi
 
@@ -479,144 +582,169 @@ else
 	awk -F "$DH_US" '$4 != "" { print $1, $4 }' "$cache" | sort -u > "$BR_DIR/known"
 	[ -z "$(grep -vxFf "$BR_DIR/known" "$BR_DIR/macs")" ] || need=1
 fi
-if [ "$need" = 1 ] ; then
-	[ "$dry" = 1 ] && cache="$BR_DIR/cache.dry"
+br_refresh() {
 	dh_lan_mesh "$own_id" "$cache.new" && mv "$cache.new" "$cache"
 	[ "$dry" = 1 ] || echo "$(dh_uptime)" > "$BR_DIR/cache.ts"
+}
+if [ "$need" = 1 ] ; then
+	br_refresh
 fi
 if [ "$dry" = 1 ] ; then
 	echo 'LAN-Mesh-Nachbarn (iface node_id domain mac):'
 	tr "$DH_US" ' ' < "$cache" | sed 's/^/  /'
 fi
 
-f="$(br_foreign "$cache")"
-if [ -z "$f" ] ; then
-	[ "$dry" = 1 ] && echo "keine Domain-Bruecke (eigene Domain $own_domain)"
-	br_idle
+br_foreign "$cache" > "$BR_DIR/foreign"
+if [ ! -s "$BR_DIR/foreign" ] ; then
+	[ "$dry" = 1 ] && echo "keine offene Domain-Bruecke (eigene Domain $own_domain)"
+	br_gone
 	exit 0
 fi
-set -- $f
-f_if="$1" f_id="$2" f_dom="$3" f_mac="$4"
 
-# --- Bruecke gesehen ------------------------------------------------------------
+# --- Bruecken gesehen -----------------------------------------------------------
 
-if [ "$state" != bridge ] || [ "$s_if" != "$f_if" ] || [ "$s_node" != "$f_id" ] ; then
-	br_say "Domain-Bruecke an $f_if: Nachbar $f_id ist in $f_dom, eigene Domain $own_domain${test_domain:+ (Test)}"
-	br_save bridge "$f_if" "$now" "$f_dom" "$f_id" 0 neu
-	br_banner "yellow|Domain-Bruecke an $f_if zu $f_dom (Nachbar $f_id), wird geprueft"
-	[ "$dry" = 1 ] || exit 0
-	s_since="$now" s_note=neu s_eval=0
-fi
-
-# Frist abwarten; ein schon bewerteter Fall wird nur alle BR_REEVAL s neu bewertet
-if [ "$dry" = 0 ] ; then
-	[ $((now - s_since)) -ge "$BR_FRIST" ] || exit 0
-	[ "$s_note" = neu ] || [ $((now - s_eval)) -ge "$BR_REEVAL" ] || exit 0
+# Liste der offenen Bruecken nachfuehren: neue melden, verschwundene streichen.
+# due=1, wenn die Frist einer neuen um ist oder eine nach BR_REEVAL s neu zu
+# bewerten ist.
+due="$dry"
+: > "$SEEN.new"
+done_ids=' '
+while read -r f_if f_id f_dom f_mac ; do
+	case "$done_ids" in *" $f_if/$f_id "*) continue ;; esac
+	done_ids="$done_ids$f_if/$f_id "
+	line="$(grep "^$f_if $f_id $f_dom " "$SEEN")"
+	if [ -z "$line" ] ; then
+		br_say "Domain-Bruecke an $f_if: Nachbar $f_id ist in $f_dom, eigene Domain $own_domain${test_domain:+ (Test)}"
+		line="$f_if $f_id $f_dom $now 0 neu - -"
+	fi
+	echo "$line" >> "$SEEN.new"
+	set -- $line
+	[ $((now - $4)) -ge "$BR_FRIST" ] || continue
+	[ "$6" = neu ] || [ $((now - $5)) -ge "$BR_REEVAL" ] || continue
+	due=1
+done < "$BR_DIR/foreign"
+while read -r line ; do
+	set -- $line
+	case "$done_ids" in *" $1/$2 "*) ;; *) br_say "Domain-Bruecke an $1: Nachbar $2 aus $3 ist weg" ;; esac
+done < "$SEEN"
+if [ "$due" = 0 ] ; then
+	br_publish "$SEEN.new"
+	exit 0
 fi
 
 # --- Entscheiden ----------------------------------------------------------------
 
-note=
-text=
-# Fuer die Karte immer beide Seiten bewerten: eigenes VPN, Uplink der
-# Gegenseite (1/0), auch wenn der Grund unten schon vorher feststeht
-own_vpn=0
-dh_has_vpn && own_vpn=1
-peer_up=
-if [ -n "$(nf_site_get '@.neanderfunk_domainhelper.locator.urls[0]')" ] ; then
-	note=locate
-	text="Domain mit Ortung, locate schaltet um"
-elif ! br_cut_enabled ; then
-	note=abgeschaltet
-	text="Trennen abgeschaltet (uci neanderfunk-domainhelper.bridge.cut)"
-elif [ "$own_vpn" = 0 ] ; then
-	note=ohne_vpn
-	text="kein eigenes VPN, Trennen wuerde uns abschneiden"
-else
-	# Frisch nachfragen, bevor getrennt wird
-	if [ "$dry" = 0 ] ; then
-		dh_lan_mesh "$own_id" "$BR_DIR/cache.new" && mv "$BR_DIR/cache.new" "$BR_DIR/cache"
-		echo "$(dh_uptime)" > "$BR_DIR/cache.ts"
-		f="$(br_foreign "$BR_DIR/cache")"
-		if [ -z "$f" ] ; then
-			br_idle 'bei der Nachfrage nicht mehr fremd'
-			exit 0
-		fi
-		set -- $f
-		f_if="$1" f_id="$2" f_dom="$3" f_mac="$4"
-	fi
-	target="$(br_target "$f_if" "$f_mac")"
+# br_judge <iface> <node_id> <domain> <mac> <seit>: setzt note (leer = trennen),
+# text, target, peer_up. Rueckgabe 1: noch warten.
+br_judge() {
+	local port own
+	note= text= target="$(br_target "$1" "$4")"
+	br_tparts "$target"
+	# Fuer die Karte immer beide Seiten bewerten: eigenes VPN (own_vpn), Uplink
+	# der Gegenseite, auch wenn der Grund unten schon vorher feststeht
 	peer_up=0
-	br_far_uplink "$f_if" "$cache" "$f_dom" && peer_up=1
-	if [ "$peer_up" = 0 ] ; then
+	br_far_uplink "$1" "$cache" "$3" "$([ "$T_KIND" = ebp ] && echo "$T_B")" && peer_up=1
+	if [ -n "$hvb" ] ; then
+		note=locate
+	elif [ "$cut_on" = 0 ] ; then
+		note=abgeschaltet
+	elif [ "$own_vpn" = 0 ] ; then
+		note=ohne_vpn
+	elif [ "$peer_up" = 0 ] ; then
 		note=gegenseite_ohne_uplink
-		text="Gegenseite ohne eigenen Uplink, Trennen wuerde sie abschneiden"
 	elif [ -z "$target" ] ; then
 		note=keine_schnittstelle
-		text="weder Bridge noch gluon_wired-Interface zu $f_if"
-	else
-		case "$target" in
-			mif:*)
-				# Ohne Bridge (swconfig): keine Port-Isolation
-				if [ "$dry" = 0 ] && [ $((now - s_since)) -lt "$BR_FRIST_SW" ] ; then
-					exit 0
-				fi
-				if awk -F "$DH_US" -v w="$f_if" -v o="$own_domain" '$1 == w && $3 == o { f = 1 } END { exit !f }' "$cache" ; then
-					note=eigene_am_lan
-					port="$(br_arl_port "$f_mac")"
-					text="ohne Port-Isolation, am selben LAN auch Nachbarn der eigenen Domain${port:+ (fremder Nachbar an Switch-$port)}"
-				fi
-				;;
-			eb:*|ebp:*)
-				# Eigene Nachbarn ohne VPN hinter demselben Port (Switch
-				# dazwischen): Trennen naehme ihnen das Netz, und follow
-				# schoebe sie dann zwischen den Domains hin und her (22.12.)
-				br_tparts "$target"
-				awk -F "$DH_US" -v w="$f_if" -v o="$own_domain" \
-					'$1 == w && $2 != "" && $3 == o && $4 != "" { print $2, $4 }' "$cache" > "$BR_DIR/own"
-				if own="$(br_own_behind "$T_A" "${T_B:--}" "$BR_DIR/own")" ; then
-					note=eigene_am_lan
-					text="Nachbar $own der eigenen Domain ohne VPN haengt am selben Kabel${T_B:+ ($T_B)}"
-				fi
-				;;
-		esac
+	fi
+	br_text "$note"
+	[ -z "$note" ] || return 0
+	case "$target" in
+		mif:*)
+			# Ohne Bridge (swconfig): keine Port-Isolation
+			[ "$dry" = 1 ] || [ $((now - $5)) -ge "$BR_FRIST_SW" ] || return 1
+			if awk -F "$DH_US" -v w="$1" -v o="$own_domain" '$1 == w && $3 == o { f = 1 } END { exit !f }' "$cache" ; then
+				note=eigene_am_lan
+				port="$(br_arl_port "$4")"
+				text="ohne Port-Isolation, am selben LAN auch Nachbarn der eigenen Domain${port:+ (fremder Nachbar an Switch-$port)}"
+			fi
+			;;
+		eb:*|ebp:*)
+			# Eigene Nachbarn ohne VPN hinter demselben Port (Switch
+			# dazwischen): Trennen naehme ihnen das Netz, und follow
+			# schoebe sie dann zwischen den Domains hin und her (22.12.)
+			awk -F "$DH_US" -v w="$1" -v o="$own_domain" \
+				'$1 == w && $2 != "" && $3 == o && $4 != "" { print $2, $4 }' "$cache" > "$BR_DIR/own"
+			if own="$(br_own_behind "$T_A" "${T_B:--}" "$BR_DIR/own")" ; then
+				note=eigene_am_lan
+				text="Nachbar $own der eigenen Domain ohne VPN haengt am selben Kabel${T_B:+ ($T_B)}"
+			fi
+			;;
+	esac
+	return 0
+}
+
+own_vpn=0
+dh_has_vpn && own_vpn=1
+cut_on=0
+br_cut_enabled && cut_on=1
+hvb="$(nf_site_get '@.neanderfunk_domainhelper.locator.urls[0]')"
+[ "$dry" = 1 ] && echo "eigenes VPN: $own_vpn"
+
+# Frisch nachfragen, bevor getrennt wird
+if [ "$dry" = 0 ] && [ -z "$hvb" ] && [ "$cut_on$own_vpn" = 11 ] ; then
+	br_refresh
+	br_foreign "$cache" > "$BR_DIR/foreign"
+	if [ ! -s "$BR_DIR/foreign" ] ; then
+		mv "$SEEN.new" "$SEEN"
+		br_gone 'bei der Nachfrage nicht mehr fremd'
+		exit 0
 	fi
 fi
-if [ -z "$peer_up" ] ; then
-	peer_up=0
-	br_far_uplink "$f_if" "$cache" "$f_dom" && peer_up=1
-fi
-[ "$dry" = 1 ] && echo "eigenes VPN: $own_vpn, Gegenseite mit Uplink: $peer_up"
 
-if [ "$note" = locate ] ; then
-	if [ "$s_note" != locate ] ; then
-		br_say "Domain-Bruecke an $f_if zu $f_dom: $text"
-		if [ "$dry" = 0 ] ; then
-			printf '#!/bin/sh\nexec /usr/sbin/neanderfunk-domainhelper locate\n' > "$BR_DIR/locate.run"
-			chmod +x "$BR_DIR/locate.run"
-			start-stop-daemon -S -b -x "$BR_DIR/locate.run"
+: > "$SEEN.next"
+while read -r f_if f_id f_dom f_since f_eval f_note f_vpn f_peer <&3 ; do
+	f_mac="$(awk -v i="$f_if" -v n="$f_id" -v d="$f_dom" '$1 == i && $2 == n && $3 == d { print $4 ; exit }' "$BR_DIR/foreign")"
+	# bei der Nachfrage weg oder eben mit einem anderen Nachbarn getrennt
+	[ -n "$f_mac" ] || continue
+	br_behind_cut "$f_if" "$f_mac" && continue
+	if [ "$dry" = 0 ] ; then
+		if [ $((now - f_since)) -lt "$BR_FRIST" ] ||
+				{ [ "$f_note" != neu ] && [ $((now - f_eval)) -lt "$BR_REEVAL" ] ; } ; then
+			echo "$f_if $f_id $f_dom $f_since $f_eval $f_note $f_vpn $f_peer" >> "$SEEN.next"
+			continue
 		fi
 	fi
-	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note" "$own_vpn" "$peer_up"
-	exit 0
-fi
+	if ! br_judge "$f_if" "$f_id" "$f_dom" "$f_mac" "$f_since" ; then
+		echo "$f_if $f_id $f_dom $f_since $f_eval $f_note $f_vpn $f_peer" >> "$SEEN.next"
+		continue
+	fi
+	[ "$dry" = 1 ] && echo "Nachbar $f_id in $f_dom an $f_if: Gegenseite mit Uplink: $peer_up"
 
-if [ -n "$note" ] ; then
-	[ "$s_note" = "$note" ] || br_say "Domain-Bruecke an $f_if zu $f_dom bleibt: $text"
-	br_save bridge "$f_if" "$s_since" "$f_dom" "$f_id" "$now" "$note" "$own_vpn" "$peer_up"
-	br_banner "yellow|Domain-Bruecke an $f_if zu $f_dom (Nachbar $f_id) bleibt: $text"
-	exit 0
-fi
+	if [ -n "$note" ] ; then
+		if [ "$f_note" != "$note" ] ; then
+			br_say "Domain-Bruecke an $f_if zu $f_dom (Nachbar $f_id) bleibt: $text"
+			if [ "$note" = locate ] && [ "$dry" = 0 ] ; then
+				printf '#!/bin/sh\nexec /usr/sbin/neanderfunk-domainhelper locate\n' > "$BR_DIR/locate.run"
+				chmod +x "$BR_DIR/locate.run"
+				start-stop-daemon -S -b -x "$BR_DIR/locate.run"
+			fi
+		fi
+		echo "$f_if $f_id $f_dom $f_since $now $note $own_vpn $peer_up" >> "$SEEN.next"
+		continue
+	fi
 
-# --- Trennen --------------------------------------------------------------------
-
+	# --- Trennen ---
+	if [ "$dry" = 1 ] ; then
+		echo "wuerde trennen: $target ($f_if), Nachbar $f_id in $f_dom, bis zum Neustart"
+		continue
+	fi
+	br_do_cut "$target"
+	echo "$target $now $f_dom $f_id $now $own_vpn $peer_up $f_if" >> "$CUTS"
+	br_say "Domain-Bruecke getrennt: $target ($f_if), Nachbar $f_id in $f_dom, eigene Domain $own_domain${test_domain:+ (Test)}, bis zum Neustart"
+done 3< "$SEEN.new"
+rm -f "$SEEN.new"
 if [ "$dry" = 1 ] ; then
-	echo "wuerde trennen: $target ($f_if), Nachbar $f_id in $f_dom, bis zum Neustart"
-	exit 0
+	rm -f "$SEEN.next"
+else
+	br_publish "$SEEN.next"
 fi
-
-br_do_cut "$target"
-br_save cut "$target" "$now" "$f_dom" "$f_id" "$now" getrennt "$own_vpn" "$peer_up"
-br_say "Domain-Bruecke getrennt: $target ($f_if), Nachbar $f_id in $f_dom, eigene Domain $own_domain${test_domain:+ (Test)}, bis zum Neustart"
-br_banner "yellow|Domain-Bruecke zu $f_dom an $f_if getrennt (Nachbar $f_id), bis zum Neustart"
 exit 0

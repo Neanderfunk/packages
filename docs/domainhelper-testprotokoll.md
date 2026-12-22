@@ -25,6 +25,7 @@ Einzelheiten der Läufe.
 | 22.11.2026 | 0.11 | follow R1, bridge je Port | NWA50AX Pro, M60, TL-WR1043ND v2 | R1 mit Kanälen, Port-Trennung und Aufheben |
 | 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, TL-WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
 | 22.12.2026 | 0.17-3 | bridge, follow | Simulation, M60 (Trockenlauf) | kein Pendeln mehr, keine echte Trennung getestet |
+| 22.12.2026 | 0.18 | bridge, mehrere Brücken | Simulation, M60 (Trockenlauf) | jeder Port für sich, keine echte Trennung getestet |
 
 Nicht getestet (Stand 22.11.2026, Feldbeobachtungen danach in der Matrix):
 
@@ -214,3 +215,22 @@ auf 9 und 44.
   vorgetäuscht): Getrennt würde nur der Port des fremden Nachbarn, die
   Nachbarn an den übrigen Ports werden richtig zugeordnet.
 - Nicht getestet: eine echte Trennung und ein echter Wechsel in dieser Lage.
+
+22.12.2026: 0.18 (mehrere Brücken)
+----------------------------------
+
+- **Simulation** mit dem echten Skript, ein Knoten mit VPN und vier DSA-Ports.
+  Zwei fremde Nachbarn an zwei Ports: beide getrennt, der eigene an einem
+  dritten Port bleibt. Ein zweiter kommt später dazu oder der getrennte wird
+  umgesteckt: der neue Port wird im Lauf danach getrennt. Der erste ohne Uplink:
+  bleibt, der zweite wird trotzdem getrennt. Zwei hinter demselben Port: eine
+  Trennung. Wechselt einer der beiden Getrennten zu uns: nur seine Trennung
+  fällt. Eigener Nachbar ohne VPN am selben Port, kein eigenes VPN, Trennen
+  abgeschaltet: wie bisher keine Trennung.
+- **Drei Knoten an einem Switch** (die Lage von 0.17-3), 8 h, zwei
+  Reihenfolgen: weiterhin kein Domainwechsel.
+- **Trockenlauf auf einem D-Link M60** mit zwei Nachbarn an zwei Ports und
+  vorgetäuschter Domain: Der Port des Nachbarn mit VPN würde getrennt, der ohne
+  bleibt. Ist einer der Ports als getrennt eingetragen, wird nur der andere
+  bewertet.
+- Nicht getestet: eine echte Trennung an zwei Ports.

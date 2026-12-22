@@ -136,7 +136,8 @@ zutrifft:
    sein Gateway direkt (`gateway_nexthop` gleich `gateway` in seiner
    statistics, das geht nur über einen eigenen Tunnel), oder in
    `batctl gwl` steht ein Gateway seiner Domain (Originator
-   `02:ca:ff:ee:<NN>:..`).
+   `02:ca:ff:ee:<NN>:..`) über dieses Kabel. Mit DSA zählt nur, was hinter
+   demselben Port steht, denn getrennt wird der Port auch von den anderen.
 4. Nur ohne Bridge (swconfig, etwa Archer C7, TL-WR1043ND): 2 min später,
    damit eine Gegenseite mit DSA zuerst ihren Port trennt, und nur, wenn
    am LAN kein Nachbar der eigenen Domain hängt. Der Switch leitet in
@@ -173,6 +174,16 @@ dem Trennen ein VPN weg und steht die Wolke ohne Gateway da, startet
 linkcheck (`no_gateway`) den Knoten neu, dann beginnt die Prüfung von
 vorn. Nach jedem Reboot hängen die Domains etwa 2 bis 3 min zusammen,
 bis wieder getrennt ist.
+
+**Mehrere Brücken:** Jeder fremde Nachbar wird für sich bewertet. Hängen an
+zwei Ports fremde Knoten, kommt später einer dazu oder wird ein getrennter
+Knoten auf einen anderen Port umgesteckt, wird jeder dieser Ports getrennt.
+Bleibt eine Brücke stehen, etwa weil die Gegenseite dort keinen Uplink hat,
+hält das die anderen nicht auf. Das Login-Banner zeigt eine Zeile je Brücke
+oder Trennung, respondd nur eine: die erste noch offene Brücke, sonst die
+jüngste Trennung. Der Zustand liegt unter
+`/tmp/neanderfunk-domainhelper.bridge/` in `seen` (offen), `cuts` (getrennt)
+und `state` (die Zeile für respondd).
 
 **Beide Seiten** trennen, wenn beide die Bedingungen erfüllen, ohne
 Absprache: Eine Seite allein reicht, beide schaden nicht. Läuft auf der
@@ -466,6 +477,7 @@ Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 | Version | Datum | Änderung |
 | --- | --- | --- |
+| 0.18 | 22.12.2026 | `bridge` behandelt mehrere Brücken: je fremdem Nachbarn eine Bewertung und Trennung, auch nach der ersten Trennung und nach dem Umstecken; Uplink der Gegenseite mit DSA je Port |
 | 0.17 | 18.12.2026 | -r3 (22.12.): `bridge` trennt mit DSA nicht, wenn hinter demselben Port ein Nachbar der eigenen Domain ohne VPN hängt, und verbindet wieder, wenn einer auftaucht; wer nur per respondd antwortet, zählt nicht als Brücke; `follow` bleibt, wenn am Kabel auch ein eigener Nachbar mit VPN steht und aus der fremden Domain kein Gateway über ein Kabel kommt; -r2 (20.12.): Nachbarn nur mit `node_id` aus 12 Hex-Zeichen, Domain-Codes nur aus `[A-Za-z0-9_-]`; letzter Wechsel mit Schnittstelle (`via`); `bridge` bewertet eigenes VPN und Uplink der Gegenseite immer und legt beides im Zustand ab (respondd `own_vpn`, `peer_uplink`, ab neanderfunk-respondd 3) |
 | 0.16 | 25.11.2026 | drei Scans je Interface, zusammengefasst; `scan.list` je BSSID eine Zeile |
 | 0.15 | 25.11.2026 | alle Scans passiv, das kurze Abschalten der APs aus 0.14 entfällt (`-k` wird still angenommen) |

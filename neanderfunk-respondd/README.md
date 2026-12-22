@@ -244,7 +244,9 @@ Sekunden (die Zustandsdateien zählen ab dem Boot).
 - `bridge`: Domain-Brücke am Kabel. `state` `bridge` (gesehen, bleibt;
   der Grund in `note`, etwa `ohne_vpn`, `gegenseite_ohne_uplink`,
   `eigene_am_lan`) oder `cut` (getrennt). `where`: Port bei DSA, sonst
-  Bridge oder Gerät. `domain` und `node`: der fremde Nachbar.
+  Bridge oder Gerät. `domain` und `node`: der fremde Nachbar. Bei mehreren
+  Brücken (ab domainhelper 0.18) steht hier eine: die erste noch offene, sonst
+  die jüngste Trennung.
   `own_vpn` (eigenes VPN) und `peer_uplink` (Gegenseite mit eigenem
   Uplink), beide bool, ab domainhelper 0.17 nach jeder Bewertung, auch bei
   `note` `locate` oder `abgeschaltet`; vor der ersten Bewertung (`neu`)

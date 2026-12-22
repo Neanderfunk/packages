@@ -4,7 +4,7 @@ Domainwechsel: Testmatrix
 Übersicht, wann ein Knoten mit der Multi-Domain-Firmware von selbst Domain
 oder Kanal wechselt, wer das auslöst und was davon getestet ist.
 
-Stand: neanderfunk-domainhelper 0.17-3 (2026-12-22), nodeplacer 0.1-r3,
+Stand: neanderfunk-domainhelper 0.18 (2026-12-22), nodeplacer 0.1-r3,
 neanderfunk-preserve-wifichannel 4; Feldbeobachtung bis 2026-12-18, also vor
 0.17-3. Die Testvermerke stammen von 0.11 (2026-11-22). Seitdem geändert:
 Erkennung, Gegenprobe und Scan (0.12 bis 0.16, siehe
@@ -142,6 +142,9 @@ Andere Domain, LAN-Mesh einer anderen Domain.
   - Mit swconfig: 2 min später (200 s) und nur, wenn am LAN kein Nachbar
     der eigenen Domain hängt, sonst nur Meldung mit Switch-Port. Getrennt
     wird per `ifdown` die ganze batman-Schnittstelle.
+  - Mehrere fremde Nachbarn (seit 0.18): jeder für sich, auch wenn schon ein
+    anderer Port getrennt ist oder der getrennte Knoten umgesteckt wird. Mit
+    DSA muss der Uplink der Gegenseite hinter demselben Port liegen.
   - Wechselt der getrennte Nachbar per `follow` zu uns, wird wieder
     verbunden. Selbst kein Domainwechsel.
 
