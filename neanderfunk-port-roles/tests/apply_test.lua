@@ -197,6 +197,16 @@ u = new_uci({
 portroles.apply(u, { lan2 = { 'uplink' } })
 check('nur geaenderte Zeile', u, 'iface_wan=/wan:uplink iface_lan=lan1:client iface_lan2=lan2:uplink')
 
+-- 13b. nur der erste Port geaendert: die uebrigen bleiben, wo sie sind
+board('lan1 lan2 lan3', 'wan')
+u = fresh()
+portroles.apply(u, { lan1 = { 'mesh' } })
+check('nur erster Port', u, 'iface_wan=/wan:uplink iface_lan=lan2 lan3:client iface_lan1=lan1:mesh')
+u = fresh()
+portroles.apply(u, { lan1 = { 'mesh' }, lan2 = { 'uplink' } })
+check('zwei Ports verschieden', u, 'iface_wan=/wan:uplink iface_lan=lan3:client iface_lan1=lan1:mesh iface_lan2=lan2:uplink')
+board('lan1 lan2', 'wan')
+
 -- 14. VLANs setzen und entfernen
 u = new_uci({
 	{ 'iface_wan', { name = '/wan', role = { 'uplink' } } },

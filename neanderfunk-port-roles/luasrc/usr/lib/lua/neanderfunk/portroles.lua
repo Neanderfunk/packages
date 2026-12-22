@@ -220,9 +220,11 @@ function M.apply(uci, desired)
 		-- get_list statt s.role: eine von Hand per "uci set" gesetzte Rolle ist ein
 		-- String, keine Liste
 		local cur = uci:get_list('gluon', s['.name'], 'role')
+		-- Ein Port ohne Wunsch (die Seite uebergibt nur geaenderte Zeilen) behaelt
+		-- die Rolle der Gruppe, die Gruppe also auch.
 		local role = nil
 		for _, port in ipairs(ports) do
-			if desired[port] and same(desired[port], cur) then
+			if not desired[port] or same(desired[port], cur) then
 				role = cur
 			end
 		end
