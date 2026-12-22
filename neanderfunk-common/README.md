@@ -168,16 +168,23 @@ absichtlich **nicht**: `sysupgrade` bewahrt dort nur
 
 ### Sparsam mit forks
 
-`watchdog.sh` arbeitet ab einem bestimmten Punkt bewusst fork-frei: der Fall,
-für den es den Watchdog gibt, schließt Speichermangel ein, und dann kann das
-Starten eines weiteren Prozesses schlicht fehlschlagen. Damit dort trotzdem
-etwas ins Log kommt, ist `nf_reboot_log()` so sparsam wie möglich:
+Bei Speichermangel kann das Starten eines weiteren Prozesses schlicht
+fehlschlagen, und genau dann soll der Knoten oft neu starten. busybox ash
+liefert dafür keinen Rückgabewert, es bricht das ganze Skript mit
+`can't fork` ab, auch bei `&` und `$( )`. Nur ein EXIT-Trap läuft dann noch.
+`nf_reboot_log` (solange es schreibt) und `nf_reboot_hard` setzen deshalb
+einen: Scheitert ein fork, startet `nf_reboot_nofork` den Knoten nur mit
+Builtins neu, über `/dev/kmsg` und sysrq, nie während eines
+Flash-Vorgangs. `watchdog.sh` hat einen eigenen Trap
+(`NF_REBOOT_OWNTRAP=1`).
+
+Damit auch dort etwas ins Log kommt, ist `nf_reboot_log()` sparsam:
 
 * Gezählt wird mit `read` statt mit `wc -l`: ein Builtin, kein fork.
 * Wer den Deckel vorab auflösen will, ruft beim Start
   `nf_reboot_log_preload` auf; danach fragt `nf_reboot_log()` kein `uci`
   mehr.
-* Bleibt `date` als einziger fork. Schlägt der fehl, steht statt der Uhrzeit
+* Bleibt `date` als einziger fork. Geht der nicht, steht statt der Uhrzeit
   `uptime=NNNNs` in der Zeile. Die kommt aus `/proc/uptime` und braucht
   keinen. Ohne RTC ist die Uhrzeit ohnehin oft falsch.
 

@@ -12,12 +12,11 @@
 # Intervalls abgeloest wird, schliesst daraus, dass kein micrond mehr Jobs
 # startet, und rebootet den Knoten.
 #
-# Alles nach dem sleep ist absichtlich ohne Fork: Zum Fall, fuer den es das
-# gibt, gehoert Speichermangel, und dann kann der Start eines weiteren
-# Prozesses (logger, /sbin/reboot, date, uci) einfach scheitern. echo, read
-# und kill sind ash-Builtins, Entscheidung und Reboot brauchen also gar
-# keinen Fork; der Reboot geht ueber /proc/sysrq-trigger ('s' = Emergency
-# Sync, 'b' = sofort rebooten).
+# Zum Fall, fuer den es das gibt, gehoert Speichermangel, und dann kann der
+# Start eines weiteren Prozesses (sleep, date) scheitern. ash bricht das
+# Skript dabei ab, statt weiterzumachen; der EXIT-Trap (wd_onexit) startet
+# den Knoten dann neu, nur mit Builtins und ueber /proc/sysrq-trigger
+# ('s' = Emergency Sync, 'b' = sofort rebooten).
 #
 # Der Autoupdater stoppt micrond zu Recht, waehrend er laedt und flasht (siehe
 # /usr/lib/autoupdater/download.d/10gluon-autoupdater). Das darf nie fuer ein
@@ -94,7 +93,22 @@ stale_s=$((stale * 60))
 # laeuft.
 echo $$ > "$PIDFILE"
 
-# ab hier ohne Fork
+# Ende ohne bye=1 heisst: Ein fork ist gescheitert (siehe oben). Ein Signal
+# (sysupgrade, upgrade.d) beendet die Shell, ohne dass dieser Trap laeuft.
+# In den ersten 10 Minuten nach dem Boot nur beenden, damit ein Knoten mit
+# dauerhaft zu wenig RAM nicht im Minutentakt neu startet; micrond startet
+# den naechsten Watchdog.
+bye='' why=''
+wd_onexit() {
+	[ -n "$bye" ] && return 0
+	NF_REBOOT_NOFORK=1
+	read now _ < /proc/uptime
+	[ "${now%.*}" -ge 600 ] || return 0
+	reboot_now "${why:+$why, }could not fork, out of memory"
+}
+NF_REBOOT_OWNTRAP=1
+trap wd_onexit EXIT
+
 reboot_now() {
 	# Niemals in einen laufenden Flash-Vorgang hinein rebooten - unabhaengig
 	# davon, aus welchem Zweig der Aufruf kommt. Der Test steht hier und nicht
@@ -102,6 +116,7 @@ reboot_now() {
 	# Zweig fuer das fehlgeschlagene sleep sprang an der Marker-Pruefung der
 	# Schleife vorbei und rebootete hart mitten im sysupgrade.
 	[ -f "$FLASHMARK" ] && return 1
+	why="$1"
 
 	# best effort, weiter ohne Fork: /dev/kmsg erscheint in logread
 	echo "neanderfunk-hotfix: [watchdog] $1, rebooting via sysrq" > /dev/kmsg 2>/dev/null
@@ -111,10 +126,8 @@ reboot_now() {
 	# kann: er geht ueber /dev/kmsg, taucht im weitergeleiteten Syslog also
 	# unter Umstaenden gar nicht auf.
 	#
-	# Das ist die einzige Stelle hier, die den fork-freien Teil aufweicht.
-	# nf_reboot_log kommt dem entgegen: der Deckel ist oben schon aufgeloest,
-	# gezaehlt wird mit Builtins, und schlaegt selbst das date fehl, steht statt
-	# der Uhrzeit die Uptime in der Zeile.
+	# Der einzige fork darin ist date. Scheitert er, landen wir ueber den Trap
+	# noch einmal hier, dann mit der Uptime statt der Uhrzeit.
 	nf_reboot_log "[watchdog] $1"
 
 	# Und dann die Zeile auch tatsaechlich auf den Flash bringen, BEVOR das 'b'
@@ -123,15 +136,16 @@ reboot_now() {
 	# haengt die Arbeit nur als work item ein und kehrt sofort zurueck, und
 	# unter Speichermangel faellt sie ganz aus, weil das work item per
 	# kmalloc(GFP_ATOMIC) geholt wird. nf_reboot_flush stoesst zusaetzlich ein
-	# sync im Hintergrund an (das uns nicht aufhalten kann) und wartet, notfalls
-	# fork-frei ueber /proc/uptime.
+	# sync im Hintergrund an (das uns nicht aufhalten kann) und wartet.
 	nf_reboot_flush
 
 	echo b > /proc/sysrq-trigger 2>/dev/null
 
-	# Nur erreicht, wenn sysrq nicht zur Verfuegung steht. Dann der regulaere
+	# Nur erreicht, wenn sysrq nicht zur Verfuegung steht. Ohne fork war das
+	# alles, was geht. Sonst der regulaere
 	# Weg, und falls auch der haengenbleibt, noch einmal sysrq - im
 	# Hintergrund gestartet, sonst klebt die Shell mit im Syscall fest.
+	[ -n "$NF_REBOOT_NOFORK" ] && return 1
 	reboot -f &
 	nf_reboot_escalate
 }
@@ -161,12 +175,13 @@ while : ; do
 			# schickt, weiss in aller Regel, was er tut - also aussteigen.
 			# micrond startet den Watchdog beim naechsten Tick ohnehin neu.
 			echo "neanderfunk-hotfix: [watchdog] sleep ended by signal (rc=$rc), system is being torn down - exiting without reboot" > /dev/kmsg 2>/dev/null
+			bye=1
 			exit 0
 		fi
-		# rc ungleich 0, aber nicht ueber 128: sleep liess sich nicht forken.
-		# Das ist der Speichermangel, fuer den dieser Zweig gedacht war, und
-		# laenger zu warten hilft dagegen nicht.
-		reboot_now "sleep could not fork (rc=$rc), out of memory"
+		# rc ungleich 0, aber nicht ueber 128: Der fork ging, sleep liess sich
+		# aber nicht ausfuehren. Laenger zu warten hilft dagegen nicht. (Ein
+		# gescheiterter fork kommt hier nicht an, siehe wd_onexit.)
+		reboot_now "sleep failed (rc=$rc)"
 	fi
 
 	# Hat eine neuere Instanz uebernommen? Das zaehlt nur bei einer lesbaren
@@ -181,7 +196,7 @@ while : ; do
 	else
 		cur=$$
 	fi
-	[ "$cur" = "$$" ] || exit 0
+	[ "$cur" = "$$" ] || { bye=1 ; exit 0 ; }
 
 	waited=$((waited + slice))
 	[ "$waited" -lt "$deadline" ] && continue

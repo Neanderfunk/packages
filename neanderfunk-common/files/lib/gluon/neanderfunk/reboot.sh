@@ -73,25 +73,32 @@ nf_reboot_log_preload() {
 	NF_REBOOT_LOG_MAX="$(nf_reboot_log_max)"
 }
 
-# Warten, ohne auf einen fork angewiesen zu sein: bevorzugt mit sleep, und wenn
-# der sich nicht forken laesst - der Fall, fuer den es watchdog.sh gibt - ueber
-# /proc/uptime busy. read ist ein Builtin. CPU zu verbrennen ist auf einem
-# Geraet, das gleich neu startet, der kleinere Preis.
+# Reboot bei scheiterndem fork
+# ----------------------------
+# Kann busybox ash keinen Prozess starten (Speichermangel), liefert das
+# Kommando keinen Rueckgabewert: ash bricht das ganze Skript mit "can't fork"
+# ab, auch bei "&" und $( ). Ein "if ! sleep 3" faengt das nicht. Es laeuft nur
+# noch der EXIT-Trap. Deshalb haengt an jeder Stelle, an der der Reboot schon
+# beschlossen ist, dieser Trap; er kommt mit Builtins aus.
 #
-# Beendet ein Signal das sleep (Rueckgabe ueber 128), baut jemand das System
-# ab. Dann nicht nachwarten, sondern zurueck an den Aufrufer - dieselbe
-# Unterscheidung wie in watchdog.sh, und aus demselben Grund.
-nf_reboot_wait() {
-	local secs="${1:-3}" rc t0 t1
+# NF_REBOOT_NOFORK=1 heisst: ab jetzt nichts mehr starten.
+# Ein Aufrufer mit eigenem Trap (watchdog.sh) setzt NF_REBOOT_OWNTRAP=1.
+nf_reboot_nofork() {
+	NF_REBOOT_NOFORK=1
+	# nie in einen laufenden Flash-Vorgang
+	[ -f /tmp/hotfix.autoupdater-flashing ] && return 1
+	echo "neanderfunk: cannot fork, rebooting via sysrq ($1)" > /dev/kmsg 2>/dev/null
+	[ -n "$1" ] && nf_reboot_log "$1"
+	nf_reboot_flush
+	[ -w /proc/sysrq-trigger ] && echo b > /proc/sysrq-trigger 2>/dev/null
+	return 0
+}
 
-	case "$secs" in
-		''|*[!0-9]*) secs=3 ;;
-	esac
-
-	sleep "$secs" 2>/dev/null
-	rc=$?
-	[ "$rc" -eq 0 ] && return 0
-	[ "$rc" -gt 128 ] && return 0
+# Warten, ohne auf einen fork angewiesen zu sein: ueber /proc/uptime busy, read
+# ist ein Builtin. CPU zu verbrennen ist auf einem Geraet, das gleich neu
+# startet, der kleinere Preis.
+nf_reboot_busywait() {
+	local secs="$1" t0 t1
 
 	# -gt und nicht -ge: die Nachkommastellen fallen weg, ein Unterschied von
 	# genau $secs kann also schon nach gut einer Sekunde weniger zustande
@@ -104,6 +111,28 @@ nf_reboot_wait() {
 		read t1 _ < /proc/uptime ; t1=${t1%.*}
 		[ $((t1 - t0)) -gt "$secs" ] && return 0
 	done
+}
+
+# Bevorzugt mit sleep. Laesst es sich nicht starten, greift der Trap oben, und
+# der wartet busy.
+#
+# Beendet ein Signal das sleep (Rueckgabe ueber 128), baut jemand das System
+# ab. Dann nicht nachwarten, sondern zurueck an den Aufrufer - dieselbe
+# Unterscheidung wie in watchdog.sh, und aus demselben Grund.
+nf_reboot_wait() {
+	local secs="${1:-3}" rc
+
+	case "$secs" in
+		''|*[!0-9]*) secs=3 ;;
+	esac
+
+	if [ -z "$NF_REBOOT_NOFORK" ] ; then
+		sleep "$secs" 2>/dev/null
+		rc=$?
+		[ "$rc" -eq 0 ] && return 0
+		[ "$rc" -gt 128 ] && return 0
+	fi
+	nf_reboot_busywait "$secs"
 }
 
 # Das Geschriebene auf den Flash bringen - ohne dabei haengen zu koennen und
@@ -128,12 +157,10 @@ nf_reboot_wait() {
 #              Sync ersatzlos und stillschweigend aus (fs/sync.c). Ausgerechnet
 #              unter Speichermangel ist darauf also kein Verlass.
 #
-#   warten     bevorzugt mit sleep. Laesst sich das nicht forken - der Fall,
-#              fuer den es watchdog.sh gibt -, wird ueber /proc/uptime busy
-#              gewartet; read ist ein Builtin. CPU zu verbrennen ist auf einem
-#              Geraet, das gleich neu startet, der kleinere Preis. Beendet ein
-#              Signal das sleep, baut jemand das System ab: dann nicht noch
-#              nachwarten, sondern zurueck an den Aufrufer.
+#   warten     bevorzugt mit sleep, ohne fork busy ueber /proc/uptime (siehe
+#              nf_reboot_wait). Beendet ein Signal das sleep, baut jemand das
+#              System ab: dann nicht noch nachwarten, sondern zurueck an den
+#              Aufrufer.
 #
 # Das [ -w ] vor dem sysrq-Schreiben ist kein Luxus: fehlt die Datei (Kernel
 # ohne CONFIG_MAGIC_SYSRQ), meldet die fehlgeschlagene Umleitung die Shell
@@ -141,22 +168,43 @@ nf_reboot_wait() {
 nf_reboot_flush() {
 	local secs="${1:-3}"
 
-	sync &
+	# kein "|| sync &": das "&" gaelte der ganzen Zeile und forkte immer
+	if [ -z "$NF_REBOOT_NOFORK" ] ; then
+		sync &
+	fi
 	[ -w /proc/sysrq-trigger ] && echo s > /proc/sysrq-trigger 2>/dev/null
 
 	nf_reboot_wait "$secs"
 }
 
 nf_reboot_log() {
-	local lines=0 max stamp line
+	# Der Reboot ist beschlossen: scheitert hier ein fork, trotzdem neu starten,
+	# siehe nf_reboot_nofork.
+	NF_REBOOT_REASON="$*"
+	[ -n "$NF_REBOOT_OWNTRAP$NF_REBOOT_NOFORK" ] ||
+		trap 'nf_reboot_nofork "$NF_REBOOT_REASON"' EXIT
+	nf_reboot_log_write "$@"
+	[ -n "$NF_REBOOT_OWNTRAP$NF_REBOOT_NOFORK" ] || trap - EXIT
+	return 0
+}
+
+nf_reboot_log_write() {
+	local lines=0 max stamp='' line
 
 	[ -n "$*" ] || return 0
 
 	# Ein vorab aufgeloester Deckel spart den uci-Aufruf, siehe oben.
 	max="$NF_REBOOT_LOG_MAX"
-	[ -n "$max" ] || max="$(nf_reboot_log_max)"
+	if [ -z "$max" ] ; then
+		if [ -n "$NF_REBOOT_NOFORK" ] ; then
+			max=$NF_REBOOT_LOG_MAX_DEFAULT
+		else
+			max="$(nf_reboot_log_max)"
+		fi
+	fi
 	[ "$max" -gt 0 ] || return 0
 
+	# (das Verzeichnis gehoert zum Paket und fehlt nie)
 	[ -d "$NF_REBOOT_LOG_DIR" ] || mkdir -p "$NF_REBOOT_LOG_DIR" 2>/dev/null || return 0
 
 	# [ -f ] zuerst: eine Umleitung von einer fehlenden Datei meldet die Shell
@@ -188,11 +236,11 @@ nf_reboot_log() {
 
 	[ "$lines" -ge "$max" ] && return 0
 
-	# date ist der letzte verbliebene fork. Schlaegt er fehl, steht statt der
-	# Uhrzeit die Uptime in der Zeile - eine Zeile ohne Zeitangabe waere beim
+	# date ist der letzte verbliebene fork. Ohne ihn steht statt der Uhrzeit
+	# die Uptime in der Zeile - eine Zeile ohne Zeitangabe waere beim
 	# Nachsehen wertlos, und /proc/uptime liest read fork-frei. Ohne RTC ist
 	# die Uptime ohnehin oft die ehrlichere Angabe.
-	stamp="$(date 2>/dev/null)"
+	[ -n "$NF_REBOOT_NOFORK" ] || stamp="$(date 2>/dev/null)"
 	if [ -z "$stamp" ] ; then
 		read stamp _ < /proc/uptime
 		stamp="uptime=${stamp%.*}s"
@@ -235,7 +283,10 @@ nf_reboot_escalate() {
 # Das "&" ist nicht Bequemlichkeit: ohne es wartet die Shell auf ein reboot -f,
 # das im Kernel haengt, und die Eskalation darunter kaeme nie zum Zug.
 nf_reboot_hard() {
+	# scheitert ab hier ein fork, ohne weiter, siehe nf_reboot_nofork
+	[ -n "$NF_REBOOT_OWNTRAP" ] || trap 'nf_reboot_nofork ""' EXIT
 	nf_reboot_flush
 	reboot -f &
 	nf_reboot_escalate
+	[ -n "$NF_REBOOT_OWNTRAP" ] || trap - EXIT
 }
