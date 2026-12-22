@@ -15,6 +15,7 @@ neanderfunk-linkcheck und werden hier absichtlich nicht doppelt geprüft.
   aufzuräumen; unbehandelt stirbt der Knoten über Stunden langsam)
 - AP-Interfaces, die der laufende hostapd gar nicht bedient
 - hostapd scheitert an seinem DFS-Check
+- `/tmp` fast voll (tmpfs): Ohne Platz dort scheitern Checks und uci-Deltas
 - ein AP, der WLAN-Clients hatte und dann lange alle verloren hat
 - br-client ohne Adresse aus dem eigenen (ULA-)`prefix6` der Site: Der Knoten
   mesht, kann aber weder seine Statusseite zeigen noch Updates holen
@@ -185,6 +186,7 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `tunneldigger` | zu viele tunneldigger-Watchdogs/-Instanzen | Reboot |
 | `br_client_ipv6` | br-client ohne Adresse aus dem Site-Präfix (`prefix6`, über `nf_site_get` zuerst aus der Domain gelesen). Ohne Präfix wird der Check übersprungen, einmal je Boot geloggt (Warnung, `[br_client_ipv6] no prefix6 ...`) | Reboot |
 | `load` | 15-Minuten-Load über `hotfix.load.per_cpu` x Kerne (Vorgabe 2 x Kerne) in zwei Runs hintereinander (~7 min) | Reboot |
+| `tmp_full` | `/tmp` zu mindestens `hotfix.tmp_full.max_percent` belegt (Vorgabe 80 %) in zwei Runs hintereinander (~7 min). Normal sind 1 bis 2 %. Der größte Eintrag steht in der Meldung und im Reboot-Log. Wer große Dateien nach `/tmp` legt, etwa einen Mitschnitt, schaltet den Check vorher ab | Reboot |
 | `respondd` | respondd läuft nicht | Reboot |
 | `dropbear` | dropbear läuft nicht | Reboot |
 | `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |

@@ -75,6 +75,32 @@ if autoupdater_busy ; then
   safety_exit "autoupdate running"
 fi
 
+# /tmp fast voll (22.12.2026)? /tmp ist ein tmpfs, halb so gross wie der RAM.
+# Ist es voll, scheitern die Checks, die ihren Zustand dort ablegen, uci-Deltas
+# und vieles mehr, und der RAM ist dann auch knapp. Ein Reboot leert es. Im
+# Betrieb sind 1 bis 2 % belegt; ein von Hand nach /tmp kopiertes Image passt
+# unter die Schwelle (64-MB-Geraet: 28 MB tmpfs, Image hoechstens 16 MB). Ein
+# laufendes Update ist oben schon ausgeschlossen. Erst beim zweiten Lauf in Folge
+# (7 min), leere Strike-Dateien gehen auch auf einem vollen tmpfs. Schwelle:
+# hotfix.tmp_full.max_percent, Vorgabe 80. Der groesste Eintrag geht mit ins
+# Reboot-Log, sonst ist die Ursache mit dem Reboot weg.
+if ! check_disabled tmp_full ; then
+  max_percent=80
+  nf_uci_get "$NF_UCI_hotfix" hotfix.tmp_full.max_percent
+  case "$NF_VAL" in ''|0|*[!0-9]*) ;; *) max_percent="$NF_VAL" ;; esac
+  tmp_percent="$(df -k /tmp 2>/dev/null | awk 'NR > 1 && $2 > 0 { p = int($3 * 100 / $2) } END { print p + 0 }')"
+  if [ "${tmp_percent:-0}" -ge "$max_percent" ] ; then
+    tmp_msg="[tmp_full] /tmp ${tmp_percent}% used (limit ${max_percent}%), largest: $(du -sk /tmp/* 2>/dev/null | awk '$1 > m { m = $1; f = $2 } END { print f, m "k" }')"
+    if [ "$(strike /tmp/hotfix.tmp-full)" -ge 2 ] ; then
+      now_reboot "$tmp_msg, 2 runs in a row"
+    else
+      logger -s -t "$HOTFIX_TAG" -p 4 "$tmp_msg, strike 1 of 2"
+    fi
+  else
+    unstrike /tmp/hotfix.tmp-full
+  fi
+fi
+
 # Die vier Kernel-Checks lesen denselben Ringpuffer: dmesg einmal, ein awk
 # fuer alle statt je ein grep. Die Muster sind dieselben wie vorher, auch
 # "je Zeile" (ath_malloc: ath, alloc of size und failed in derselben Zeile).
