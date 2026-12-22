@@ -48,6 +48,61 @@ Fehlermeldung ignoriert**:
   sort -u "$f" > "$f.s" && mv "$f.s" "$f"
   ```
 
+busybox `ash`: kein neuer Prozess heißt Abbruch
+-----------------------------------------------
+
+Lässt sich kein Prozess starten (Speichermangel), liefert das Kommando keinen
+Rückgabewert. ash bricht das ganze Skript mit `can't fork` ab (Exit 2), auch
+bei `&` und `$( )`. Ein `if ! sleep 3` fängt das nicht.
+
+- Nur ein `trap … EXIT` läuft dann noch. Er muss mit Builtins auskommen:
+  `echo`, `printf`, `read`, `kill`, `[`. `sleep`, `date`, `uci`, `sync`,
+  `reboot` und `flock` sind eigene Prozesse.
+- Ein Signal ohne eigenen Trap beendet die Shell, **ohne** dass der EXIT-Trap
+  läuft.
+- `[ … ] || cmd &` schickt die ganze Zeile in den Hintergrund und startet
+  immer einen Prozess, auch wenn die Bedingung zutrifft. Stattdessen `if`.
+
+Fertige Bausteine dafür: `nf_reboot_log` und `nf_reboot_hard` in
+[neanderfunk-common](../neanderfunk-common/README.md).
+
+Sperren vererben sich
+---------------------
+
+Ein Skript, das seine Sperre über einen Deskriptor hält (`exec 200<"$0"`,
+`flock -n 200`), gibt ihn an jedes Kind weiter. Bleibt ein Kind hängen, bleibt
+die Sperre bis zu dessen Ende. Steckt es im Kernel fest (Zustand D, etwa `iw`
+an einem verklemmten Radio), hilft auch `kill -9` nicht, und das Skript läuft
+bis zum Reboot nie wieder. Kinder, die hängen können, deshalb mit `200>&-`
+starten und auf sie nur mit Zeitgrenze warten. Ein `wait` ohne PID wartet auch
+auf das hängende.
+
+Prozessname von Skripten
+------------------------
+
+`/proc/<pid>/comm` enthält bei Shell-Skripten unter OpenWrt 24.10 den Namen
+des Skripts (`sysupgrade`), unter 19.07 nur `sh` (TL-WR841N v9, 22.12.2026).
+Wer beide Linien bedient, sucht Skripte in `/proc/<pid>/cmdline`. Dort steht
+der Pfad als eigenes Argument (`/sbin/sysupgrade`). Nicht nach dem bloßen Wort
+suchen: Mirror-Adressen enden ebenfalls auf `/sysupgrade`.
+
+Wird gerade geflasht?
+---------------------
+
+Der Autoupdater ersetzt sich per `exec` durch sysupgrade, mit derselben PID.
+Danach ruft niemand mehr `abort.d` auf. Geschrieben wird erst, wenn PID 1
+nicht mehr `procd` heißt (`/proc/1/comm`), sondern `upgraded`. Endet
+sysupgrade und PID 1 ist weiter `procd`, wurde nicht geflasht.
+
+Keine Uhr nach dem Boot
+-----------------------
+
+Die meisten Geräte haben keine RTC und starten mit falscher Uhrzeit, bis ntp
+sie stellt. Die Zeit kann also mitten in einem Skript springen. Dauern mit
+`/proc/uptime` messen; was von Uhrzeit oder Wochentag abhängt, erst nach dem
+ersten ntp-Abgleich tun (Hotplug `ntp`), und zwar vor einer Wartezeit prüfen,
+nicht erst danach.
+
 Port eines Nachbarn an einer Bridge
 -----------------------------------
 

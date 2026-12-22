@@ -388,6 +388,10 @@ die sich selbst nie findet. Siehe [README](neanderfunk-common/README.md).
   abweisen: Kriterien, Anlässe und ein Prüfskript für den Knoten, fester
   Teil jedes Testlaufs vor einem Release:
   [docs/manifest-haertung-pruefung.md](docs/manifest-haertung-pruefung.md).
+- Pakete prüfen, bevor sie in den Feed kommen, vor allem übernommene:
+  Checkliste für Herkunft, Code, Zusammenspiel und Tests, aus den Fehlern der
+  Durchsicht vom 22.12.2026:
+  [docs/paket-pruefung.md](docs/paket-pruefung.md).
 
 ## Für Paket-Autor*innen: Kommentare in Shell-Skripten
 
