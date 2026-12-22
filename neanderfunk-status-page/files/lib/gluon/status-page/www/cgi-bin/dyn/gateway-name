@@ -14,6 +14,9 @@
 #  2. Daraus die EUI-64-Link-Local, respondd-Abfrage nodeinfo per Unicast.
 #  3. Gilt nur, wenn der Originator in den Mesh-Schnittstellen der Antwort
 #     steht, sonst hat irgendein Geraet dahinter geantwortet.
+# Nur fuer Gateways, die batman gerade kennt (batctl gwl): Sonst legte jede
+# Anfrage mit einer erfundenen MAC eine Datei in /tmp an, und das RAM liefe
+# voll. Dazu hoechstens 64 Eintraege, dann wird der Speicher geleert.
 # Ergebnis 1 h im RAM zwischengespeichert, "kein Name" 5 min, damit die
 # Seite (Abfrage je Gateway-Wechsel) den Knoten nicht beschaeftigt.
 
@@ -38,7 +41,12 @@ if [ -f "$cache" ]; then
 		[ $((now - t)) -lt 300 ] && exit 0
 	fi
 fi
+batctl gwl -H 2>/dev/null | awk -v g="$gw" '
+	{ for (i = 1; i <= 2; i++) if (tolower($i) == g) f = 1 }
+	END { exit !f }' || exit 0
 mkdir -p "$dir"
+set -- "$dir"/*
+[ $# -lt 64 ] || rm -f "$dir"/*
 
 name=
 for mac in $(batctl tg -H 2>/dev/null | awk -v o=" $gw " 'index($0, o) { print ($1 == "*") ? $2 : $1 }' |
