@@ -111,7 +111,7 @@ etwa die Offline-SSID in den Flash.
 bridge
 ------
 
-Wir fahren `mesh.vxlan = false`. Steckt am LAN-Mesh ein Knoten einer
+Steckt am LAN-Mesh ein Knoten einer
 anderen Domain, verschmelzen beide batman-Wolken sofort (Domain-Brücke).
 `bridge` erkennt das und trennt, wo es niemanden vom Netz abschneidet.
 Fall A aus [docs/entwurf-automesh.md](../docs/entwurf-automesh.md).
@@ -144,7 +144,8 @@ zutrifft:
    Knoten blieben über unseren Switch mit den eigenen verbunden.
 5. Mit Bridge (DSA): Hinter demselben Port hängt kein Nachbar der eigenen
    Domain ohne eigenes VPN (etwa an einem einfachen Switch). Trennen nähme
-   ihm das Netz. Die Gegenseite trennt ihren Port trotzdem, wenn bei ihr
+   ihm das Netz. Antwortet er nicht auf die Frage nach seiner statistics,
+   gilt er als ohne VPN: im Zweifel wird nicht getrennt. Die Gegenseite trennt ihren Port trotzdem, wenn bei ihr
    nichts dagegen spricht.
 
 Sonst bleibt die Brücke stehen und wird gemeldet. Ohne Bridge nennt die
@@ -162,10 +163,11 @@ Die Nachbarn fallen nach etwa 200 s aus `batctl n`. Jeder Lauf prüft, ob
 die Trennung noch greift (ein Neuladen der Firewall löscht die Regeln),
 und setzt sie neu.
 
-**Getrennt bis zum Reboot.** Wieder verbunden wird nur, wenn der
-getrennte Nachbar inzwischen selbst in unserer Domain steht (per `follow`
-herübergewechselt) oder hinter der Trennung ein Nachbar der eigenen Domain
-ohne eigenes VPN auftaucht; gefragt wird alle 270 s über das getrennte Kabel.
+**Getrennt bis zum Reboot.** Wieder verbunden wird nur in zwei Fällen: Der
+getrennte Nachbar steht inzwischen selbst in unserer Domain (per `follow`
+herübergewechselt), oder, nur mit Bridge, hinter der Trennung taucht ein
+Nachbar der eigenen Domain ohne eigenes VPN auf. Gefragt wird alle 270 s über
+das getrennte Kabel.
 Ohne Bridge legt `ifup mesh_other` die Schnittstelle neu an. Fällt nach
 dem Trennen ein VPN weg und steht die Wolke ohne Gateway da, startet
 linkcheck (`no_gateway`) den Knoten neu, dann beginnt die Prüfung von
@@ -195,17 +197,20 @@ nach **60 min** am Stück:
   hat dort eigenes VPN (in seiner statistics ist das Gateway sein eigener
   Nexthop), und ein Gateway der eigenen Domain kommt höchstens über WLAN.
   Dann nach D, auch wenn über WLAN ein eigenes Gateway da ist: LAN-Mesh
-  schlägt WLAN-Mesh. Gefragt wird per respondd direkt an jedem Kabel: Der
-  Nachbar trennt per `bridge` sofort, das verwirft aber nur batman, IPv6
-  geht durch. Direkt vor dem Wechsel wird noch einmal frisch gefragt,
-  damit der Knoten sich nicht selbst auf eine Insel schiebt. Ausnahme:
-  Trennt der Nachbar ohne Bridge (`ifdown`), hört sein respondd am Kabel
-  nicht mehr, dann greift R1 nicht. Zweite Ausnahme: Am Kabel steht auch
-  ein Nachbar der eigenen Domain mit VPN, und aus D kommt kein Gateway über
-  ein Kabel. Dann haben beide Seiten getrennt, und nach dem Wechsel sähe es
-  umgekehrt genauso aus; der Knoten wechselte stündlich hin und her. Er
-  bleibt, sein eigener Nachbar hebt die Trennung auf (siehe
-  [bridge](#bridge)).
+  schlägt WLAN-Mesh.
+  - *Wie gefragt wird:* per respondd direkt an jedem Kabel. Trennt der
+    Nachbar per `bridge`, verwirft das nur batman, IPv6 geht durch. Direkt
+    vor dem Wechsel wird noch einmal gefragt, damit der Knoten sich nicht
+    selbst auf eine Insel schiebt.
+  - *Ausnahme, Nachbar ohne Bridge:* Trennt er per `ifdown`, hört sein
+    respondd am Kabel nicht mehr, R1 greift nicht.
+  - *Ausnahme, auch ein eigener Nachbar mit VPN am Kabel:* Kommt aus D kein
+    Gateway über ein Kabel, haben beide Seiten getrennt. Nach dem Wechsel
+    sähe es umgekehrt genauso aus, der Knoten wechselte stündlich hin und
+    her. Er bleibt, sein eigener Nachbar hebt die Trennung auf (siehe
+    [bridge](#bridge)). Hat der eigene Nachbar ohne Bridge getrennt
+    (`ifdown`), ist er am Kabel nicht zu sehen; dann gilt R1, und der Knoten
+    wechselt nach D. Dort nimmt ihn der Nachbar aus D wieder auf.
 - **R2 nur fremde Gateways:** In `batctl gwl` stehen nur Gateways einer
   fremden Domain D. Das betrifft Knoten, die per WLAN hinter einem
   R1-Knoten hängen. Gegenprobe vor dem Wechsel: Der Supernode hinter dem
@@ -461,7 +466,7 @@ Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 | Version | Datum | Änderung |
 | --- | --- | --- |
-| 0.17 | 18.12.2026 | -r2 (20.12.): Nachbarn nur mit `node_id` aus 12 Hex-Zeichen, Domain-Codes nur aus `[A-Za-z0-9_-]`; letzter Wechsel mit Schnittstelle (`via`); `bridge` bewertet eigenes VPN und Uplink der Gegenseite immer und legt beides im Zustand ab (respondd `own_vpn`, `peer_uplink`, ab neanderfunk-respondd 3) |
+| 0.17 | 18.12.2026 | -r3 (22.12.): `bridge` trennt mit DSA nicht, wenn hinter demselben Port ein Nachbar der eigenen Domain ohne VPN hängt, und verbindet wieder, wenn einer auftaucht; wer nur per respondd antwortet, zählt nicht als Brücke; `follow` bleibt, wenn am Kabel auch ein eigener Nachbar mit VPN steht und aus der fremden Domain kein Gateway über ein Kabel kommt; -r2 (20.12.): Nachbarn nur mit `node_id` aus 12 Hex-Zeichen, Domain-Codes nur aus `[A-Za-z0-9_-]`; letzter Wechsel mit Schnittstelle (`via`); `bridge` bewertet eigenes VPN und Uplink der Gegenseite immer und legt beides im Zustand ab (respondd `own_vpn`, `peer_uplink`, ab neanderfunk-respondd 3) |
 | 0.16 | 25.11.2026 | drei Scans je Interface, zusammengefasst; `scan.list` je BSSID eine Zeile |
 | 0.15 | 25.11.2026 | alle Scans passiv, das kurze Abschalten der APs aus 0.14 entfällt (`-k` wird still angenommen) |
 | 0.14 | 25.11.2026 | `island` schaltet für den 2.4-GHz-Scan kurz die APs ab (ath11k); Kurzbefehl `domainhelper` (0.13-r3) |

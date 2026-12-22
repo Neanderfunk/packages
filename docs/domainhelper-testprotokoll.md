@@ -24,6 +24,7 @@ Einzelheiten der Läufe.
 | 21.11.2026 | 0.8/0.9 | island Fall b, A1, B1 | WS-AP3825i, NWA50AX Pro | Domainwechsel, `lan_switch`, Mischbetrieb |
 | 22.11.2026 | 0.11 | follow R1, bridge je Port | NWA50AX Pro, M60, TL-WR1043ND v2 | R1 mit Kanälen, Port-Trennung und Aufheben |
 | 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, TL-WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
+| 22.12.2026 | 0.17-3 | bridge, follow | Simulation, M60 (Trockenlauf) | kein Pendeln mehr, keine echte Trennung getestet |
 
 Nicht getestet (Stand 22.11.2026, Feldbeobachtungen danach in der Matrix):
 
@@ -199,3 +200,17 @@ auf 9 und 44.
   (Abschnitt „WLAN-Scan“). Daraus wurde 0.16 (drei Durchgänge).
 - Auf MR90X und COVR-X1860 (26111912bro) ging der `locate`-Scan auf
   `mesh0`/`mesh1` ohne `ap-force` und dauerte etwa 5 s für beide Bänder.
+
+22.12.2026: 0.17-3 (zwei Domains an einem Kabel)
+------------------------------------------------
+
+- **Simulation**, je 8 h: an einem Switch ein Knoten mit VPN aus jeder von
+  zwei Domains und ein Knoten ohne VPN. Mit 0.17-2 wechselte der Knoten ohne
+  VPN siebenmal die Domain, mit 0.17-3 nie, in drei Startreihenfolgen, bei
+  spät dazugekommenem Knoten und nach einem Neustart des eigenen Nachbarn.
+  Läuft auf dem eigenen Nachbarn noch 0.17-2, bleibt der Knoten ohne VPN ohne
+  Netz, bis dieser neu startet; er pendelt aber nicht.
+- **Trockenlauf auf einem D-Link M60** (DSA, fremde Domain mit `test_domain`
+  vorgetäuscht): Getrennt würde nur der Port des fremden Nachbarn, die
+  Nachbarn an den übrigen Ports werden richtig zugeordnet.
+- Nicht getestet: eine echte Trennung und ein echter Wechsel in dieser Lage.

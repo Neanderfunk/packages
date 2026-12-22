@@ -48,16 +48,15 @@ Regeln beim Speichern (`luasrc/usr/lib/lua/neanderfunk/setup-mode.lua`):
 4. **Commit wird zu Save, Reconfigure wird übersprungen**, solange die
    Erweiterten Formulare schreiben. Der `gluon-reconfigure` des Wizards
    committet alles auf einmal (`001-reset-uci` beginnt mit `uci commit`) und
-   lässt alle Upgrade-Skripte laufen. Das ist nötig: Auf einer Seite haben
-   alle Formulare ihren uci-Cursor vor dem ersten Schreiben geladen. Ein
-   Formular, das ein Paket committet, das es nicht geändert hat, schriebe
-   sonst eine veraltete Kopie zurück.
-5. **Frisch gelesen vor jedem Schreiben.** Vor jedem Formular vergessen alle
-   Cursor, was sie geladen haben (`refresh`), und lesen `/etc/config` samt
-   Deltas neu. Sonst nähme ein Formular die Änderung eines anderen an
-   derselben Liste zurück: „Privates WLAN“ schrieb die Rollen der Bänder aus
-   seiner alten Kopie, und eine Änderung am Client- oder Mesh-WLAN aus
-   demselben Speichern ging still verloren (bis 22.12.2026).
+   lässt alle Upgrade-Skripte laufen: ein Commit und ein Reconfigure statt
+   vieler.
+5. **Frisch gelesen vor jedem Schreiben.** Vor jedem geänderten Formular der
+   Erweiterten Einstellungen vergessen deren Cursor, was sie geladen haben
+   (`refresh`), und lesen `/etc/config` samt Deltas neu. Sonst nähme ein
+   Formular die Änderung eines anderen an derselben Liste zurück, etwa an den
+   Rollen der WLAN-Bänder („WLAN“ und „Privates WLAN“). Der Wizard braucht das
+   nicht: Er setzt nur einzelne Werte, die kein anderes Formular der Seite
+   schreibt, und libuci liest beim Commit neu ein.
 
 **Außenbereich** fragt Gluon doppelt ab: im Wizard (nur Outdoor-Geräte) und
 unter WLAN. Auf der Seite steht es einmal. Die WLAN-Variante bleibt, weil
@@ -166,6 +165,11 @@ Geprüft
 In QEMU (x86-64, Setup-Mode, eine NIC mit hostfwd auf 192.168.1.1:80).
 Templates, CSS, JS und Lua hängen nicht von der Architektur ab. Ins Overlay
 kopiert, laufen sie auf jedem Knoten im Setup-Mode.
+
+Gleichzeitige Änderungen am 22.12.2026, nachgestellt außerhalb des
+Setup-Modes, noch nicht im Browser: Client-WLAN 2.4 aus und privates WLAN an in
+einem Speichern, beides bleibt erhalten. Dass der Wizard nichts zurücknimmt, ist
+mit libuci auf einem D-Link M60 geprüft.
 
 Autoexit am 04.10.2026 in QEMU (x86-64, 26100312bro, frisches Image im
 Setup-Mode): Vorgaben und uci-Varianten von `conf`; Ablauf nach 90 s

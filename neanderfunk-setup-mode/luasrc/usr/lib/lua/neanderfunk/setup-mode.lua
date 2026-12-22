@@ -20,10 +20,7 @@
 --     uci-Commits zu Saves, und Aufrufe von gluon-reconfigure /
 --     Upgrade-Skripten werden uebersprungen: Das gluon-reconfigure des
 --     Wizards fuehrt sie alle aus und committet alles einmal (001-reset-uci
---     beginnt mit "uci commit"). Auf einer Seite wurden die Cursor der
---     Formulare alle vor dem ersten write geladen, ein Formular, das ein
---     Paket committet, das es nicht geaendert hat, schriebe sonst eine
---     veraltete Kopie zurueck,
+--     beginnt mit "uci commit"),
 --   * vor jedem write vergessen die Cursor der Formulare, was sie geladen
 --     haben (refresh): Aendert ein Formular eine Liste, die ein anderes eben
 --     geschrieben hat (die Rollen der WLAN-Baender: WLAN und Privates WLAN),

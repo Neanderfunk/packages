@@ -25,7 +25,9 @@ Was es tut
 
 Ist ein Client-WLAN nur zur Laufzeit abgeschaltet (uci-Delta, etwa vom
 ap-timer), zählt die Zeit nicht: Ohne Client-WLAN heißt „keine Station“
-nichts, und ein Reboot schaltete es wieder ein.
+nichts, und ein Reboot schaltete es wieder ein. Danach beginnt die Wartezeit
+neu. Ist das Client-WLAN dauerhaft abgeschaltet (mit `uci commit`), gilt die
+Ausnahme nicht: Dann zählen die übrigen Interfaces wie sonst.
 
 `resetwait` ist der Mindestabstand zwischen zwei solchen Aktionen. Der
 Zeitstempel wird außerdem zurückgesetzt, sobald ein Radio hochkommt; ein frisch
@@ -66,14 +68,16 @@ Warum es neben den anderen Checks existiert
 Jeder andere Check in diesem Feed wird erst scharf, wenn er seit dem Boot
 mindestens einmal den gesunden Zustand gesehen hat: `no_wifi_clients` nach dem
 ersten Client, `mesh_neighbours` und `bsses` nach zwei Nachbarn bzw. Netzen.
-Diese Regel („erst scharf, wenn der gesunde Zustand einmal da war“) ist Absicht und verhindert, dass ein Knoten, der zu
-Recht allein ist, eskaliert. Sie macht aber alle diese Checks **blind für ein
+Diese Regel („erst scharf, wenn der gesunde Zustand einmal da war“) ist Absicht
+und verhindert, dass ein Knoten, der zu Recht allein ist, eskaliert. Sie macht aber alle diese Checks **blind für ein
 Radio, das vom ersten Moment an kaputt ist**: Der gesunde Zustand tritt nie
 ein, also werden sie nie scharf.
 
 Diesen Fall gibt es wirklich, und deshalb hat dieser Check keine solche Regel.
 Der Preis: Ein Knoten, der tatsächlich keine Clients und keine Nachbarn hat,
-startet alle paar Stunden das WLAN neu und danach den Knoten; das lange `blackoutwait` macht das erträglich.
+startet alle paar Stunden das WLAN neu und danach den Knoten; das lange
+`blackoutwait` macht das erträglich. Wer das für einen einzelnen Knoten nicht
+will, schaltet den Check mit `wifi_blackout.settings.disabled` ab.
 
 Er ist an keinen Chipsatz gebunden. Die vorige Version beschränkte sich auf
 ath9k und hätte den Aruba AP-303 (ipq40xx) übersehen, an dem der Fehler

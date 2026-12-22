@@ -4,12 +4,12 @@ Domainwechsel: Testmatrix
 Übersicht, wann ein Knoten mit der Multi-Domain-Firmware von selbst Domain
 oder Kanal wechselt, wer das auslöst und was davon getestet ist.
 
-Stand: neanderfunk-domainhelper 0.17, nodeplacer 0.1-r3,
-neanderfunk-preserve-wifichannel 4; Wechselverhalten unverändert seit 0.16
-(2026-11-25; 0.17 meldet nur zusätzliche Felder); Feldbeobachtung bis
-2026-12-18. Die Testvermerke stammen von 0.11 (2026-11-22); 0.12 bis 0.16 ändern am Ablauf der Matrix nichts, wohl aber
-Erkennung, Gegenprobe und Scan (siehe
-[Regeln](#regeln-die-für-alle-fälle-gelten)). Was seitdem im Feld wirklich
+Stand: neanderfunk-domainhelper 0.17-3 (2026-12-22), nodeplacer 0.1-r3,
+neanderfunk-preserve-wifichannel 4; Feldbeobachtung bis 2026-12-18, also vor
+0.17-3. Die Testvermerke stammen von 0.11 (2026-11-22). Seitdem geändert:
+Erkennung, Gegenprobe und Scan (0.12 bis 0.16, siehe
+[Regeln](#regeln-die-für-alle-fälle-gelten)) und das Verhalten, wenn an einem
+Kabel auch ein Nachbar der eigenen Domain hängt (0.17-3, siehe [B1](#b1)). Was seitdem im Feld wirklich
 gewechselt hat, steht unter [Im Feld beobachtet](#im-feld-beobachtet). Die
 Insel-Fälle B2 und B3 hängen vom Scan ab und sind mit 0.16 weder nachgetestet
 noch im Feld vorgekommen (siehe [Zum Überdenken](#zum-überdenken)).
@@ -150,7 +150,10 @@ Andere Domain, LAN-Mesh einer anderen Domain.
 - **Ohne eigenes VPN:** keine Insel, über das Kabel kommt das Gateway der
   anderen Domain. `follow` R1/R2 nach 60 min: Wechsel in die Domain, aus
   der das Netz über das Kabel kommt, WLAN-Kanäle bleiben (soweit
-  `preserve_channels` steht). Knoten, die nur per WLAN dahinter hängen,
+  `preserve_channels` steht). Kein Wechsel, solange am Kabel auch ein
+  Nachbar der eigenen Domain mit VPN antwortet und aus der anderen Domain
+  kein Gateway über ein Kabel kommt (seit 0.17-3; simuliert, nicht am Gerät
+  getestet). Knoten, die nur per WLAN dahinter hängen,
   folgen (R2, oder `island` b ohne Wartezeit, wenn der Vordermann schon
   neu startet). **Getestet** (R1, NWA50AX Pro 21_dias am Kabel von
   18_nefuk, Wartezeit auf dem Gerät auf 5 min verkürzt: nach 18_nefuk,
@@ -322,7 +325,7 @@ Zum Überdenken
 - **Beide Domains mit einem Knoten ohne VPN am selben Switch-Port:** Seit
   0.17-3 trennt dann keine Seite, beide Domains bleiben verbunden, und es
   wird gemeldet. Vorher trennten beide, und die Knoten ohne VPN waren
-  offline. Auflösen lässt sich das nur an der Verkabelung.
+  offline. Abhilfe: die beiden Domains an getrennte Ports oder Switches.
 - **Nachtest mit 0.16:** Die Insel-Fälle A2, A3, B2 und B3 hängen vom Scan
   ab, der seit 0.15/0.16 passiv läuft; die Testvermerke stammen von 0.11.
   A2 ist im Feld vorgekommen (nodeplacer und `island`), A3, B2 und B3
@@ -333,8 +336,8 @@ Zum Überdenken
   `1710947605`). Das betrifft alle vier `island`-Wechsel (zwei im Labor,
   zwei im Feld; `island` wechselt nur ohne Gateway, also ohne NTP) und
   einen `lan_switch` im Feld etwa 90 s nach dem Boot, bevor NTP die Uhr
-  gestellt hatte. Von- und Nach-Domain stimmen, nur der Zeitstempel nicht. Die falsche Zeit zeigt also: beim
-  Wechsel keine Verbindung zum Supernode. Bei `follow` und nodeplacer kam
+  gestellt hatte. Von- und Nach-Domain stimmen, nur der Zeitstempel nicht. Die
+  falsche Zeit zeigt also: beim Wechsel keine Verbindung zum Supernode. Bei `follow` und nodeplacer kam
   sie nicht vor.
 
 Im Feld beobachtet
@@ -344,8 +347,7 @@ Letzter Wechsel je Knoten, wie ihn respondd meldet
 (`statistics.neanderfunk.domainhelper.last_switch`), Stand 2026-12-18.
 Ein Knoten, der mehrmals gewechselt hat, zählt nur mit seinem letzten
 Wechsel. 21 Knoten haben einen Eintrag, 2 davon sind Laborgeräte. Die
-drei Wechsel nach `48_rdvw` kamen von einem Freiwilligen, der die Firmware
-bei sich zu Hause im Feld ausprobiert hat; sie zählen als Feld.
+drei Wechsel nach `48_rdvw` stammen aus einem Feldtest; sie zählen als Feld.
 
 | Auslöser | Fall | von → nach | Feld | Labor |
 |---|---|---|---|---|
@@ -365,13 +367,14 @@ Entschieden am 2026-11-22
 -------------------------
 
 - **#9 (`follow`):** Knoten ohne VPN folgen der Domain, aus der ihr Netz
-  über das Kabel kommt, nach 60 min. Keine Grenze „einmal je Tag“: Nach
-  dem Wechsel sieht der Knoten ein Gateway der eigenen Domain, ein Pendeln
-  ist damit ausgeschlossen. **Korrektur 2026-12-22:** Hängen an einem Kabel
-  zwei Knoten mit VPN aus verschiedenen Domains und einer ohne, trennten
-  beide, und der dritte wechselte in der Simulation stündlich. Seit
-  domainhelper 0.17-3 trennt der Knoten seiner eigenen Domain nicht mehr,
-  und `follow` bleibt in dieser Lage stehen. LAN-Mesh schlägt WLAN-Mesh (B1w).
+  über das Kabel kommt, nach 60 min. LAN-Mesh schlägt WLAN-Mesh (B1w). Keine
+  Grenze „einmal je Tag“: Nach dem Wechsel sieht der Knoten ein Gateway der
+  eigenen Domain.
+  **Ergänzt am 2026-12-22:** Pendeln war doch möglich, wenn an einem Kabel zwei
+  Knoten mit VPN aus verschiedenen Domains und einer ohne hängen: Beide
+  trennten, der dritte wechselte in der Simulation stündlich. Seit 0.17-3
+  trennt der Knoten seiner eigenen Domain nicht mehr, und `follow` wechselt in
+  dieser Lage nicht.
 - **B1 mit VPN, Gegenseite ohne Uplink:** Die Brücke bleibt stehen, die
   Gegenseite wechselt per `follow` herüber.
 - **Kanäle beim Domainwechsel:** Über das LAN-Mesh (`follow`) bleiben die

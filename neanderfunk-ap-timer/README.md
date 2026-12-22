@@ -19,6 +19,9 @@ Geschaltet wird erst, wenn ntp die Uhr seit dem Boot gestellt hat (Marker
 `/tmp/ap-timer.clock-synced`, gesetzt aus `/etc/hotplug.d/ntp`). Die meisten
 Router haben keine RTC und starten mit einer falschen Uhrzeit; träfe die eine
 Ausschaltzeit, bliebe das Client-WLAN bis zur nächsten Einschaltzeit aus.
+Ohne ntp schaltet der Timer also gar nicht, das Client-WLAN bleibt an. Dasselbe
+gilt nach einem Reboot in der Aus-Zeit: Das Client-WLAN ist an bis zur nächsten
+Ausschaltzeit.
 
 site.conf
 ---------

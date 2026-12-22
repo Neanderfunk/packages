@@ -1,8 +1,8 @@
 # neanderfunk-hotfix
 
 micrond-Jobs, die Fehlerzustände erkennen, aus denen ein Knoten nicht von
-allein herausfindet, und ihn per wifi restart oder Reboot herausholen. Alles hier betrifft die Gesundheit *dieses
-Geräts*. Fragen zum Netz drumherum (gibt es noch ein batman-Gateway, sind die
+allein herausfindet, und ihn per wifi restart oder Reboot herausholen. Alles
+hier betrifft die Gesundheit *dieses Geräts*. Fragen zum Netz drumherum (gibt es noch ein batman-Gateway, sind die
 Mesh-Nachbarn weg, ist ein Interface aus seiner Bridge gefallen) gehören zu
 neanderfunk-linkcheck und werden hier absichtlich nicht doppelt geprüft.
 
@@ -38,8 +38,9 @@ Ein Check unternimmt nichts, solange eines davon zutrifft:
   Einen hängenden Run behandelt `autoupdater_stale_min` des Watchdogs, kein
   eigener Check.
 
-- Uptime unter `hotfix.settings.reboot_uptime_min` (Vorgabe 60 Minuten): Abbruch.
-  Ein Knoten muss hochkommen und seine Nachbarn finden können, bevor ihn
+- Uptime unter `hotfix.settings.reboot_uptime_min` (Vorgabe 60 Minuten): Der
+  Befund wird nur gemeldet. Ausnahmen: [Checks, die nicht
+  warten](#checks-die-nicht-warten). Ein Knoten muss hochkommen und seine Nachbarn finden können, bevor ihn
   irgendetwas wieder rebootet.
 
 ## Konfiguration
@@ -186,7 +187,7 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `tunneldigger` | zu viele tunneldigger-Watchdogs/-Instanzen | Reboot |
 | `br_client_ipv6` | br-client ohne Adresse aus dem Site-Präfix (`prefix6`, über `nf_site_get` zuerst aus der Domain gelesen). Ohne Präfix wird der Check übersprungen, einmal je Boot geloggt (Warnung, `[br_client_ipv6] no prefix6 ...`) | Reboot |
 | `load` | 15-Minuten-Load über `hotfix.load.per_cpu` x Kerne (Vorgabe 2 x Kerne) in zwei Runs hintereinander (~7 min) | Reboot |
-| `tmp_full` | `/tmp` zu mindestens `hotfix.tmp_full.max_percent` belegt (Vorgabe 80 %) in zwei Runs hintereinander (~7 min). Normal sind 1 bis 2 %. Der größte Eintrag steht in der Meldung und im Reboot-Log. Wer große Dateien nach `/tmp` legt, etwa einen Mitschnitt, schaltet den Check vorher ab | Reboot |
+| `tmp_full` | `/tmp` zu mindestens `hotfix.tmp_full.max_percent` belegt (Vorgabe 80 %) in zwei Runs hintereinander (~7 min), siehe unten | Reboot |
 | `respondd` | respondd läuft nicht | Reboot |
 | `dropbear` | dropbear läuft nicht | Reboot |
 | `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
@@ -198,6 +199,23 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 
 Bis 18.11.2026 las `br_client_ipv6` nur `site.json` und schlug auf
 Multi-Domain-Images nie an, weil `prefix6` dort nur in der Domain-Datei steht.
+
+### `/tmp` fast voll (`tmp_full`)
+
+`/tmp` liegt im RAM (tmpfs, halb so groß wie der RAM). Ist es voll, scheitern
+Checks, die ihren Zustand dort ablegen, und uci-Deltas; ein Reboot leert es.
+Normal sind 0 bis 2 %. Ein von Hand kopiertes Firmware-Image bleibt unter der
+Schwelle, auch auf 64-MB-Geräten. Der größte Eintrag steht in der Meldung und
+im Reboot-Log.
+
+Vor größeren Dateien in `/tmp`, etwa einem Mitschnitt, den Check abschalten:
+
+```
+uci set hotfix.tmp_full.disabled='1'
+uci commit hotfix
+```
+
+Oder nur die Schwelle anheben, mit `hotfix.tmp_full.max_percent`.
 
 ### hostapd bedient ein AP-Interface nicht (`hostapd_pids`)
 

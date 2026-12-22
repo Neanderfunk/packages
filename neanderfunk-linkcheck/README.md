@@ -49,9 +49,7 @@ Link“.
 Ein WLAN-Interface, das in uci abgeschaltet ist (`disabled` an der Sektion oder
 am Radio, auch als Laufzeit-Delta), gilt für `bridge_ports` und
 `batinterfaces` nicht als Ausfall: Der ap-timer, der ssid-changer (OWE) und
-die WLAN-Taste nehmen es mit Absicht weg. Bis 22.12.2026 fehlte diese Ausnahme, und der
-ap-timer führte nach etwa 15 bis 20 Minuten zum Reboot, mit dem das
-Client-WLAN wieder an war.
+die WLAN-Taste nehmen es mit Absicht weg.
 
 Checks
 ------
@@ -261,6 +259,9 @@ Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 Geschichte
 ----------
 
+- Bis 22.12.2026 zählten absichtlich abgeschaltete WLAN-Interfaces als
+  Ausfall: Der ap-timer führte nach etwa 15 bis 20 Minuten zum Reboot, und
+  danach war das Client-WLAN wieder an.
 - Bis 14.10.2026 schickte `ipv6_anycast` 10 Pings je Run und rebootete nach
   vier Runs.
 - `no_gateway` und `ipv6_anycast` lagen früher in neanderfunk-hotfix.
