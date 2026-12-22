@@ -121,7 +121,7 @@ Daraus für uns:
 - **Öffentliche Adresse, kein Weg über ULA oder interne Namen.** Die Meldung
   geht direkt über das Internet zum Mapserver. Das hält das Konzept einfach,
   auch wenn die gemeldeten Netze dabei durchs Internet gehen.
-- **Adresse:** `locator.ffnef.de`, öffentlich über IPv4 und IPv6. Der Name
+- **Adresse:** `locator.ffnef.de`, öffentlich, nur über IPv6. Der Name
   ist für Geräte und Configs gedacht. Zieht der Dienst um, ändern sich nur
   DNS und Proxy, nicht das Image. Unter `http` gibt es keine Umleitung auf
   `https`, damit POST auch ohne TLS ankommt.
