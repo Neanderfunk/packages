@@ -24,6 +24,13 @@ case "$DELAYTIME" in
 	''|*[!0-9]*) DELAYTIME=3600 ;;
 esac
 
+# Den ntp-Marker VOR der Verzoegerung ansehen: Es zaehlt, ob die Uhr gestellt
+# war, als der Cron feuerte. Kommt ntp erst waehrend des sleep, war "Donnerstag
+# 03:15" trotzdem die falsche Zeit nach dem Boot (die meisten Knoten haben
+# keine RTC), und ein Reboot darauf koennte sich nach jedem Boot wiederholen.
+clock_synced=0
+[ -f /tmp/weeklyreboot.clock-synced ] && clock_synced=1
+
 logger -s -t "neanderfunk-weeklyreboot" -p 5 "scheduled reboot in $DELAYTIME seconds"
 sleep "$DELAYTIME"
 logger -s -t "neanderfunk-weeklyreboot" -p 5 "scheduled reboot in 5 seconds"
@@ -100,14 +107,14 @@ fi
 # Knoten, der monatelang ohne ntp laeuft, traegt sysfixtime die falsche Uhr
 # ueber die neueste Datei-mtime weiter, dieser Test wuerde also irgendwann
 # bestehen und die Schleife zurueckbringen.
-if [ ! -f /tmp/weeklyreboot.clock-synced ] ; then
+if [ "$clock_synced" = 0 ] ; then
 	if [ "$uptime_s" -le 604800 ] ; then
 		logger -s -t "neanderfunk-weeklyreboot" -p 5 \
-			"clock never set by ntp since boot and uptime only $((uptime_s / 3600))h - waiting for 7 days instead of the weekday"
+			"clock was not set by ntp when the job started and uptime only $((uptime_s / 3600))h - waiting for 7 days instead of the weekday"
 		exit 0
 	fi
 	logger -s -t "neanderfunk-weeklyreboot" -p 5 \
-		"clock never set by ntp since boot, but uptime is $((uptime_s / 86400)) days - rebooting on uptime"
+		"clock was not set by ntp when the job started, but uptime is $((uptime_s / 86400)) days - rebooting on uptime"
 fi
 
 if autoupdater_running ; then
