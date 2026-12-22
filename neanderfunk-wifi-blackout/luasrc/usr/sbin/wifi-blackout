@@ -248,7 +248,22 @@ if not util.readfile(fileReset) then
 	time2file(fileReset)
 end
 
-if wifi_ok or not util.readfile(fileOk) then
+-- Client-WLAN zur Laufzeit abgeschaltet (ap-timer, uci-Delta ohne Commit)?
+-- Dann heisst "keine Station" nichts: Auf einem Knoten ohne WLAN-Mesh-Nachbarn
+-- ist das die ganze Aus-Zeit so. Neustart und Reboot waeren falsch, und nach dem
+-- Reboot waere das Client-WLAN wieder an. Die Wartezeit laeuft danach neu.
+local function client_off_by_timer()
+	local changes = uci:changes('wireless') or {}
+	for section, options in pairs(changes.wireless or changes) do
+		if section:match('^client_radio%d+$') and type(options) == 'table'
+				and options.disabled and uci_true('wireless', section, 'disabled') then
+			return true
+		end
+	end
+	return false
+end
+
+if wifi_ok or not util.readfile(fileOk) or client_off_by_timer() then
 	time2file(fileOk)
 	unstrike(fileStrike)
 	os.exit(0)

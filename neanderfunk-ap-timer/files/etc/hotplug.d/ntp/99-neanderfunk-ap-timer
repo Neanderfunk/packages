@@ -1,0 +1,6 @@
+# Vermerken, dass ntp die Uhr in diesem Boot gestellt hat (ACTION=stratum,
+# wie in OpenWrts 25-dnsmasqsec). Erst dann schaltet ap-timer nach Uhrzeit.
+
+[ "$ACTION" = "stratum" ] || exit 0
+
+touch /tmp/ap-timer.clock-synced

@@ -23,6 +23,10 @@ Was es tut
    `resetwait` Minuten nach dem letzten, immer noch nichts → Reboot. Im Feld
    hat in einigen dieser Fälle nur ein Reboot geholfen.
 
+Ist ein Client-WLAN nur zur Laufzeit abgeschaltet (uci-Delta, etwa vom
+ap-timer), zählt die Zeit nicht: Ohne Client-WLAN heißt „keine Station“
+nichts, und ein Reboot schaltete es wieder ein.
+
 `resetwait` ist der Mindestabstand zwischen zwei solchen Aktionen. Der
 Zeitstempel wird außerdem zurückgesetzt, sobald ein Radio hochkommt; ein frisch
 konfiguriertes Radio wird also nie bewertet, bevor es eine Chance hatte.

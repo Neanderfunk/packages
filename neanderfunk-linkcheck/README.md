@@ -46,6 +46,13 @@ Ist der LAN-Link (eth, wan/lan) down, weil das Kabel wirklich gezogen ist,
 passiert nichts; erkannt wird nur „Link up, aber keine Nachbarn auf dem
 Link“.
 
+Ein WLAN-Interface, das in uci abgeschaltet ist (`disabled` an der Sektion oder
+am Radio, auch als Laufzeit-Delta), gilt für `bridge_ports` und
+`batinterfaces` nicht als Ausfall: Der ap-timer, der ssid-changer (OWE) und
+die WLAN-Taste nehmen es mit Absicht weg. Bis 22.12.2026 fehlte diese Ausnahme, und der
+ap-timer führte nach etwa 15 bis 20 Minuten zum Reboot, mit dem das
+Client-WLAN wieder an war.
+
 Checks
 ------
 

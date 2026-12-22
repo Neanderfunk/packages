@@ -158,6 +158,27 @@ list_count() {
 }
 
 
+# Ist das WLAN-Interface $1 in uci abgeschaltet, selbst oder ueber sein Radio?
+# Dann fehlt sein Netdev mit Absicht (ap-timer, ssid-changer fuer OWE, WLAN-
+# Taste, von Hand) und ist kein Ausfall. Laufzeit-Deltas stehen in
+# NF_UCI_wireless mit drin.
+wifi_switched_off() {
+  local l sect='' dev oldifs_w="$IFS"
+  set -f ; IFS='
+'
+  for l in $NF_UCI_wireless ; do
+    case "$l" in
+      wireless.*.ifname="'$1'"|wireless.*.ifname="$1") sect="${l%%.ifname=*}" ; break ;;
+    esac
+  done
+  IFS="$oldifs_w" ; set +f
+  [ -n "$sect" ] || return 1
+  nf_uci_get "$NF_UCI_wireless" "$sect.disabled" && nf_true "$NF_VAL" && return 0
+  nf_uci_get "$NF_UCI_wireless" "$sect.device" || return 1
+  dev="$NF_VAL"
+  nf_uci_get "$NF_UCI_wireless" "wireless.$dev.disabled" && nf_true "$NF_VAL"
+}
+
 # 1) ueber die vorhandenen batman-Interfaces laufen und nach direkten
 # Nachbarn suchen
 checkgroup='batadv_neighbours'
@@ -389,6 +410,9 @@ if ! check_disabled "$checkgroup" ; then
     batifupf="${batups#*${ifnameseparator}}" ; batifupf="${batifupf%%${ifnameseparator}*}"
     if [[ "$batinterfaces" =~ "${batifupf}" ]]; then
       wert='2'
+     elif wifi_switched_off "${batifupf}" ; then
+      unstrike "/tmp/linkcheck.batinterfaces.${batifupf}.linkpb"
+      continue
      else
       wert='0'
       logger -s -t "neanderfunk-linkcheck" -p 5 batman interface ${batifupf} gone missing
@@ -477,6 +501,9 @@ if ! check_disabled bridges || ! check_disabled bridge_ports ; then
       port="${rest#*.}"
       if [ -e "/sys/class/net/$b/brif/$port" ] ; then
         wert=2
+      elif wifi_switched_off "$port" ; then
+        unstrike "/tmp/linkcheck.bridgeport.${b}${ifnameseparator}${port}.linkpb"
+        continue
       else
         wert=0
         logger -s -t "neanderfunk-linkcheck" -p 5 "[bridge_ports] $port dropped out of bridge $b"

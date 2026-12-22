@@ -103,7 +103,19 @@ local function apSet(enable)
 	end
 end
 
-if uci_true('ap-timer', 'settings', 'enabled') then
+-- Hat ntp die Uhr seit dem Boot gestellt? Ohne RTC startet sie nach jedem Boot
+-- mit dem Datum der juengsten Datei unter /etc. Trifft die zufaellig eine
+-- Ausschaltzeit und springt danach, bliebe das Client-WLAN bis zur naechsten
+-- Einschaltzeit aus. Den Marker setzt /etc/hotplug.d/ntp/99-neanderfunk-ap-timer.
+local function clock_synced()
+	local f = io.open('/tmp/ap-timer.clock-synced')
+	if f then
+		f:close()
+	end
+	return f ~= nil
+end
+
+if uci_true('ap-timer', 'settings', 'enabled') and clock_synced() then
 	local day = getDay()
 	local current = os.date('%H:%M', timestamp)
 

@@ -15,6 +15,11 @@ WLAN-Lock, den sich ap-timer mit ssid-changer, hotfix und linkcheck teilt
 (`/var/lock/neanderfunk-wifi.lock`). Ein bloßes `wifi` würde alle Radios
 herunter- und wieder hochfahren, Mesh eingeschlossen.
 
+Geschaltet wird erst, wenn ntp die Uhr seit dem Boot gestellt hat (Marker
+`/tmp/ap-timer.clock-synced`, gesetzt aus `/etc/hotplug.d/ntp`). Die meisten
+Router haben keine RTC und starten mit einer falschen Uhrzeit; träfe die eine
+Ausschaltzeit, bliebe das Client-WLAN bis zur nächsten Einschaltzeit aus.
+
 site.conf
 ---------
 
