@@ -24,7 +24,8 @@ Bevor ein Check irgendetwas tun darf:
   `autoupdater_stale_min` des Watchdogs, kein eigener Check.
 
 - Uptime unter `hotfix.settings.reboot_uptime_min` (Vorgabe 60 Minuten):
-  Abbruch. Ein Knoten muss Gelegenheit haben, hochzukommen und seine Nachbarn
+  Der Befund wird nur gemeldet; `kernel_bug` und `watchdog` warten nicht. Ein
+  Knoten muss Gelegenheit haben, hochzukommen und seine Nachbarn
   zu finden, bevor ihn wieder etwas rebootet.
 
 ### Worauf es schaut
