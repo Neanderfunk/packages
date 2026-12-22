@@ -23,7 +23,11 @@
 --     beginnt mit "uci commit"). Auf einer Seite wurden die Cursor der
 --     Formulare alle vor dem ersten write geladen, ein Formular, das ein
 --     Paket committet, das es nicht geaendert hat, schriebe sonst eine
---     veraltete Kopie zurueck.
+--     veraltete Kopie zurueck,
+--   * vor jedem write vergessen die Cursor der Formulare, was sie geladen
+--     haben (refresh): Aendert ein Formular eine Liste, die ein anderes eben
+--     geschrieben hat (die Rollen der WLAN-Baender: WLAN und Privates WLAN),
+--     nimmt es sonst dessen Aenderung zurueck.
 
 local glob = require 'posix.glob'
 local classes = require 'gluon.web.model.classes'
@@ -403,9 +407,36 @@ local function deferred(fn)
 end
 
 
+-- Fuehrt fn aus und sammelt in list jeden Cursor, den simple-uci dabei
+-- ausgibt.
+local function record_cursors(list, fn, ...)
+	local simple = require('simple-uci')
+	local real = simple.cursor
+	simple.cursor = function(...)
+		local c = real(...)
+		table.insert(list, c)
+		return c
+	end
+	local ok, ret = pcall(fn, ...)
+	simple.cursor = real
+	return ok, ret
+end
+
+-- Laesst die Cursor alles Geladene vergessen. Der naechste Zugriff liest
+-- /etc/config samt der Deltas in /tmp/.uci neu, sieht also, was andere
+-- Formulare inzwischen gespeichert haben.
+local function refresh(cursors)
+	for _, c in ipairs(cursors) do
+		for _, config in ipairs(c:list_configs() or {}) do
+			c:unload(config)
+		end
+	end
+end
+
+
 local function build(renderer, scan)
 	local t = renderer.i18n(PKG).translate
-	local page = {groups = {}, setup = {}, intro = {}, maps = {}, links = scan.links or {}}
+	local page = {groups = {}, setup = {}, intro = {}, maps = {}, links = scan.links or {}, cursors = {}}
 
 	local wizard, origin = load_wizard(renderer, scan.wizard)
 	wizard.name = 'nf-wizard'
@@ -417,7 +448,7 @@ local function build(renderer, scan)
 			title = renderer.i18n(form.pkg).translate(form.title),
 			url = 'admin/' .. form.name,
 		}
-		local ok, maps = pcall(load_model, renderer, form.model, form.pkg)
+		local ok, maps = record_cursors(page.cursors, load_model, renderer, form.model, form.pkg)
 		if ok then
 			group.maps = maps
 			for k, map in ipairs(maps) do
@@ -588,6 +619,7 @@ local function submit(http, page)
 		for _, group in ipairs(page.groups) do
 			for _, map in ipairs(group.maps) do
 				if changed(map) then
+					refresh(page.cursors)
 					map:handle()
 				end
 			end

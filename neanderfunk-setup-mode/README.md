@@ -52,6 +52,12 @@ Regeln beim Speichern (`luasrc/usr/lib/lua/neanderfunk/setup-mode.lua`):
    alle Formulare ihren uci-Cursor vor dem ersten Schreiben geladen. Ein
    Formular, das ein Paket committet, das es nicht geändert hat, schriebe
    sonst eine veraltete Kopie zurück.
+5. **Frisch gelesen vor jedem Schreiben.** Vor jedem Formular vergessen alle
+   Cursor, was sie geladen haben (`refresh`), und lesen `/etc/config` samt
+   Deltas neu. Sonst nähme ein Formular die Änderung eines anderen an
+   derselben Liste zurück: „Privates WLAN“ schrieb die Rollen der Bänder aus
+   seiner alten Kopie, und eine Änderung am Client- oder Mesh-WLAN aus
+   demselben Speichern ging still verloren (bis 22.12.2026).
 
 **Außenbereich** fragt Gluon doppelt ab: im Wizard (nur Outdoor-Geräte) und
 unter WLAN. Auf der Seite steht es einmal. Die WLAN-Variante bleibt, weil
