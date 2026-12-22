@@ -134,8 +134,9 @@ stop_services() {
 	else
 		say "wenig RAM ($(mem_avail) KiB verfuegbar): halte Dienste an wie der Autoupdater (download.d)"
 	fi
-	run_hooks download
+	# vorher merken: Ein Abbruch mitten in download.d muss auch aufraeumen
 	stopped=1
+	run_hooks download
 }
 
 owned=''
@@ -147,6 +148,9 @@ drop_file() {
 }
 
 fail() {
+	# Ab hier nicht mehr unterbrechen lassen, sonst bleiben die Dienste aus.
+	# PIPE auch: Ist die Sitzung weg, endete sonst schon das naechste echo uns.
+	trap '' INT HUP TERM PIPE
 	echo "flash: $*" >&2
 	drop_file
 	if [ -n "$stopped" ]; then
@@ -155,6 +159,11 @@ fail() {
 	fi
 	exit 1
 }
+
+# Strg-C, Verbindungsabbruch oder kill: aufraeumen wie bei jedem anderen
+# Abbruch. Ohne das blieben micrond, respondd, uhttpd und der Autoupdater bis zum
+# naechsten Neustart aus, und das halbe Image laege im RAM.
+trap 'fail "abgebrochen - nichts geflasht."' INT HUP TERM PIPE
 
 # find_image <verzeichnis-url>: setzt src (Datei-URL) und want_sha (leer, wenn
 # nur aus der Verzeichnisliste gefunden)
@@ -330,6 +339,9 @@ echo "flash: Knoten und startet neu. Log: $LOG und logread -e flash."
 # Pidfile, denn ohne vergleicht start-stop-daemon ueber das Programm, und
 # /bin/sh ist busybox - jede laufende Shell gaelte als "laeuft schon".
 rm -f /tmp/flash.pid
+# Ab hier gehoert das Aufraeumen dem losgeloesten Teil: nicht mehr abbrechen.
+# Eigene leere Handler statt '' (ignorieren), das vererbte sich an sysupgrade.
+trap : INT HUP TERM PIPE
 start-stop-daemon -S -b -m -p /tmp/flash.pid -x /bin/sh -- "$0" --detached "$file" "$@" ||
 	fail "konnte den Rest nicht losgeloest starten - nichts geflasht."
 exit 0

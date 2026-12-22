@@ -11,6 +11,7 @@
 #   portrole eth2 none         dessen Sektion wieder entfernen
 #   portrole lan3 client       lan3 aus der LAN-Gruppe loesen, eigene Rolle
 #   portrole lan3 lan          lan3 zurueck in die LAN-Gruppe (auch eth2 -> lan)
+#   portrole lan3 wan          lan3 aus der LAN- in die WAN-Gruppe
 #   portrole lan hp 30         Hop-Penalty je Interface (Gluon 2025.1), auch 2g/5g
 #   portrole lan hp none       wieder entfernen
 #   ... -y                     ohne Rueckfrage, auch bei riskanten Wechseln
@@ -266,6 +267,35 @@ if [ "$NEW" = "$CUR" ] && [ -z "$BACK" ] && ! { [ $NONE = 1 ] && [ $NEWSEC = 1 ]
 	exit 0
 fi
 
+# Name der Gruppe $1 ohne den Port $2: die Liste der uebrigen Ports, oder
+# wieder "/lan", wenn genau die Board-Gruppe uebrig bleibt. Leer, wenn keiner
+# uebrig ist.
+rest_of() {
+	local w rest full
+	rest=$(echo $(for w in $(ports_of $1); do [ "$w" = "$2" ] || echo $w; done))
+	case "$1" in iface_lan|iface_wan|iface_single)
+		full=$(cat /lib/gluon/core/sysconfig/${1#iface_}_ifname 2>/dev/null)
+		[ -n "$full" ] && [ "$(sorted $rest)" = "$(sorted $full)" ] && rest=/${1#iface_} ;;
+	esac
+	echo "$rest"
+}
+
+# Vor dem Umbau einer Gruppe warnen und nachfragen. $1 Port, $2 bisherige Rolle
+confirm_split() {
+	if [ "$(cat /sys/class/net/$1/carrier 2>/dev/null)" = 1 ]; then
+		echo "  Achtung: an $1 steckt ein Kabel (bisher $2) - wer darueber verbunden ist, ist nach reconf draussen." >&2
+	fi
+	[ $YES = 0 ] || return 0
+	if [ -t 0 ]; then
+		printf 'So umbauen? [j/N] ' >&2
+		read -r ANTWORT
+		case "$ANTWORT" in j|J|ja|Ja) ;; *) echo "Nichts geaendert."; exit 1 ;; esac
+	else
+		echo "Nicht interaktiv: mit -y bestaetigen. Nichts geaendert." >&2
+		exit 1
+	fi
+}
+
 # --- zurueck in die Gruppe: "portrole lan3 lan" ------------------------------
 # Loescht die eigene Sektion des Ports und nimmt ihn wieder in die Gruppe
 # auf. Ist die Gruppe danach wieder vollstaendig, steht dort wieder "/lan".
@@ -285,6 +315,32 @@ if [ -n "$BACK" ]; then
 		*) NEWLIST=$(echo $GPORTS $P) ;;
 	esac
 	if [ "$(sorted $NEWLIST)" = "$(sorted $FULL)" ]; then NEWNAME=/${BACK#iface_}; else NEWNAME=$NEWLIST; fi
+	# Steckt der Port noch in einer anderen Gruppe ("portrole lan3 wan"),
+	# dort herausnehmen, sonst haette er zwei Rollen. Umbauten von Hand in
+	# network (eigenes Mesh je Port) nicht anfassen.
+	for s in $(own_mesh_sections); do
+		case " $(uci -q get network.$s.ifname || uci -q get network.$s.device) " in *" $P "*)
+			echo "$P: nicht gesetzt - der Port hat ein eigenes Mesh (network.$s)." >&2; exit 1 ;;
+		esac
+	done
+	FROM=
+	for s in $(gluon_sections); do
+		[ "$s" = "$SEC" ] || [ "$s" = "$BACK" ] && continue
+		case " $(echo $(ports_of $s)) " in *" $P "*) FROM=$s; break ;; esac
+	done
+	if [ -n "$FROM" ]; then
+		GP=$(echo $(ports_of $FROM))
+		REST=$(rest_of $FROM $P)
+		if [ -z "$REST" ]; then
+			echo "$P ist der einzige Port von ${FROM#iface_} - dafuer: portrole ${FROM#iface_} <rolle>" >&2
+			exit 1
+		fi
+		FROLES=$(uci -q get gluon.$FROM.role)
+		echo "$P aus ${FROM#iface_} ($GP, ${FROLES:-ohne Rolle}) nach ${BACK#iface_} ($(uci -q get gluon.$BACK.role || echo 'ohne Rolle')):"
+		echo "  gluon.$FROM.name = $REST (Rolle bleibt ${FROLES:-leer})"
+		confirm_split $P "${FROLES:-ohne Rolle}"
+		uci set gluon.$FROM.name="$REST"
+	fi
 	echo "$P zurueck nach ${BACK#iface_}: gluon.$BACK.name = $NEWNAME$([ $NEWSEC = 0 ] && echo ", gluon.$SEC entfaellt")"
 	uci set gluon.$BACK.name="$NEWNAME"
 	[ $NEWSEC = 0 ] && uci -q delete gluon.$SEC
@@ -312,12 +368,7 @@ if [ -n "$SPLIT" ]; then
 		echo "$P ist der einzige Port von ${SPLIT#iface_} - dafuer: portrole ${SPLIT#iface_} ${NEW:-none}" >&2
 		exit 1
 	fi
-	REST=$(echo $(for w in $GP; do [ "$w" = "$P" ] || echo $w; done))
-	# bleibt genau die Board-Gruppe uebrig, wieder "/lan" statt einer Liste
-	case "$SPLIT" in iface_lan|iface_wan|iface_single)
-		GFULL=$(cat /lib/gluon/core/sysconfig/${SPLIT#iface_}_ifname 2>/dev/null)
-		[ -n "$GFULL" ] && [ "$(sorted $REST)" = "$(sorted $GFULL)" ] && REST=/${SPLIT#iface_} ;;
-	esac
+	REST=$(rest_of $SPLIT $P)
 	GROLES=$(uci -q get gluon.$SPLIT.role)
 	echo "$P aus ${SPLIT#iface_} ($GP, $GROLES) herausloesen:"
 	echo "  gluon.$SPLIT.name = $REST (Rolle bleibt $GROLES)"
@@ -332,19 +383,7 @@ if [ -n "$SPLIT" ]; then
 			echo "  Mesh nur fuer $P gibt es so nicht, dafuer die Anleitung \"LAN-Ports trennen\"." ;;
 		esac ;;
 	esac
-	if [ "$(cat /sys/class/net/$P/carrier 2>/dev/null)" = 1 ]; then
-		echo "  Achtung: an $P steckt ein Kabel (bisher $GROLES) - wer darueber verbunden ist, ist nach reconf draussen." >&2
-	fi
-	if [ $YES = 0 ]; then
-		if [ -t 0 ]; then
-			printf 'So umbauen? [j/N] ' >&2
-			read -r ANTWORT
-			case "$ANTWORT" in j|J|ja|Ja) ;; *) echo "Nichts geaendert."; exit 1 ;; esac
-		else
-			echo "Nicht interaktiv: mit -y bestaetigen. Nichts geaendert." >&2
-			exit 1
-		fi
-	fi
+	confirm_split $P "$GROLES"
 fi
 
 # Ports, die schon anderswo eine Rolle haben, bekaemen sonst zwei - Gluon

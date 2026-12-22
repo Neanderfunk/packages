@@ -247,8 +247,10 @@ if #values > #BANDS then usage() end
 -- "channel autofix" allein gilt fuer alle Baender; nur ein Band mit
 -- "-" an der anderen Stelle: "channel autofix -" bzw. "channel - autofix".
 -- Eine einzelne Zahl oder "auto" gilt weiter nur fuer 2.4 GHz.
+-- Baender ohne Radio bleiben dabei aus (Geraete nur mit 2.4 GHz).
 if #values == 1 and (values[1] == 'autofix' or values[1] == 'mesh') then
-	for i = 2, #BANDS do values[i] = values[1] end
+	local v = values[1]
+	for i, band in ipairs(BANDS) do values[i] = radios[band] and v or '-' end
 end
 
 if #values == 0 then

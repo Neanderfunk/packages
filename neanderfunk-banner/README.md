@@ -114,7 +114,9 @@ Befehle
   herausgelöst: `portrole lan3 client` gibt der Gruppe die Liste der übrigen
   Ports und `lan3` eine eigene Sektion (fragt vorher, `-y`); `portrole lan3
   lan` setzt ihn zurück, und eine wieder vollständige Gruppe bekommt `/lan`
-  zurück. `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
+  zurück. Ebenso nimmt `portrole lan3 wan` den Port aus der LAN- und setzt
+  ihn in die WAN-Gruppe (fragt vorher); den letzten Port einer Gruppe gibt es
+  nicht her. `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
   LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
   batman-Interface je Port gibt es auf Gluon 2025.1 mit
   [neanderfunk-port-roles](../neanderfunk-port-roles/README.md) (Mesh-Modus
@@ -185,7 +187,8 @@ Befehle
     Freifunk-Netze, zufällig, wenn der Scan nichts liefert). Auf 5 GHz nimmt
     es zuerst 36-48 und DFS (52-144) nur als Ausweg, und sagt das, weil das
     5-GHz-Mesh auf DFS-Kanälen nicht hochkommt (gemessen auf MT7981 und
-    ath10k). `channel autofix` allein bedient alle Bänder, `channel - autofix`
+    ath10k). `channel autofix` allein bedient alle Bänder, die das Gerät hat
+    (ebenso `channel mesh`), `channel - autofix`
     nur 5 GHz, `channel autofix -` nur 2.4 GHz.
   - `mesh` ist das Gegenstück, für einen Knoten, der offline ist oder per
     Mesh kaum erreicht wird: Es schaltet das Mesh des Radios ein, falls es aus
@@ -260,6 +263,9 @@ Befehle
   - sysupgrade wird per exec gestartet, wie es der Autoupdater tut: Von
     `flash` läuft danach nichts mehr (warum, steht in
     [docs/sysupgrade-aus-skripten.md](../docs/sysupgrade-aus-skripten.md)).
+  - Abbrechen mit Strg-C, ein Verbindungsabbruch oder `kill` während des
+    Downloads oder der Prüfung räumen auf: Das halbe Image wird gelöscht,
+    angehaltene Dienste laufen wieder an.
   - `flash -h` erklärt das alles; in interaktiven Shells gibt
     `sysupgrade -h` die Hilfe von OpenWrt aus und danach denselben Text. In
     interaktiven Shells tut ein einfaches `sysupgrade <url>` dasselbe (siehe
