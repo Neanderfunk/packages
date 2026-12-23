@@ -26,16 +26,17 @@ Einzelheiten der Läufe.
 | 25.11.2026 | 0.14 bis 0.16 | WLAN-Scan | MR80X v2, TL-WR1043ND v2, M60, 4A Gigabit | passiv, drei Durchgänge (Tabelle im README) |
 | 22.12.2026 | 0.17-3 | bridge, follow | Simulation, M60 (Trockenlauf) | kein Pendeln mehr, keine echte Trennung getestet |
 | 22.12.2026 | 0.18 | bridge, mehrere Brücken | Simulation, M60 (Trockenlauf) | jeder Port für sich, keine echte Trennung getestet |
+| 23.12.2026 | 0.18 | bridge, mehrere Brücken | 3 x86-VMs | zwei Ports einzeln getrennt und wieder verbunden |
 
-Nicht getestet (Stand 22.11.2026, Feldbeobachtungen danach in der Matrix):
+Nicht getestet (Stand 23.12.2026, Feldbeobachtungen in der Matrix):
 
-- eine echte Brücke zwischen zwei VPN-Knoten verschiedener Domains;
-- `bridge` bei „Gegenseite ohne eigenen Uplink“ mit eigenem VPN;
+- eine Brücke zwischen zwei VPN-Knoten, die wirklich in verschiedenen Domains
+  stehen (am 23.12.2026 war nur die gemeldete Domain eine andere);
 - B1h (Gegenseite ohne `bridge`), B1w (eigenes Gateway über WLAN, R1
   trotzdem);
 - R2 und das Nachfolgen über `island` im Labor (R2 kam im Feld vor);
 - Trennen und Aufheben ohne Bridge (swconfig) im echten Lauf;
-- die Regel „nicht gegen eigene Nachbarn am LAN“.
+- ohne Bridge (swconfig) die Regel „nicht gegen eigene Nachbarn am LAN“.
 
 20.11.2026: locate als hvblocator 0.2
 -------------------------------------
@@ -234,3 +235,27 @@ auf 9 und 44.
   bleibt. Ist einer der Ports als getrennt eingetragen, wird nur der andere
   bewertet.
 - Nicht getestet: eine echte Trennung an zwei Ports.
+
+23.12.2026: 0.18 im gebauten Image, echte Trennung
+--------------------------------------------------
+
+Drei x86-VMs mit 26122216bro, alle im Netz von 21_dias: A mit VPN und zwei
+Mesh-Ports in einer Bridge (`eth0`, `eth2`), B und C mit VPN an je einem
+davon. Die fremde Domain war vorgetäuscht: B und C meldeten per respondd eine
+andere (`uci set gluon.core.domain=…` ohne commit, dann `gluon-respondd` neu
+starten; auf B und C `micrond` und `neanderfunk-domainhelper` gestoppt). So
+verbindet der Test keine zwei Produktivnetze, getrennt wird trotzdem echt.
+
+- **Zwei fremde Nachbarn an zwei Ports** (18_nefuk und 22_dusukn): im selben
+  Lauf beide erkannt, einen Durchgang später beide getrennt, je Port vier
+  ebtables-Regeln. Alle drei behielten ihr Gateway über das eigene VPN, die
+  Nachbarn fielen aus `batctl n`. Die Regeln überstanden `firewall reload`.
+- **C steht wieder in 21_dias:** nach 288 s nur die Trennung an `eth2`
+  aufgehoben, `eth0` blieb getrennt.
+- **C in 21_dias ohne VPN, umgesteckt an das Kabel von B:** Trennung an
+  `eth0` aufgehoben, C bekam wieder ein Gateway. Die Brücke zu B bleibt danach
+  offen, Grund `eigene_am_lan`.
+- **C fremd und ohne VPN, wieder allein an `eth2`:** B an `eth0` bei der
+  nächsten Bewertung (alle 600 s) erneut getrennt. C bleibt verbunden, Grund
+  `gegenseite_ohne_uplink`, und behielt sein Gateway über A.
+- Nicht getestet: dasselbe auf einem DSA-Gerät.

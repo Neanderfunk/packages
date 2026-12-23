@@ -150,6 +150,8 @@ Andere Domain, LAN-Mesh einer anderen Domain.
 
   **Getestet** mit vorgetäuschter Domain (`test_domain`) auf dem M60: nur
   `lan3` getrennt, nach Rücknahme wieder verbunden; swconfig nur von Hand.
+  Zwei fremde Nachbarn an zwei Ports: mit drei VMs getrennt und wieder
+  verbunden (23.12.2026).
 - **Ohne eigenes VPN:** keine Insel, über das Kabel kommt das Gateway der
   anderen Domain. `follow` R1/R2 nach 60 min: Wechsel in die Domain, aus
   der das Netz über das Kabel kommt, WLAN-Kanäle bleiben (soweit

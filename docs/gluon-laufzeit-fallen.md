@@ -245,6 +245,24 @@ werden nicht kopiert. Das ist Gluons Verhalten, kein Fehler: Sie stecken nur
 im Image. Nachinstallieren per opkg geht für sie deshalb nicht; die
 installierte Version zeigt `opkg list-installed` auf dem Knoten.
 
+Zwei `device`-Abschnitte für denselben Port
+-------------------------------------------
+
+netifd wendet gleichnamige `device`-Abschnitte in `/etc/config/network`
+nacheinander an, jeder ersetzt den vorigen. Folge: Bei jedem `ubus call
+network reload`, also auch bei `wifi reconf`, verlässt der Port die Bridge und
+kommt wieder, auch ohne Änderung, und nur die Optionen des letzten Abschnitts
+gelten. Optionen deshalb in den vorhandenen Abschnitt setzen, nie einen zweiten
+anlegen. Doppelte findet:
+
+```sh
+uci show network | grep 'device\[.*name=' | cut -d= -f2 | sort | uniq -d
+```
+
+Aufgefallen am 23.12.2026 am Mercusys MR80X v2: `config_generate` schreibt die
+LAN-MAC, Gluons `210-interface-mesh` hängte `isolate` in einem zweiten
+Abschnitt an. Behoben per Gluon-Patch.
+
 Siehe auch
 ----------
 
