@@ -1022,9 +1022,12 @@ local function port_table(wiredmesh, detail)
 		local found
 		for _, g in ipairs(groups) do
 			for _, d in ipairs(g.devs) do
-				if d == name or members[d] then found = g break end
+				if d == name or members[d] then
+					-- Bridge ueber mehrere Gruppen: Nachbarn stehen bei der ersten
+					if not found then found = g elseif found ~= g then g.shared = found.label end
+					break
+				end
 			end
-			if found then break end
 		end
 		if not found and name:match('^vx') then
 			for _, g in ipairs(groups) do if g.label == 'WAN' then found = g end end
@@ -1054,6 +1057,8 @@ local function port_table(wiredmesh, detail)
 					if h then hi = hi and math.max(hi, h) or h end
 				end
 				nbcell = (n == 0 and unknown and c('dim', '?')) or (n == 0 and c('dim', '0')) or (lo == hi and string.format('%d TQ%d', n, lo) or string.format('%d TQ%d-%d', n, lo, hi))
+			elseif g.shared then
+				meshcell, nbcell = c('green', 'an'), c('dim', 'wie ' .. g.shared)
 			else
 				meshcell = c('dim', 'aus')
 			end

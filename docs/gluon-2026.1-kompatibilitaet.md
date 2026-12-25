@@ -68,6 +68,10 @@ Drei Karten (e1000, virtio, e1000), sysupgrade von 26122313sta:
   virtio-Karten als `virtioN`. N verschiebt sich mit jedem weiteren
   virtio-Gerät, jetzt gilt die PCI-Adresse.
 
+- Im Netz der Test-Domain: Mesh-VPN, batman, ddhcpd, respondd, Statusseite im
+  Browser und `apk add` in Ordnung. Alle Seiten des Config-Mode kommen ohne
+  Fehler, der Assistent speichert (Name, Domain, Kontakt, Portrolle).
+
 ## community-packages
 
 - `ffda-node-whisperer` (4856601, 5672797): Unser Fork steht schon auf
