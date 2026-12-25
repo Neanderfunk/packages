@@ -16,6 +16,9 @@
 --     (addr_assign_type 0; Gluon setzt im Betrieb eigene MACs, etwa fuer
 --     mesh_other - beim Reconfigure nach einem Update sind sie noch echt),
 --   - den Geraetepfad (PCI-Adresse), immer lesbar und unabhaengig von ethN.
+--     Bei virtio haengt die Karte unter virtioN, und N verschiebt sich mit
+--     jedem weiteren virtio-Geraet (Platte, Karte); dort zaehlt deshalb die
+--     PCI-Adresse darueber. Alte Eintraege mit virtioN werden noch gefunden.
 --
 -- Gluon 2026 (main ab PR #3832, Merge 183bb794): Das Paket bleibt drin
 -- (29.10.2026), es beisst sich nicht mit den neuen Skripten, sondern
@@ -40,6 +43,7 @@ local M = {}
 
 local util = require 'gluon.util'
 local unistd = require 'posix.unistd'
+local stdlib = require 'posix.stdlib'
 
 local function read(path)
 	local v = util.readfile(path)
@@ -58,7 +62,16 @@ function M.nics()
 				mac = (read(p .. '/address') or ''):lower()
 			end
 			local drv = unistd.readlink(p .. '/device/driver')
-			table.insert(ret, { name = name, mac = mac, dev = dev:match('[^/]+$'), driver = drv and drv:match('[^/]+$') })
+			dev = dev:match('[^/]+$')
+			local virtio
+			if dev:match('^virtio%d+$') then
+				local real = stdlib.realpath(p .. '/device')
+				local parent = real and real:match('([^/]+)/[^/]+$')
+				if parent then
+					virtio, dev = dev, parent
+				end
+			end
+			table.insert(ret, { name = name, mac = mac, dev = dev, virtio = virtio, driver = drv and drv:match('[^/]+$') })
 		end
 	end
 	return ret
@@ -71,7 +84,7 @@ function M.find(nics, key)
 		if mac ~= '' and n.mac == mac then return n end
 	end
 	for _, n in ipairs(nics) do
-		if dev ~= '' and n.dev == dev then return n end
+		if dev ~= '' and (n.dev == dev or n.virtio == dev) then return n end
 	end
 end
 

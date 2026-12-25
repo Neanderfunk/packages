@@ -91,7 +91,10 @@ Gebunden wird je Rolle an zwei Merkmale, gespeichert als `"<mac> <pci>"` in
 
 - die Hardware-MAC, nur lesbar, solange Gluon sie nicht überschrieben hat
   (`addr_assign_type` 0; beim Reconfigure nach einem Update ist sie noch echt),
-- den PCI-Pfad, immer lesbar, aber nach Umstecken der Karte veraltet.
+- den PCI-Pfad, immer lesbar, aber nach Umstecken der Karte veraltet. Bei
+  virtio ist es die PCI-Adresse über `virtioN`, denn N verschiebt sich mit
+  jedem weiteren virtio-Gerät der VM (Version 4; ältere Einträge mit
+  `virtioN` werden noch gefunden und beim nächsten Update ersetzt).
 
 Gesucht wird erst nach MAC, dann nach PCI-Pfad. Sind die Karten nicht
 eindeutig zu finden, bleibt es bei Gluons Zuordnung (Meldung „bound cards not
