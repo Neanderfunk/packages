@@ -72,6 +72,10 @@ Drei Karten (e1000, virtio, e1000), sysupgrade von 26122313sta:
   Browser und `apk add` in Ordnung. Alle Seiten des Config-Mode kommen ohne
   Fehler, der Assistent speichert (Name, Domain, Kontakt, Portrolle).
 
+- Zurück auf 26122313sta per sysupgrade: Name, Domain, LAN und WAN bleiben.
+  Weitere Karten verlieren ihre Rolle, weil 2025.1 den neuen Namen
+  (`enp0s16`) nicht kennt; dort `portrole eth2 <rolle>` neu setzen.
+
 ## community-packages
 
 - `ffda-node-whisperer` (4856601, 5672797): Unser Fork steht schon auf
