@@ -125,10 +125,11 @@ langsamsten Geräten.
 * Aktiv, wenn `gluon-setup-mode.@setup_mode[0].enabled=1` oder `configured≠1`
   ist; `preinit/90_setup_mode` legt dann `/var/gluon/setup-mode` an (Marker
   für Skripte, `posix.unistd.access()`), und procd arbeitet
-  `/lib/gluon/setup-mode/rc.d` statt `/etc/rc.d` ab.
+  `/lib/gluon/setup-mode/rc.d` statt `/etc/rc.d` ab (ab 2026.1 Symlinks nach
+  `setup-mode/init.d`).
 * netifd läuft dort mit `-c /var/gluon/setup-mode/config`, darin nur das
   Interface `setup` (192.168.1.1).
-* `S20network` setzt `iw reg set <site.regdom>`, hostapd läuft nicht. Eine in
+* `network` (S20) setzt `iw reg set <site.regdom>`, hostapd läuft nicht. Eine in
   uci gesetzte Country ist dort also **nicht** angewandt.
 
 ## Per SSH
@@ -210,7 +211,7 @@ installierte laufen lassen, nur die neue Fassung aus dem Repo.
 * `package/gluon-core/luasrc/usr/bin/gluon-switch-domain`, `package/gluon-core/files/lib/gluon/reload.d/`
 * `package/gluon-core/luasrc/usr/lib/lua/gluon/sysconfig.lua`, `package/gluon-core/files/lib/upgrade/keep.d/gluon`
 * `package/gluon-setup-mode/Makefile` (`init_links`), `files/lib/preinit/90_setup_mode`,
-  `files/lib/gluon/setup-mode/rc.d/S20network`, `luasrc/lib/gluon/upgrade/300-setup-mode`
+  `files/lib/gluon/setup-mode/init.d/network`, `luasrc/lib/gluon/upgrade/300-setup-mode`
 * `package/gluon-config-mode-core/luasrc/lib/gluon/config-mode/model/gluon-config-mode/wizard.lua`
 * `package/gluon-web-wifi-config/luasrc/lib/gluon/config-mode/model/admin/wifi-config.lua`
 * uhttpd `main.c` (`script_timeout = 60`), `proc.c` (Timer einmal gesetzt, 502 bei fehlender Antwort)

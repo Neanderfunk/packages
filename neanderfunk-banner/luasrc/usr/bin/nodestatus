@@ -459,6 +459,20 @@ do
 	local ok, data = pcall(json.parse, readfile('/etc/board.json') or '')
 	if ok and type(data) == 'table' then board = data end
 end
+-- x86: board.json nennt nur die erste und zweite Karte nach Registrierung.
+-- Gluon (020-interfaces, ab 2026.1) und neanderfunk-legacy-migrate halten
+-- LAN und WAN an ihrer Karte fest; was gilt, steht in sysconfig.
+if (readfile('/etc/openwrt_release') or ''):find("DISTRIB_TARGET='x86/") then
+	for _, role in ipairs({ 'lan', 'wan' }) do
+		local ports = {}
+		for p in (readline('/lib/gluon/core/sysconfig/' .. role .. '_ifname') or ''):gmatch('%S+') do
+			table.insert(ports, p)
+		end
+		if #ports > 0 and board.network then
+			board.network[role] = { ports = ports }
+		end
+	end
+end
 
 -- Rollen jenseits der drei Gluon-Gruppen: weitere interface-Sektionen in
 -- gluon (etwa iface_client) und eigene Mesh-Ports in network (proto
@@ -1534,7 +1548,8 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 		local mode = iwi:match('HT Mode: (%S+)')
 		local width = mode and mode:match('(%d+)$')
 		local tx = iwi:match('Tx%-Power: (%d+) dBm')
-		local maxtx = sh('iwinfo ' .. live .. ' txpowerlist'):match('(%d+) dBm[^\n]*\n?$')
+		-- ab OpenWrt 25.12 schreibt iwinfo hier "dbm"
+		local maxtx = sh('iwinfo ' .. live .. ' txpowerlist'):match('(%d+) d[Bb]m[^\n]*\n?$')
 		chtxt = ch or '?'
 		if uci_ch and ch and uci_ch ~= ch then
 			chtxt = chtxt .. ' ' .. c('dim', uci_ch == 'auto' and 'auto' or ('uci' .. uci_ch))

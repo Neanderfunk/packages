@@ -4,7 +4,7 @@ Gluon-Pakete von Neanderfunk (Freifunk im Neanderland): Config-Mode,
 Selbstüberwachung der Knoten, WLAN-Funktionen, Domainwechsel,
 Upgrade-Migrationen und Shell-Werkzeuge für die Arbeit am Knoten. Andere
 Communities können den Feed als Site-Feed einbinden; welche site.conf-Keys ein
-Paket braucht, steht in seinem README. Dieser Branch gehört zu Gluon 2025.1.
+Paket braucht, steht in seinem README. Dieser Branch gehört zu Gluon 2026.1.
 
 ## Paketübersicht
 
@@ -45,12 +45,12 @@ Den Feed in die `modules`-Datei der Site eintragen (neben `site.conf`):
 ```
 GLUON_SITE_FEEDS="neanderfunk"
 PACKAGES_NEANDERFUNK_REPO=https://github.com/Neanderfunk/packages.git
-PACKAGES_NEANDERFUNK_BRANCH=v2025.1.x
+PACKAGES_NEANDERFUNK_BRANCH=v2026.1.x
 PACKAGES_NEANDERFUNK_COMMIT=<commit>
 ```
 
-`<commit>` durch einen Commit des Branches `v2025.1.x` ersetzen (Gluon
-2025.1; für Gluon 2023.2 `v2023.2.x`, für Gluon 2021.1 `v2021.1.x`, jeweils in
+`<commit>` durch einen Commit des Branches `v2026.1.x` ersetzen (Gluon
+2026.1; für Gluon 2025.1 `v2025.1.x`, für Gluon 2023.2 `v2023.2.x`, für Gluon 2021.1 `v2021.1.x`, jeweils in
 `PACKAGES_NEANDERFUNK_BRANCH` und beim Commit). Nutzt die Site schon andere Feeds, `neanderfunk` an das
 vorhandene `GLUON_SITE_FEEDS` anhängen statt es zu ersetzen. Den Namen
 `community` nicht wiederverwenden, das ist der Feed von
@@ -65,12 +65,16 @@ und ob es überhaupt welche braucht, steht in seinem README.
 
 ## Branches und Stand
 
-Dieser Branch gehört zu **Gluon 2025.1.x**. Er wurde am 09.09.2026 von
-`v2023.2.x` abgezweigt und war zu diesem Zeitpunkt byte-identisch damit;
-Unterschiede gibt es nur dort, wo 2025.1 sie nötig macht.
+Dieser Branch gehört zu **Gluon 2026.1**. Er wurde am 25.12.2026 von
+`v2025.1.x` abgezweigt; Unterschiede gibt es nur dort, wo 2026.1 sie nötig
+macht, siehe
+[docs/gluon-2026.1-kompatibilitaet.md](docs/gluon-2026.1-kompatibilitaet.md).
+Im Feld läuft er noch nicht.
 
-**Aus diesem Branch wird die Firmware im Feld gebaut:** Gluon 2025.1, ein
+**Die Firmware im Feld wird aus `v2025.1.x` gebaut:** Gluon 2025.1, ein
 Multi-Domain-Image je Target. Die meisten Knoten im Feld laufen darauf.
+Angaben zu Messungen und Prüfungen in den READMEs stammen von dort, wo nichts
+anderes steht.
 Geräte mit 4 MB Flash (meist zugleich 32 MB RAM, die 4/32-Klasse), für die
 es kein neueres Gluon gibt, bleiben auf Gluon 2021.1 (Branch `v2021.1.x`, bei
 uns „Sackgasse“, weil es von dort keinen Weg zu einem neueren Gluon gibt). Den Branch `v2023.2.x`

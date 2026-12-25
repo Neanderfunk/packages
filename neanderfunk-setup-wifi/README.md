@@ -64,12 +64,15 @@ Aufbau
 
 | Datei | Aufgabe |
 |---|---|
-| `/lib/gluon/setup-mode/rc.d/S19neanderfunk-setup-wifi-wpad` | hostapd im Setup-Mode (bindet `/etc/init.d/wpad` ein), nicht bei `off` |
-| `/lib/gluon/setup-mode/rc.d/S21neanderfunk-setup-wifi` | nach S20network: AP und Bridge `br-setupwifi` (198.51.100.1/24) in `/var/gluon/setup-mode/config`, `ubus call network reload`, `wifi up`; procd-Instanzen für den zweiten dnsmasq und den Timeout |
-| `/lib/gluon/setup-mode/rc.d/S97neanderfunk-setup-wifi-led` | nach Gluons S96led wieder schnell blinken, wenn der AP schon läuft |
+| `/lib/gluon/setup-mode/init.d/neanderfunk-setup-wifi-wpad` (S19) | hostapd im Setup-Mode (bindet `/etc/init.d/wpad` ein), nicht bei `off` |
+| `/lib/gluon/setup-mode/init.d/neanderfunk-setup-wifi` (S21) | nach Gluons `network` (S20): AP und Bridge `br-setupwifi` (198.51.100.1/24) in `/var/gluon/setup-mode/config`, `ubus call network reload`, `wifi up`; procd-Instanzen für den zweiten dnsmasq und den Timeout |
+| `/lib/gluon/setup-mode/init.d/neanderfunk-setup-wifi-led` (S97) | nach Gluons `led` (S96) wieder schnell blinken, wenn der AP schon läuft |
 | `/etc/hotplug.d/button/60-neanderfunk-setup-wifi` | Kurzdruck → `ctl button` |
 | `/lib/gluon/neanderfunk-setup-wifi/ctl` | `up`, `button`, `down`, `timeout`, `status` |
 | `/lib/gluon/neanderfunk-setup-wifi/lib.sh` | Konfiguration, Namen, LED, uci |
+
+Die Skripte liegen in `init.d/`, die Startreihenfolge geben Symlinks in
+`setup-mode/rc.d/` vor (ab Gluon 2026.1, wie bei Gluons eigenen).
 
 Der AP kommt auf das erste 2.4-GHz-Radio (jedes Handy hat eins, kein
 DFS-Warten), sonst auf das erste Radio; die übrigen Radios bleiben aus. Ohne
@@ -97,15 +100,11 @@ Voraussetzungen in der Firmware
 Zwei Stellen in Gluons eigenen Dateien bleiben ein Firmware-Patch (zwei
 Pakete können dieselbe Datei nicht besitzen):
 
-- `S60dnsmasq` (gluon-setup-mode): die erste Instanz fest an `br-setup`
+- `init.d/dnsmasq` (gluon-setup-mode): die erste Instanz fest an `br-setup`
   (`--interface=br-setup --bind-dynamic`), damit die zweite an `br-setupwifi`
   laufen kann.
 - `cgi-bin/portal` (gluon-config-mode-core): Rückleitung auf `SERVER_ADDR`,
   also 198.51.100.1 im WLAN und 192.168.1.1 am LAN.
-
-Trägt die Firmware noch den früheren Patch (erkennbar an `SETUP_WIFI_ADDR` in
-`S20network`), hält sich das Paket ganz heraus: kein zweiter AP, kein zweiter
-dnsmasq, kein zweiter hostapd.
 
 Geprüft
 -------

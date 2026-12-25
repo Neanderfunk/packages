@@ -191,6 +191,12 @@ mit schlechtem, aber vorhandenem Gateway wechselte nie auf die Offline-SSID.
 An zwei Geräten gemessen. Mit einfachen Anführungszeichen kommt der Wert
 korrekt heraus (255 bzw. 254).
 
+### Abgleich mit Upstream (25.12.2026)
+
+Der PR #180 ist als `ab53413` in den community-packages. Nicht übernommen: Er
+behebt das seltene Zählen bei großem `switch_timeframe`, wir nutzen 2 Minuten.
+`first` hat Upstream gestrichen, hier bleibt es gültig.
+
 ### Abgleich mit Upstream (16.10.2026)
 
 Vor dem RC-Build 2025.1 gegen `ffac-ssid-changer` und den offenen

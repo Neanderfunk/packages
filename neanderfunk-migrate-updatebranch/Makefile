@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-migrate-updatebranch
-PKG_VERSION:=v2018.1
-PKG_RELEASE:=5
+PKG_VERSION:=2018.1
+PKG_RELEASE:=6
 
 include $(TOPDIR)/../package/gluon.mk
 include ../neanderfunk.mk

@@ -34,13 +34,6 @@ sw_in_setup_mode() {
 	[ -d /var/gluon/setup-mode ]
 }
 
-# Enthaelt das Image noch den frueheren Firmware-Patch setup-mode-wifi? Dann
-# baut dessen S20network das WLAN selbst, und dieses Paket haelt sich raus -
-# zwei APs und zwei dnsmasq auf br-setupwifi gingen nicht gut.
-sw_legacy_patch() {
-	grep -q 'SETUP_WIFI_ADDR' /lib/gluon/setup-mode/rc.d/S20network 2>/dev/null
-}
-
 # Einstellungen aus der site.conf (mit den Vorgaben von oben) als
 # Shell-Variablen SW_START, SW_SECURITY, SW_KEY, SW_TIMEOUT.
 sw_conf() {

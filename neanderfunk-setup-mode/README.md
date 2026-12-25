@@ -96,8 +96,8 @@ Ein Knoten, der im Setup-Mode vergessen wird, kommt nach einer Frist (Vorgabe
 einem nie eingerichteten Knoten bleiben es die Standardwerte. Anlass: ein
 Testgerät, gut 25 h im Setup-Mode vergessen (04.10.2026).
 
-Dateien: `/lib/gluon/setup-mode/rc.d/S98neanderfunk-setup-autoexit` startet
-beim Eintritt in den Setup-Mode eine procd-Instanz mit
+Dateien: `/lib/gluon/setup-mode/init.d/neanderfunk-setup-autoexit` (Symlink
+`rc.d/S98…`) startet beim Eintritt in den Setup-Mode eine procd-Instanz mit
 `/lib/gluon/neanderfunk-setup-mode/autoexit run <sekunden>`. Die Frist misst
 `sleep`, also unabhängig von der Uhrzeit (die steht im Setup-Mode ohne NTP).
 

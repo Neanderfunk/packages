@@ -103,13 +103,14 @@ EXPIRES=2026-10-02 12:00:00+02:00
 `site_code` nach dem Umzug. Die vollständige Formatbeschreibung steht in
 [docs/MANIFEST-FORMAT.md](docs/MANIFEST-FORMAT.md).
 
-## Auf einem Knoten mit opkg installieren
+## Auf einem Knoten nachinstallieren
 
-`opkg install neanderfunk-nodeplacer_*.ipk` funktioniert, aber das postinst
+Bis Gluon 2025.1 ging `opkg install neanderfunk-nodeplacer_*.ipk`, aber das postinst
 lässt `check_site.lua` gegen die `site.json` des Knotens laufen, und opkg
 meldet dabei postinst-Status 1. Die Ursache ist offen: Laut `check_site.lua`
 sind alle Felder optional, am fehlenden `nodeplacer`-Block allein liegt es
-also nicht. Die Dateien werden trotzdem installiert. Im Image-Build läuft die Prüfung zur Build-Zeit.
+also nicht. Die Dateien werden trotzdem installiert. Mit apk (ab Gluon 2026.1,
+`apk add --allow-untrusted <datei>.apk`) ist es noch nicht ausprobiert. Im Image-Build läuft die Prüfung zur Build-Zeit.
 
 ## Dateien
 

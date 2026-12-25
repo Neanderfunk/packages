@@ -19,14 +19,13 @@
 case "$1" in
 	up|button)
 		sw_in_setup_mode || { echo 'ctl: nur im Setup-Mode' >&2; exit 1; }
-		sw_legacy_patch && exit 0
 		sw_conf
 		[ "$SW_START" = off ] && exit 0
 		# Sekunden seit dem Boot, nicht die Uhrzeit (die im Setup-Mode ohne NTP
 		# ohnehin nicht stimmt)
 		cut -d. -f1 /proc/uptime > "$SW_ACTIVE"
 		sw_log "setup WLAN on ($1), off again after $SW_TIMEOUT s"
-		/lib/gluon/setup-mode/rc.d/S21neanderfunk-setup-wifi start
+		/lib/gluon/setup-mode/init.d/neanderfunk-setup-wifi start
 		;;
 	timeout)
 		sleep "${2:-1200}"

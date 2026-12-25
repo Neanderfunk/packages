@@ -242,8 +242,9 @@ Unter `output/packages/gluon-<site>-<release>/<target>/` (bei uns
 zielspezifische Pakete (`scripts/copy_output.lua`). Pakete aus Site-Feeds
 wie `neanderfunk-*` landen unter `openwrt/bin/packages/<arch>/<feed>/` und
 werden nicht kopiert. Das ist Gluons Verhalten, kein Fehler: Sie stecken nur
-im Image. Nachinstallieren per opkg geht für sie deshalb nicht; die
-installierte Version zeigt `opkg list-installed` auf dem Knoten.
+im Image. Nachinstallieren aus dem Netz geht für sie deshalb nicht; die
+installierte Version zeigt auf dem Knoten `apk list --installed` (bis Gluon
+2025.1 `opkg list-installed`).
 
 Zwei `device`-Abschnitte für denselben Port
 -------------------------------------------

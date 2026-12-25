@@ -13,7 +13,7 @@ local uci = require('simple-uci').cursor()
 local pkg_i18n = i18n 'neanderfunk-nodeplacer'
 
 -- 510-nodeplacer legt diese Section immer an, aber nicht davon ausgehen,
--- dass nodeplacer selbst schon gelaufen ist (etwa direkt nach einem opkg
+-- dass nodeplacer selbst schon gelaufen ist (etwa direkt nach einem apk
 -- install).
 if not uci:get('nodeplacer', 'settings') then
 	uci:section('nodeplacer', 'nodeplacer', 'settings')

@@ -34,7 +34,7 @@ packages {
 `ffgraz-config-mode-theme-funkfeuer` in den community-packages.
 
 Geprüft im Lauf `26091206bro`: Die Abwahl `-gluon-config-mode-theme`
-greift ohne opkg-Konflikt. Im WDR3600-Image waren beide neanderfunk-Pakete
+greift ohne Paketkonflikt. Im WDR3600-Image waren beide neanderfunk-Pakete
 drin, `gluon-config-mode-theme` nicht.
 
 Einzelheiten

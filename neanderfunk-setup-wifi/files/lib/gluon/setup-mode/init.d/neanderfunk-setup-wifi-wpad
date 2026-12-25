@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# hostapd fuer das Setup-WLAN. Der Setup-Mode startet nur die Skripte aus
+# setup-mode/init.d (Symlinks in rc.d), also wird das normale /etc/init.d/wpad (hostapd-common)
+# von hier eingebunden; netifd braucht dessen ubus-Objekt.
+#
+# Nicht, wenn das Setup-WLAN aus ist (start = 'off').
+
+. /lib/gluon/neanderfunk-setup-wifi/lib.sh
+
+[ -f /etc/init.d/wpad ] || exit 0
+sw_conf
+[ "$SW_START" = off ] && exit 0
+
+. /etc/init.d/wpad
