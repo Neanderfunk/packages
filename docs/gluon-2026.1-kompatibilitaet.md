@@ -1,9 +1,11 @@
 # Neanderfunk-Pakete gegen Gluon 2026.1
 
 Prüfung am Quelltext vom 25.12.2026: Gluon 2025.1 (`ac283dfb`) gegen
-`v2026.1` (`02a62062`), dazu OpenWrt 24.10 gegen 25.12. **Noch kein Image
-gebaut, nichts auf einem Knoten mit 2026.1 gelaufen.** Was nur dort zu klären
+`v2026.1` (`02a62062`), dazu OpenWrt 24.10 gegen 25.12. Was nur am Gerät zu klären
 ist, steht am Ende.
+
+Seit dem ersten Probebau (26122502bro) auch in x86-VMs geprüft, siehe
+„Geprüft am Image“.
 
 Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
 
@@ -51,6 +53,21 @@ Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
 - **Dateikonflikte:** keine, außer mit den Originalen, zu denen die Forks
   ohnehin `CONFLICTS` setzen, und dem abgewählten Gluon-Theme.
 
+## Geprüft am Image (26122502bro, x86-64 in QEMU, 25.12.2026)
+
+Drei Karten (e1000, virtio, e1000), sysupgrade von 26122313sta:
+
+- Aus `eth0`/`eth1`/`eth2` werden `enp0s5`/`enp0s8`/`enp0s16`. LAN, WAN und
+  die dritte Karte (`iface_eth2`, Rolle client) bleiben an ihrer Karte, auch
+  wenn LAN und WAN vorher von Hand getauscht waren. `primary_mac` bleibt.
+- Setup-Mode: alle Dienste laufen aus `init.d/`, die Seite kommt, das Ende
+  nach 24 h ist scharf. Ohne Funk, also ohne Setup-WLAN.
+- Die Meldung `Usage: /sbin/wifi` beim Start des Setup-Modes kommt von Gluon
+  (`wifi reload_legacy` gibt es in 25.12 nicht mehr) und stört nicht.
+- Gefunden und behoben: `neanderfunk-legacy-migrate` merkte sich
+  virtio-Karten als `virtioN`. N verschiebt sich mit jedem weiteren
+  virtio-Gerät, jetzt gilt die PCI-Adresse.
+
 ## community-packages
 
 - `ffda-node-whisperer` (4856601, 5672797): Unser Fork steht schon auf
@@ -67,7 +84,6 @@ Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
 
 ## Offen, nur am Gerät zu klären
 
-- Setup-Mode: AP, Portal, Tastendruck, Timeout und das Ende nach 24 h.
-- x86 mit zwei und mehr Karten: Sprung von 2025.1, Rollen bleiben an der Karte.
+- Setup-Mode mit Funk: AP, Portal, Tastendruck.
 - `check_hostapd.sh` und `ssid-changer` mit den ucode-WLAN-Skripten.
 - Speicherbedarf auf 64-MB-Geräten.
