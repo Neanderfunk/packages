@@ -111,7 +111,7 @@ found, keeping“).
   nach PCI-Adresse. Quelle: `netdevices.mk` und `target/linux/x86/*/config-*`
   der fünf Versionen, die Regeln sind dort gleich. Aus der alten
   network-Konfiguration (`network_gluon-old`) kommt, wofür jede ethN benutzt
-  wurde: WAN-Bridge, Mesh (`batadv`/`gluon_mesh`, nur wenn an), Client-Bridge.
+  wurde: WAN-Bridge, Mesh (`batadv`, `gluon_mesh`, `gluon_wired`, nur wenn an), Client-Bridge.
   Gebunden werden:
   - WAN: `wan_ifname`, gegengeprüft mit der alten WAN-Bridge,
   - LAN: `lan_ifname`, sonst die Mesh-Karte, sonst die Client-Karte, sonst die

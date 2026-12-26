@@ -183,7 +183,8 @@ end
 -- 11_network-migrate-bridges hat Bridge-Ports nur nach device/ports
 -- umgezogen). Ergebnis: { eth0 = { wan = true }, eth1 = { mesh = true },
 -- eth2 = { client = true } }; nur einfache ethN, keine VLANs.
-local mesh_protos = { batadv = true, gluon_mesh = true, batadv_hardif = true }
+-- gluon_wired: Kabel-Mesh in Gluon 2018.1 bis 2021.1
+local mesh_protos = { batadv = true, gluon_mesh = true, gluon_wired = true, batadv_hardif = true }
 
 function M.old_usage(uci)
 	local cfg = 'network_gluon-old'
