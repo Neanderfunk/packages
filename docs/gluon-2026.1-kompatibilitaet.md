@@ -159,8 +159,15 @@ Gerät geprüft sind nur MR80X v2 und EX400.
   Sektion, die `eth1.1` oder `eth0.2` ausdrücklich nennt (von Hand oder mit
   `portrole eth1.1 …` angelegt), zeigt danach ins Leere.
   `nodestatus` und die Seite „Ports“ erkannten den Switch nur am VLAN-Namen;
-  behoben in `neanderfunk-banner` und `neanderfunk-port-roles`. Das Upgrade
-  selbst ist auf keinem dieser Geräte geprüft.
+  behoben in `neanderfunk-banner` und `neanderfunk-port-roles`. Gluon selbst
+  ist nicht betroffen, und `swconfig` ist im Image. Am TL-WR1043ND v2 lief die
+  neue Switch-Belegung mit 2025.1 zur Laufzeit, samt Mesh über Kabel an `eth1`;
+  WAN war ohne Kabel. Das Upgrade selbst ist noch auf keinem dieser Geräte
+  geprüft.
+- **DSA für diese Geräte:** OpenWrt hatte den Archer C7 v1/v2 am 18.09.2026 in
+  `main` auf DSA umgestellt (openwrt#24011) und am 22.09. zurückgenommen
+  (openwrt#25308): Bootschleife, ausfallende Ports am QCA8327 und deutlich
+  langsameres Routing. 25.12 blieb bei swconfig.
 - **Netgear Orbi RBS40, RBS50 und SRS60:** Alle Ports gelten jetzt als LAN, es gibt
   keinen WAN-Port mehr. Gluon behandelt das Gerät dann wie eines mit nur einer
   Portgruppe.
