@@ -1340,8 +1340,16 @@ for l in sh('batctl tg'):gmatch('[^\n]+') do
 	if l:match('^%s*%*') and l:match('%[[^%]]*W[^%]]*%]') then meshclients = meshclients + 1 end
 end
 
+-- Ab Gluon 2026.1 fehlt der Zaehler eines Bandes, das der Knoten nicht hat;
+-- dann steht auch hier nichts dazu. Fehlen alle, ist der Wert unbekannt.
+local wificl = {}
+for _, b in ipairs({ { '2G', cl.wifi24 }, { '5G', cl.wifi5 }, { '6G', cl.wifi6 } }) do
+	if b[2] then table.insert(wificl, b[1] .. ' ' .. b[2]) end
+end
+wificl = #wificl > 0 and table.concat(wificl, '  ') or '?'
+
 row('Clients', 'lokal ' .. (cl.total or '?') .. ((has_wifi and wired) and ('  Kabel ' .. wired) or ''),
-	has_wifi and ('WLAN 2G ' .. (cl.wifi24 or '?') .. '  5G ' .. (cl.wifi5 or '?')) or '',
+	has_wifi and ('WLAN ' .. wificl) or '',
 	'im Mesh ' .. (batctl_ok and meshclients or '?'))
 
 -- ddhcpd (neanderfunk-ddhcpd): dieselben Werte wie der Block "DHCP (ddhcpd)"
@@ -1554,10 +1562,11 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 
 	band = band and band:upper() or '?'
 
-	-- Clients je Band aus respondd (dieselben Zahlen wie auf der Karte)
+	-- Clients je Band aus respondd (dieselben Zahlen wie auf der Karte);
+	-- wifi24/wifi5 enthalten die OWE-Clients schon
 	local cls = stats.clients or {}
-	local key = ({ ['2G'] = '24', ['5G'] = '5' })[band]
-	local clients = key and ((tonumber(cls['wifi' .. key]) or 0) + (tonumber(cls['owe' .. key]) or 0)) or '?'
+	local key = ({ ['2G'] = '24', ['5G'] = '5', ['6G'] = '6' })[band]
+	local clients = key and (tonumber(cls['wifi' .. key]) or 0) or '?'
 
 	local label = 'Radio' .. radio:match('%d+$')
 	if rdisabled then
