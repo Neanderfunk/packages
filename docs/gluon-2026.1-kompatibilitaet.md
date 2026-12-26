@@ -189,12 +189,12 @@ Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
 - RAM: rund 9 MB verfügbar, wenige Minuten nach dem Start. Ein Probelauf des
   Autoupdaters mit vollem Image-Download ging ohne OOM durch.
 - In `distfeeds.list` ist die Zeile mit `/targets/` auskommentiert.
-- Offen: WAN und VPN (kein Kabel am WAN-Port), Dauerbetrieb auf 64 MB.
+- WAN und VPN: siehe „Nachprüfung mit 26122617bro“. Offen: Dauerbetrieb.
 
 ## Upgrade auf weiteren Geräten (26122603bro, 26.12.2026)
 
-Von 26122313sta per Autoupdater: Xiaomi Mi 4A Gigabit, zwei weitere
-MT7621-Geräte (Mi 4A, COVR-X1860), NWA55AXE, zwei D-Link M60, MR80X v2 und
+Von 26122313sta per Autoupdater: zwei Xiaomi Mi 4A Gigabit,
+COVR-X1860, NWA55AXE, zwei D-Link M60, MR80X v2 und
 WS-AP3825i. Alle kamen von selbst zurück, mit denselben Mesh-Nachbarn und
 VPN-Verbindungen wie vorher. In uci ändert sich je Gerät nur:
 `hop_penalty='0'` an `mesh_radioN` fällt weg (wirksam bleibt 0), `zonename`
@@ -213,13 +213,41 @@ deshalb nie, erst hostapd setzt das Land, und das ist zu spät:
   normal. Vermutlich gilt beim Beitritt noch die Welt-Regdomain, die auf 12
   und 13 kein Senden von sich aus erlaubt.
 - **Weniger Sendeleistung auf 2.4 GHz** (vorher, 26122603bro): M60 30/20 dBm,
-  COVR-X1860 26/20, Mi 4A und Mi 4A Gigabit 23/20, EX400 21/20. Unverändert
+  COVR-X1860 26/20, Mi 4A Gigabit 23/20, EX400 21/20. Unverändert
   bei MR80X v2, NWA55AXE, WS-AP3825i und TL-WR1043ND v2.
 
-Mit korrigierter `mac80211.sh` an M60, COVR-X1860, Mi 4A und EX400 geprüft:
+Mit korrigierter `mac80211.sh` an M60, COVR-X1860, Mi 4A Gigabit und EX400 geprüft:
 „Setting country code to TW“ im Log, Mesh auf Kanal 13 da, Sendeleistung wie
 vorher. Die Korrektur liegt im Repo mit den Gluon-Patches. **Ohne sie nicht
-ausrollen.**
+ausrollen.** Im Image geprüft, siehe nächster Abschnitt.
+
+## Nachprüfung mit 26122617bro (26.12.2026)
+
+Elf Testgeräte per Autoupdater von 26122603bro gehoben, dazu x86-VMs. Alles
+aus dem Image, nichts eingespielt. uci ist auf allen elf Geräten gleich
+geblieben.
+
+- **Sendeleistung 2.4 GHz** ohne Eingriff wie unter 2025.1: M60 30 dBm,
+  COVR-X1860 26, Mi 4A Gigabit 23, EX400 21.
+- **Kanal 12 und 13:** `mesh0` am M60 nach dem Start aktiv, Verbindung zu
+  einem zweiten M60 auf beiden Kanälen.
+- **Kabel-Mesh mit mehreren Karten (x86):** 10 von 10 Starts in Ordnung.
+- **Migration:** fünf Karten von 2025.1 und aus einer nachgebauten
+  2021.1-Konfiguration, alle Rollen richtig.
+- **SSH:** Anmeldung mit ECDSA P-256, P-384 und P-521 auf allen elf Geräten.
+  Ein OpenSSH-Client, der den ed25519-Hostkey kennt, warnt nicht. In den Images
+  für ramips-mt76x8 fehlt ECDSA, dort lief 2026.1 noch auf keinem Gerät.
+- **TL-WR1043ND v2, WAN und VPN:** ein LAN-Port zur Laufzeit ins WAN-VLAN
+  gelegt. Adresse und Tunnel nach weniger als 45 s, 30 Mbit/s in Senderichtung
+  durch den Tunnel, gut zehn Minuten ohne Abriss. Verfügbarer RAM dabei 2.5
+  bis 5 MB statt 7 bis 8 MB ohne VPN, kein OOM. `nodestatus` meldet
+  „RAM knapp“.
+- **Tunneldigger meldet `errno=1`** für einige Sekunden nach jedem Neuladen
+  der Firewall. Am langsamen TL-WR1043ND v2 aufgefallen, der Tunnel bleibt
+  stehen.
+- **WS-AP3825i:** Der erste Start nach dem Upgrade dauert rund sechs Minuten
+  länger, weil jffs2 den NOR-Flash löscht (345 s laut Kernel-Log). Nicht den
+  Strom ziehen.
 
 ## Regressionstest in x86-VMs (26122603bro, 26.12.2026)
 
