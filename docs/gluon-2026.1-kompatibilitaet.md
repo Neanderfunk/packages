@@ -42,7 +42,9 @@ Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
   MAC und Gerätepfad, nicht an den Namen (siehe dessen README).
   `neanderfunk-port-roles` und `portrole` nehmen jeden Portnamen. Eine
   vorhandene Sektion behält ihren Namen: `gluon.iface_eth2` heißt weiter so,
-  zeigt aber auf `enp3s0`, und `portrole eth2 <rolle>` gilt weiter.
+  zeigt aber auf `enp3s0`, und `portrole eth2 <rolle>` gilt weiter. Beim
+  Sprung von 2025.1 konnten zwei weitere Karten ihre Rollen tauschen (siehe
+  „Regressionstest in x86-VMs“).
 - **6 GHz:** Gluon kennt jetzt `wifi6` und `band_6g`. Kanal und Breite von
   6-GHz-Radios lassen unsere Pakete, wie Gluon sie setzt.
   `channel`, `portrole ... hp` und die Client-Zahl in `nodestatus` kennen
@@ -186,6 +188,27 @@ Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
   Autoupdaters mit vollem Image-Download ging ohne OOM durch.
 - In `distfeeds.list` ist die Zeile mit `/targets/` auskommentiert.
 - Offen: WAN und VPN (kein Kabel am WAN-Port), Dauerbetrieb auf 64 MB.
+
+## Regressionstest in x86-VMs (26122603bro, 26.12.2026)
+
+- **Weitere Karten tauschten ihre Rollen (behoben).** 2025.1 lädt igb vor
+  e1000, 2026.1 umgekehrt. Aus `eth2` (igb, client) und `eth3` (e1000, mesh)
+  wurden nach dem Upgrade vertauschte Karten, das Mesh lag am Client-Port. LAN
+  und WAN waren richtig. `neanderfunk-legacy-migrate` 5 stellt die Namen vor
+  Gluons `020-interfaces` richtig. Geprüft mit fünf und sieben Karten (virtio,
+  vmxnet3, igb, e1000, e1000e, 8139cp, pcnet32), samt VLAN.
+- **`nodestatus` zeigte „5G ?“ auf Knoten ohne 5 GHz (behoben).** Gluon 2026.1
+  meldet `clients.wifi24`, `wifi5` und `owe*` nur noch für vorhandene Bänder.
+  Nebenbei behoben: Die Spalte Clients je Radio zählte OWE-Clients doppelt,
+  schon unter 2025.1.
+- **respondd:** sonst gleiche Felder und Typen wie 2025.1, verglichen an zwei
+  VMs und zwei MR80X v2. Karte und Adressbuch nehmen die Knoten ohne
+  Parserfehler auf.
+- **Setup-Mode:** alle Seiten bis auf Versionsangaben und Portnamen gleich wie
+  unter 2025.1. Der Assistent speichert im Browser (Name, Kontakt, Passwort),
+  der Knoten startet neu und kommt in `25_hvb` mit VPN hoch.
+- **Ortung (`locate`):** Meldung 74 s nach dem Start, vom Locator
+  vollständig angenommen.
 
 ## community-packages
 

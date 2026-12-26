@@ -34,6 +34,7 @@ Gluons eigene:
 | `015-neanderfunk-legacy-version` | einmal, nur Herkunft 2014.x | `gluon_version` aus `/lib/gluon/version/core`, sonst gilt der Knoten als neu (Hostname, WAN-proto) |
 | `018z-neanderfunk-ifbind-anchor` | x86, einmal | alte Aufzählung nachbauen, WAN, LAN und weitere Karten an die Karte binden, nur bei Herkunft vor 2022.1 |
 | `019-migrate-interface-order` | Gluon | tauscht LAN/WAN nach alter Treiber-Ladereihenfolge (ab 2022.1) |
+| `019z-neanderfunk-ifbind-extra` | x86, einmal, nur Herkunft 2025.1 | weitere Karten mit eigener Rolle (`gluon.iface_eth2` ...) auf den neuen Namen derselben Karte |
 | `020-interfaces` | Gluon | setzt `lan_ifname`/`wan_ifname` neu (x86: eth0/eth1) |
 | `020a-neanderfunk-ifbind` | x86, **jedes Mal** | `lan_ifname`/`wan_ifname` und `gluon.iface_extra_*` auf die gebundenen Karten |
 | `020z-neanderfunk-legacy-migrate` | einmal, nur alte Herkunft | Konfiguration migrieren (unten) |
@@ -134,6 +135,15 @@ found, keeping“).
   vorher `network.client.macaddr` der alten Konfiguration, dort hat die alte
   Firmware bei jedem Upgrade `primary_mac` eingetragen (2014.4:
   `310-gluon-mesh-batman-adv-core-mesh`); sonst die MAC der alten eth0.
+- **Herkunft 2025.1, weitere Karten:** Ab 2026.1 heißen die Karten nach
+  Steckplatz (`enp0s5`). Gluons `020` übersetzt `eth2` in die dritte Karte der
+  neuen Ladereihenfolge; 2026.1 lädt aber e1000 vor igb und pcnet32 vor r8169,
+  2025.1 umgekehrt. Zwei solche Karten mit eigener Rolle tauschten dadurch
+  Client und Mesh. `019z` läuft davor, baut die Reihenfolge von 2025.1 nach
+  (abgelesen aus `/proc/modules`), prüft sie an den gebundenen LAN- und
+  WAN-Karten und trägt die richtigen Namen ein, auch für VLANs (`eth4.8`).
+  Geht die Prüfung nicht auf, bleibt es bei Gluons Zuordnung, mit Meldung im
+  Syslog. Herkunft 2022.1 bis 2023.2 ist nicht abgedeckt.
 - **Herkunft ab 2022.1:** `019` entscheidet (es kennt die echte alte
   Ladereihenfolge), `020a` bindet danach den Stand.
 - **Ohne Bindung** (Neuinstallation, mehr als zwei Karten) bindet `020a` den

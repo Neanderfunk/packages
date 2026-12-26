@@ -142,6 +142,42 @@ function M.old_order(nics, geode)
 	return ret
 end
 
+-- Dieselbe Frage fuer Gluon 2025.1 (OpenWrt 24.10): Dort laedt kmodloader in
+-- einer eigenen Reihenfolge, nicht nach Dateinamen. Abgelesen am 26.12.2026 aus
+-- /proc/modules von 26122313sta (x86-64), auf vier VMs gleich; 2026.1 laedt
+-- e1000 vor igb und pcnet32 vor r8169. Vorn stehen die fest eingebauten
+-- Treiber (vif: xen-netfront), ebenfalls in fester Reihenfolge.
+local order_2025 = {
+	'virtio_net', 'vmxnet3', 'vif',
+	'tg3', 'igc', 'igb', 'r8169', 'ena', 'natsemi', 'amd-xgbe', 'e1000', 'ixgbe', '3c59x',
+	'stmmac', 'dwmac-intel', '8139cp', '8139too', '8390', 'bnx2', 'e100', 'e1000e', 'forcedeth',
+	'hso', 'ipheth', 'ne2k-pci', 'pcnet32', 'pegasus', 'r8152', 'sis900', 'sky2', 'tulip',
+	'via-rhine', 'via-velocity', 'asix', 'ax88179_178a', 'cdc_eem', 'cdc_ether', 'cdc_ncm',
+	'cdc_subset', 'dm9601', 'mcs7830', 'rndis_host', 'smsc95xx', 'sr9700',
+}
+local index_2025 = {}
+for i, d in ipairs(order_2025) do
+	index_2025[d:gsub('-', '_')] = i
+end
+
+function M.order_2025(nics)
+	local keyed = {}
+	for _, n in ipairs(nics) do
+		local d = n.driver
+		local i = d and index_2025[(d:gsub('-', '_'))]
+		if not i then
+			return nil, 'unknown driver ' .. tostring(d) .. ' on ' .. n.name
+		end
+		table.insert(keyed, { key = string.format('%02d %s', i, n.dev), nic = n })
+	end
+	table.sort(keyed, function(a, b) return a.key < b.key end)
+	local ret = {}
+	for i, e in ipairs(keyed) do
+		ret[i] = e.nic
+	end
+	return ret
+end
+
 -- Wofuer die alte Firmware ihre Karten benutzt hat, aus network_gluon-old
 -- (001-reset-uci hat sie dorthin verschoben; OpenWrts
 -- 11_network-migrate-bridges hat Bridge-Ports nur nach device/ports

@@ -1,0 +1,69 @@
+#!/usr/bin/lua
+-- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+-- SPDX-License-Identifier: BSD-3-Clause
+--
+-- x86, einmalig beim Sprung von 2025.1: weitere Karten mit eigener Rolle
+-- (gluon.iface_eth2, auch VLANs wie eth4.8) auf den neuen Namen ihrer Karte
+-- umstellen, BEVOR Gluons 020-interfaces das tut. 020 nimmt fuer ethN die N-te
+-- Karte der NEUEN Reihenfolge; 2026.1 laedt e1000 aber vor igb (2025.1
+-- umgekehrt), damit tauschen zwei solche Karten ihre Rollen. LAN und WAN
+-- betrifft das nicht, die stellt 020a an der MAC zurueck.
+--
+-- Hier wird die Reihenfolge von 2025.1 nachgebaut (neanderfunk/ifbind.lua) und
+-- mit den gebundenen LAN/WAN-Karten gegengeprueft. Passt etwas nicht, bleibt es
+-- bei Gluons Zuordnung. Die neuen Namen haengen am Steckplatz bzw. an der MAC;
+-- danach ist hier nichts mehr zu tun.
+
+local platform = require 'gluon.platform'
+local sysconfig = require 'gluon.sysconfig'
+if not platform.match('x86') or not (sysconfig.gluon_version or ''):match('^v?2025%.') then
+	return
+end
+
+local uci = require('simple-uci').cursor()
+local sections = {}
+uci:foreach('gluon', 'interface', function(i)
+	local base, suffix = (i.name or ''):match('^(eth%d+)(.*)$')
+	if base and not i.neanderfunk_bind then
+		table.insert(sections, { id = i['.name'], base = base, suffix = suffix })
+	end
+end)
+if #sections == 0 then
+	return
+end
+
+local ifbind = require 'neanderfunk.ifbind'
+local nics = ifbind.nics()
+
+local function fail(reason)
+	print('neanderfunk-ifbind: extra ports left to Gluon, ' .. reason .. '; check their roles by hand')
+	os.execute("logger -t neanderfunk-ifbind -p daemon.warn 'extra ports not checked: " .. reason:gsub("'", '') .. "' 2>/dev/null")
+end
+
+local order, why = ifbind.order_2025(nics)
+if not order then
+	return fail(why)
+end
+local old = {}
+for i, n in ipairs(order) do
+	old['eth' .. (i - 1)] = n
+end
+
+for _, role in ipairs({ 'lan', 'wan' }) do
+	local name = sysconfig[role .. '_ifname']
+	local bound = ifbind.find(nics, sysconfig['neanderfunk_bind_' .. role])
+	if name and name:match('^eth%d+$') and bound and old[name] ~= bound then
+		return fail(role .. ' was ' .. name .. ', but its card is ' .. bound.name)
+	end
+end
+
+for _, s in ipairs(sections) do
+	local n = old[s.base]
+	if not n then
+		fail('no card for ' .. s.base)
+	elseif n.name ~= s.base then
+		print(string.format('neanderfunk-ifbind: %s %s -> %s', s.id, s.base .. s.suffix, n.name .. s.suffix))
+		uci:set('gluon', s.id, 'name', n.name .. s.suffix)
+	end
+end
+uci:save('gluon')
