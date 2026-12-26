@@ -136,6 +136,35 @@ ohne WAN und ohne Clients.
   der Pfad unter `/sys/class/ieee80211/` geändert hat. OpenWrt pflegt diese
   Listen nur für seine eigenen Geräte.
 
+## Alle Geräte: was sich von 2025.1 auf 2026.1 ändert (26.12.2026)
+
+Verglichen aus den Quellen und den Metadaten der Images 26122313sta und
+26122515bro, für alle 374 Boards, die Gluon oder unsere Patches kennen. Am
+Gerät geprüft sind nur MR80X v2 und EX400.
+
+- **Funkpfade:** Ohne Umstellung bleibt nur der MR80X v2 (siehe oben). Auf
+  ipq40xx, ipq806x und ipq807x heißt der Knoten jetzt `pcie@` statt `pci@`;
+  das stellt `05-wifi-migrate` dort für alle Boards um.
+- **`compat_version`:** Alle 398 Images, die es in beiden Bauten gibt und die
+  Metadaten tragen, haben denselben Wert, außer dem Banana Pi BPI-R3 (1.2
+  auf 1.3, erster SFP-Port heißt `sfp1`). Ob ein einzelner Knoten noch einen
+  älteren Wert trägt, steht nur auf ihm selbst (`system.@system[0].compat_version`).
+- **Gerätename:** Kein Image verliert einen Namen, unter dem sich ein Gerät
+  mit 2025.1 meldet.
+- **Archer C7 v2, Archer C5 v1, TL-WR1043ND v2/v3, NBG6616, NBG6716,
+  DAP-2695, LibreRouter:** Der Switch hat je Rolle einen eigenen CPU-Port.
+  OpenWrt nutzt ihn jetzt ohne VLAN-Tag, LAN und WAN heißen `eth1` und `eth0`
+  statt `eth1.1` und `eth0.2`. Gluon baut die Netzkonfiguration samt Switch
+  beim Upgrade neu, `/lan` und `/wan` zeigen danach auf die neuen Namen. Eine
+  Sektion, die `eth1.1` oder `eth0.2` ausdrücklich nennt (von Hand oder mit
+  `portrole eth1.1 …` angelegt), zeigt danach ins Leere.
+  `nodestatus` und die Seite „Ports“ erkannten den Switch nur am VLAN-Namen;
+  behoben in `neanderfunk-banner` und `neanderfunk-port-roles`. Das Upgrade
+  selbst ist auf keinem dieser Geräte geprüft.
+- **Netgear Orbi RBS40, RBS50 und SRS60:** Alle Ports gelten jetzt als LAN, es gibt
+  keinen WAN-Port mehr. Gluon behandelt das Gerät dann wie eines mit nur einer
+  Portgruppe.
+
 ## community-packages
 
 - `ffda-node-whisperer` (4856601, 5672797): Unser Fork steht schon auf

@@ -6,6 +6,7 @@
 
 local bit = require 'bit32'
 local hash = require 'hash'
+local json = require 'jsonc'
 local sysconfig = require 'gluon.sysconfig'
 local unistd = require 'posix.unistd'
 local util = require 'gluon.util'
@@ -36,11 +37,31 @@ function M.is_vlan(port)
 	return port:find('.', 1, true) ~= nil
 end
 
---- Ein Port, der sich einzeln verwenden laesst: eigenes Netdev und kein VLAN.
---- Hinter swconfig haengen alle LAN-Ports an einem "eth0.1"; die bleiben, wie
---- sie sind.
+local cpu_ports
+
+--- CPU-Port eines swconfig-Switches laut board.json. Hat der Switch je Rolle
+--- einen eigenen CPU-Port, nennt OpenWrt ab 25.12 ihn selbst als LAN oder WAN
+--- (Archer C7 v2, TL-WR1043ND v2: eth1 und eth0 statt eth1.1 und eth0.2).
+function M.is_switch_cpu(port)
+	if not cpu_ports then
+		cpu_ports = {}
+		local board = json.load('/etc/board.json') or {}
+		for _, switch in pairs(board.switch or {}) do
+			for _, p in ipairs(switch.ports or {}) do
+				if p.device then
+					cpu_ports[p.device] = true
+				end
+			end
+		end
+	end
+	return cpu_ports[port] == true
+end
+
+--- Ein Port, der sich einzeln verwenden laesst: eigenes Netdev, kein VLAN und
+--- kein CPU-Port. Hinter swconfig haengen alle LAN-Ports an einem "eth0.1"
+--- oder am CPU-Port; die bleiben, wie sie sind.
 function M.splittable(port)
-	return not M.is_vlan(port) and unistd.access('/sys/class/net/' .. port) == 0
+	return not M.is_vlan(port) and not M.is_switch_cpu(port) and unistd.access('/sys/class/net/' .. port) == 0
 end
 
 local function sanitize(s)
@@ -367,9 +388,9 @@ function M.vlans_of(uci, port)
 end
 
 --- Gluons Board-Sektionen, deren Ports sich nicht einzeln verwenden lassen:
---- ein Verweis wie "/lan", der auf ein VLAN-Unterinterface zeigt - so sehen
---- LAN-Ports hinter swconfig aus ("eth0.1"). Von Hand angelegte VLAN-Sektionen
---- (explizite Namen) zaehlen nicht dazu.
+--- ein Verweis wie "/lan", der auf ein VLAN-Unterinterface oder den CPU-Port
+--- eines Switches zeigt - so sehen LAN-Ports hinter swconfig aus. Von Hand
+--- angelegte VLAN-Sektionen (explizite Namen) zaehlen nicht dazu.
 function M.group_only_sections(uci)
 	local ret = {}
 	uci:foreach('gluon', 'interface', function(s)
@@ -378,7 +399,7 @@ function M.group_only_sections(uci)
 		end
 		local ports = M.resolve(s.name)
 		for _, port in ipairs(ports) do
-			if M.is_vlan(port) then
+			if M.is_vlan(port) or M.is_switch_cpu(port) then
 				table.insert(ret, { section = s['.name'], ports = ports })
 				return
 			end

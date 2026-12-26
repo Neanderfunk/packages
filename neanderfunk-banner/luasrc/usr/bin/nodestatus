@@ -499,6 +499,14 @@ for _, sw in pairs(type(board.switch) == 'table' and board.switch or {}) do
 	end
 end
 
+-- Haengt das Device hinter einem swconfig-Switch? Meist ist es ein VLAN
+-- (eth0.1). Hat der Switch je Rolle einen eigenen CPU-Port, ist es seit
+-- OpenWrt 25.12 der CPU-Port selbst (Archer C7 v2, TL-WR1043ND v2: eth1 und
+-- eth0 statt eth1.1 und eth0.2).
+local function behind_switch(dev)
+	return (dev:find('%.') ~= nil or cpu_ports_early[dev] == true) and exists('/sbin/swconfig')
+end
+
 local extra_groups, used_by, taken, port_roles = {}, {}, {}, {}
 local function use(ports, sec, roles)
 	for _, p in ipairs(ports) do
@@ -650,15 +658,20 @@ end
 
 -- Interne Links zwischen SoC und Switch sind keine Buchsen: der DSA-Conduit
 -- (nur er hat /sys/class/net/<if>/dsa) und bei swconfig der CPU-Port, den
--- board.json unter switch.<name>.ports[].device fuehrt. Die Board-Rollen
--- nennen sie nie; steht einer in einer Rollen-Sektion, ist das eine
--- Fehlkonfiguration - die Rolle trifft dann den Link zu allen Ports.
+-- board.json unter switch.<name>.ports[].device fuehrt. Steht einer in einer
+-- Rollen-Sektion, ist das eine Fehlkonfiguration - die Rolle trifft dann den
+-- Link zu allen Ports. Ausnahme: Nennt board.json den CPU-Port selbst als LAN
+-- oder WAN (siehe behind_switch), gehoert er genau einer Rolle.
 -- Regeln aus der Statusseite (patches/statuspage-ethlinks.patch, 4355a30).
 local cpu_ports = {}
 for _, sw in pairs(type(board.switch) == 'table' and board.switch or {}) do
 	for _, p in ipairs(type(sw) == 'table' and type(sw.ports) == 'table' and sw.ports or {}) do
 		if type(p) == 'table' and p.device then cpu_ports[p.device] = true end
 	end
+end
+for _, key in ipairs({ 'lan', 'wan' }) do
+	local net = board.network and board.network[key]
+	for _, d in ipairs((net and (net.ports or (net.device and { net.device }))) or {}) do cpu_ports[d] = nil end
 end
 do
 	local bad = {}
@@ -744,9 +757,9 @@ local function port_cells(role)
 		table.insert(cells, name .. ':' .. ((st == '?' and c('dim', '?')) or (st and c('green', st)) or c('dim', '-')))
 	end
 	local devs = group_devs(net)
-	-- swconfig: das Device ist ein VLAN auf dem Switch (eth0.1), die Ports
-	-- selbst sieht man nur ueber swconfig.
-	local swp = (#devs == 1 and devs[1]:find('%.') and exists('/sbin/swconfig')) and switch_ports(role)
+	-- swconfig: das Device ist ein VLAN auf dem Switch (eth0.1) oder dessen
+	-- CPU-Port, die Ports selbst sieht man nur ueber swconfig.
+	local swp = (#devs == 1 and behind_switch(devs[1])) and switch_ports(role)
 	if swp and #swp > 0 then
 		for _, p in ipairs(swp) do
 			add(#swp > 1 and tostring(p.index or p.num) or role, swport_state(p.num))
@@ -1063,10 +1076,11 @@ local function port_table(wiredmesh, detail)
 				meshcell = c('dim', 'aus')
 			end
 		end
-		-- swconfig: das Device ist ein VLAN auf dem Switch (eth0.1). Sein Link
-		-- ist der des CPU-Ports und sagt nichts - der kommt je Switch-Port aus
-		-- swconfig, Traffic und Fehler gibt es nur fuer das VLAN.
-		local swp = (#g.devs == 1 and g.devs[1]:find('%.') and exists('/sbin/swconfig'))
+		-- swconfig: das Device ist ein VLAN auf dem Switch (eth0.1) oder dessen
+		-- CPU-Port. Sein Link ist der des CPU-Ports und sagt nichts - der kommt
+		-- je Switch-Port aus swconfig, Traffic und Fehler gibt es nur fuer das
+		-- Device.
+		local swp = (#g.devs == 1 and behind_switch(g.devs[1]))
 			and switch_ports(g.label == 'WAN' and 'wan' or 'lan')
 		if swp and #swp == 0 then swp = nil end
 		for i, d in ipairs(g.devs) do

@@ -8,6 +8,7 @@ package.path = 'luasrc/usr/lib/lua/?.lua;' .. package.path
 
 local SYS = {}
 local NETDEVS = {}
+local BOARD = {}
 package.loaded['gluon.sysconfig'] = setmetatable({}, { __index = function(_, k) return SYS[k] end })
 package.loaded['gluon.util'] = {
 	contains = function(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end return false end,
@@ -20,6 +21,7 @@ package.loaded['posix.unistd'] = {
 }
 package.loaded['bit32'] = {}
 package.loaded['hash'] = {}
+package.loaded['jsonc'] = { load = function() return BOARD end }
 
 local function new_uci(sections)
 	local data, order = {}, {}
@@ -215,6 +217,25 @@ u = new_uci({
 })
 portroles.set_vlans(u, 'lan1', { '5' })
 check('VLANs', u, 'iface_wan=/wan:uplink iface_lan=/lan:client iface_lan1_5=lan1.5:-')
+
+-- 15. swconfig mit eigenem CPU-Port je Rolle (OpenWrt 25.12): board.json nennt
+-- eth1/eth0 ohne VLAN. Weiter nur als Gruppe, keine VLANs je Port.
+package.loaded['neanderfunk.portroles'] = nil
+BOARD = { switch = { switch0 = { ports = {
+	{ num = 0, device = 'eth1' }, { num = 1, role = 'lan', index = 1 }, { num = 6, device = 'eth0' },
+} } } }
+portroles = require 'neanderfunk.portroles'
+board('eth1', 'eth0')
+NETDEVS.eth2 = true
+u = fresh()
+local groups = portroles.group_only_sections(u)
+if portroles.splittable('eth1') or portroles.splittable('eth0') or not portroles.splittable('eth2') or #groups ~= 2 then
+	fails = fails + 1; print('FAIL CPU-Port als Rolle')
+else
+	print('ok   CPU-Port als Rolle')
+end
+portroles.apply(u, { eth1 = { 'mesh' } })
+check('CPU-Port: Rolle der Gruppe', u, 'iface_wan=/wan:uplink iface_lan=/lan:mesh')
 
 print(fails == 0 and 'alle Tests gruen' or (fails .. ' Fehler'))
 os.exit(fails == 0 and 0 or 1)
