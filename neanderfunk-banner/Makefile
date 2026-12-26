@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-banner
 PKG_VERSION:=5
-PKG_RELEASE:=9
+PKG_RELEASE:=10
 
 PKG_BUILD_DIR := $(BUILD_DIR)/$(PKG_NAME)
 
@@ -57,7 +57,9 @@ endef
 # luasrc/ und werden mit luasrcdiet gekuerzt (ohne Kommentare ins Image), die
 # Shell-Befehle unter files/ kuerzt NfStripShell.
 
-define Package/$(PKG_NAME)/preinst
+# Sicherung und Symlinks stehen beide im postinst: Der Image-Bau mit apk (ab
+# OpenWrt 25.12) fuehrt nur post-install-Skripte aus, ein preinst liefe nie.
+define Package/$(PKG_NAME)/postinst
 #!/bin/sh
 cd "$${IPKG_INSTROOT}/etc/"
 # Die Originaldatei genau einmal sichern, fuer immer. Geschuetzt dadurch, dass
@@ -71,12 +73,6 @@ fi
 if [ ! -e "./profile.openwrt" ] && [ -f "./profile" ] && [ ! -h "./profile" ] ; then
 	/bin/mv "./profile" "./profile.openwrt"
 fi
-exit 0
-endef
-
-define Package/$(PKG_NAME)/postinst
-#!/bin/sh
-cd "$${IPKG_INSTROOT}/etc/"
 /bin/rm -f "./banner"
 /bin/ln -s "./banner.gluon" "./banner"
 /bin/rm -f "./profile"

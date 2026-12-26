@@ -27,6 +27,14 @@ Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
   `board.json`. Dort stehen nur die erste und zweite Karte nach
   Registrierung, Gluon und `neanderfunk-legacy-migrate` halten die Rollen
   aber an der Karte fest.
+- **`neanderfunk-banner`, Sicherung der OpenWrt-Originale:** Der Image-Bau mit
+  apk führt nur `post-install`-Skripte aus, kein `preinst`. In den Images bis
+  26122515bro fehlen deshalb `/etc/profile.openwrt` und `banner.openwrt`, und
+  damit beim Login `ENV=/etc/shinit`, `/etc/profile.d` und die
+  Failsafe-Erkennung. Die Sicherung steht jetzt im `postinst`. OpenWrts
+  Tabelle „opkg/apk“ bei jedem Login ist über
+  `/etc/profile.d/apk-cheatsheet.hush` abgeschaltet. **Neue Pakete: nichts in
+  ein `preinst` legen, was im Image gebraucht wird.**
 
 ## Geprüft, passt ohne Änderung
 

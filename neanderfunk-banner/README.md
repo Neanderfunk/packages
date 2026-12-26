@@ -329,6 +329,10 @@ Profil führt zuerst OpenWrts eigenes Profil unverändert aus (PATH,
 schreibgeschütztes Overlay), danach, nur in interaktiven Shells,
 `nodestatus`.
 
+Ab OpenWrt 25.12 gibt `/etc/profile.d/apk-cheatsheet.sh` bei jedem Login eine
+Tabelle „opkg/apk“ aus. Das Paket legt `apk-cheatsheet.hush` daneben, damit
+überspringt OpenWrts Profil sie.
+
 Platzbedarf
 -----------
 
