@@ -106,6 +106,35 @@ ohne WAN und ohne Clients.
   `scan lowpri` nicht kennt (`Not supported`). Laut Quelltext schon unter
   2025.1 so. Folge: Die Prüfung ist auf diesem Radio wirkungslos, löst aber
   auch nichts aus.
+- **Offline-SSID (`ssid-changer`):** in Ordnung. Dem Knoten wurde zur Laufzeit
+  „kein Gateway“ vorgegeben, der Rest lief über den normalen Minutentakt.
+  Nach vier Minuten ohne Gateway tragen beide Bänder die Offline-SSID, von
+  einem Nachbarknoten aus empfangen; „Freifunk verschluesselt“ ist so lange
+  aus. Die Prüfskripte griffen in dieser Zeit nicht ein. Mit Gateway stehen
+  bei der nächsten Minutenprüfung wieder alle vier SSIDs. Die
+  Mesh-Verbindungen blieben beim Umschalten in beiden Richtungen bestehen, in
+  uci bleibt nichts zurück.
+
+## Geprüft am Gerät (26122515bro, Mercusys MR80X v2, 26.12.2026)
+
+Upgrade per Autoupdater von 26122313sta, Mesh über Kabel, 2.4 und 5 GHz,
+ohne WAN und ohne Clients.
+
+- **Nach dem Upgrade fehlen 5 GHz und das Mesh auf 2.4 GHz.** Der Pfad des
+  5-GHz-Funkchips heißt jetzt `platform/soc@0/b00a040.wifi` statt `….wifi1`.
+  OpenWrts `05-wifi-migrate` stellt das um, führt dieses Gerät aber nicht in
+  seiner Liste. `radio1` zeigt danach ins Leere, ein `radio2` mit
+  OpenWrt-Vorgaben kommt dazu, und `network.mesh_radio0` und `mesh_radio1`
+  fehlen. Vermutlich bricht Gluons `200-wireless` an `radio1` ab.
+- **Abhilfe:** Zeile `mercusys,mr80x-v2|\` im ersten Zweig von
+  `target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/ieee80211/05-wifi-migrate`.
+  Am Gerät mit wiederhergestelltem alten Pfad geprüft: beide Funkteile, alle
+  vier APs und das Mesh auf beiden Bändern sind da, der Kanal bleibt. Der Patch gehört ins
+  Hardware-Repo, nicht in diesen Feed. Bis er im Image ist, den MR80X v2 nicht
+  auf 2026.1 heben.
+- **Für andere Geräte aus eigenen Patches:** vor dem Upgrade prüfen, ob sich
+  der Pfad unter `/sys/class/ieee80211/` geändert hat. OpenWrt pflegt diese
+  Listen nur für seine eigenen Geräte.
 
 ## community-packages
 
@@ -124,5 +153,5 @@ ohne WAN und ohne Clients.
 ## Offen, nur am Gerät zu klären
 
 - Setup-Mode mit Funk: AP, Portal, Tastendruck.
-- `check_hostapd.sh` und `ssid-changer` mit den ucode-WLAN-Skripten.
+- `check_hostapd.sh` im Fehlerfall mit den ucode-WLAN-Skripten.
 - Speicherbedarf auf 64-MB-Geräten.
