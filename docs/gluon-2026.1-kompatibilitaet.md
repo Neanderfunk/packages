@@ -98,8 +98,10 @@ ohne WAN und ohne Clients.
   `wifi status`, `iwinfo`) sind mit den ucode-Skripten vorhanden. Der
   Fehlerfall ist nicht ausgelöst worden.
 - **RAM:** 148 von 242 MB frei. Keine Kernel- oder Lua-Fehler.
-- **2.4 GHz (mt7603):** Sendeleistung 20 statt 21 dBm bei gleicher Obergrenze,
-  Ursache offen.
+- **2.4 GHz (mt7603):** nach dem Start 20 statt 21 dBm bei gleicher Obergrenze.
+  Nach `iw phy <phy> set txpower auto` sind es 21, beim Start fehlt also eine
+  Neuberechnung. Verdacht: OpenWrts neues `mac80211.sh` wartet nach
+  `iw reg set` nicht mehr. Nicht bewiesen.
 - **linkcheck, `bsses` auf mt7615:** immer 0, weil der Treiber
   `scan lowpri` nicht kennt (`Not supported`). Laut Quelltext schon unter
   2025.1 so. Folge: Die Prüfung ist auf diesem Radio wirkungslos, löst aber
