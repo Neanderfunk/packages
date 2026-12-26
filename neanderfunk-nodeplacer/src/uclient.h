@@ -40,6 +40,9 @@ ssize_t uclient_read_account(struct uclient *cl, char *buf, int len);
  * warum er abgebrochen hat. */
 void uclient_abort_request(struct uclient *cl);
 
-int get_url(const char *url, void (*read_cb)(struct uclient *cl), void *cb_data, ssize_t len, const char *firmware_version);
+/* deadline_msec begrenzt die Dauer der ganzen Uebertragung samt
+ * Verbindungsaufbau und Weiterleitungen. TIMEOUT_MSEC in uclient.c begrenzt
+ * nur die Pause zwischen zwei Reads. */
+int get_url(const char *url, void (*read_cb)(struct uclient *cl), void *cb_data, ssize_t len, int deadline_msec, const char *firmware_version);
 const char *uclient_get_errmsg(int code);
 int uclient_interrupted_signal(int code);

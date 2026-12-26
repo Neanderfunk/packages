@@ -17,6 +17,13 @@ Gegenprobe gegen die echten Mirrors:
 { echo GEGENPROBE=1; cat scripts/manifest-haertung-test.sh; } | ssh root@<knoten> sh -s
 ```
 
+Mit Gluon 2026.1 zusätzlich der tröpfelnde Mirror. Das dauert rund
+12 Minuten und ist deshalb abschaltbar:
+
+```sh
+{ echo TROPF=1; cat scripts/manifest-haertung-test.sh; } | ssh root@<knoten> sh -s
+```
+
 Das Skript startet ein zweites `uhttpd` nur auf `[::1]`, legt die Testdaten
 unter `/tmp` ab und räumt beides am Ende weg. Es flasht nichts und ändert
 keine uci. Es läuft unverändert auf 2025.1 und auf der Sackgasse (2021.1).
@@ -47,7 +54,7 @@ hatte dieselben Prüfungen schon vorher, mit strengeren Grenzen.
 
 ## Kriterien
 
-Jeder Fall muss nach wenigen Sekunden enden (das Skript setzt 60 s als
+Jeder Fall außer `tropf` muss nach wenigen Sekunden enden (das Skript setzt 60 s als
 Grenze). Ohne Härtung lief eine überlange Zeile oder eine endlose Response
 bis zum Timeout von 300 s.
 
@@ -58,6 +65,7 @@ bis zum Timeout von 300 s.
 | `endlos` | Response ohne Ende (CGI) | abgewiesen nach 1 MiB | `not a manifest` nach 256 KiB vor `---` |
 | `html` | HTML-Seite ohne `---` | eigene Meldung `is not a manifest` | `not a manifest` |
 | `muell` | 10 Zeilen kein Hex nach `---` | eine Sammelmeldung `10 unparsable line(s)` | ebenso |
+| `tropf` (nur mit `TROPF=1`) | jede Sekunde eine kurze Zeile, ohne Ende, danach `muell` | nach 10 Minuten `Download took too long`, dann der nächste Mirror | dasselbe nach 2 Minuten |
 | Gegenprobe | erst `endlos`, dann die echten Mirrors | weiter zum nächsten Mirror, Manifest gültig | |
 
 Dazu, außerhalb des Skripts:
@@ -75,6 +83,12 @@ Dazu, außerhalb des Skripts:
 | ganze Response | 1 MiB | 320 KiB | 176 KB (stable-Manifest einer Domain), 56 KB (Multidomain) |
 | Teil vor `---` | | 256 KiB | |
 | Signaturen | 64 | 64 | 4 (stable), 1 (broken) |
+| Dauer des Downloads (Gluon 2026.1) | 10 Minuten | 2 Minuten je Mirror | |
+
+Die Dauer hatte bis zum 26.12.2026 keine Grenze: Der Timeout von 300 s gilt
+nur für die Pause zwischen zwei Reads. Ein Mirror, der jede Sekunde eine kurze
+Zeile schickt, hielt den Lauf und das Lock beliebig lange fest. Bei
+`nodeplacer` endete damit jeder weitere Lauf an seinem Lock.
 
 Kommt ein echtes Manifest in die Nähe einer Grenze, gehört die Grenze
 überprüft, bevor das Manifest ausgeliefert wird.
@@ -94,6 +108,15 @@ Paketpatch 102:
   für Signaturen schützt also auch vor Rechenlast, nicht nur vor
   Speicherbedarf.
 - `nodeplacer-fetch` bestand alle Fälle.
+
+Für `tropf` am 26.12.2026 auf einem ZyXEL EX400 mit 26122617bro (2026.1),
+noch ohne die Frist: Beide Programme hingen bis zur verkürzten Grenze des
+Skripts von 80 s am tröpfelnden Mirror, das Skript meldete FEHLER. Alle
+anderen Fälle waren OK.
+
+`nodeplacer-fetch` mit der Frist lief bisher nur am PC gegen einen
+Testserver: Abbruch nach 120 s, danach nahm es das gültige Manifest vom
+zweiten Mirror an. Der Lauf am Gerät steht für beide Programme aus.
 
 ## Ergebnis 20./21.12.2026
 

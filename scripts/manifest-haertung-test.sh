@@ -11,6 +11,10 @@
 # GEGENPROBE=1: zusaetzlich feindlich, dann die echten Mirrors. Nur auf
 # einem Stand, der neuer ist als der Mirror (frischer Testbuild), sonst
 # laedt autoupdater -n das Image herunter.
+# TROPF=1: zusaetzlich ein Mirror, der jede Sekunde eine kurze Zeile
+# schickt und nie aufhoert. Dauert rund 12 Minuten, weil der Autoupdater
+# erst nach 10 und nodeplacer-fetch nach 2 Minuten aufgibt. Eigene Grenzen:
+# TROPF_AU=660 TROPF_NP=150 (Sekunden). Nur mit Gluon 2026.1.
 #
 # Startet ein zweites uhttpd nur auf [::1], legt die Testdateien unter
 # /tmp ab und raeumt beides am Ende weg. Flasht nichts, aendert keine uci.
@@ -18,6 +22,8 @@
 
 PORT=${PORT:-8099}
 LIMIT=${LIMIT:-60}
+TROPF_AU=${TROPF_AU:-660}
+TROPF_NP=${TROPF_NP:-150}
 M="http://[::1]:$PORT"
 D=$(mktemp -d /tmp/mh.XXXXXX) || exit 1
 FAIL=0
@@ -97,7 +103,13 @@ mkdir -p "$D/cgi-bin"
 } > "$D/cgi-bin/endlos"
 chmod +x "$D/cgi-bin/endlos"
 
-uhttpd -f -p "[::1]:$PORT" -h "$D" -x /cgi-bin &
+# troepfelnde Response: nie laenger als 1 s Pause, aber ohne Ende
+sed 's/^while .*/while sleep 1; do echo "a b c d e"; done/' \
+	"$D/cgi-bin/endlos" > "$D/cgi-bin/tropf"
+chmod +x "$D/cgi-bin/tropf"
+
+# -t: uhttpd bricht ein CGI sonst nach 60 s selbst ab
+uhttpd -f -p "[::1]:$PORT" -h "$D" -x /cgi-bin -t 900 &
 UP=$!
 sleep 2
 
@@ -122,6 +134,17 @@ if [ "$GEGENPROBE" = 1 ] && [ -n "$ECHT" ]; then
 	pruefe "endlos, dann echt" "$O" 'No new firmware available'
 fi
 
+# erst der troepfelnde Mirror, dann muell: Die Frist muss greifen und der
+# naechste Mirror drankommen
+tropf() { # tropf <grenze> <befehl...>
+	alt=$LIMIT; LIMIT=$1; shift
+	lauf "$O" "$@" "$M/cgi-bin/tropf" "$M/muell"
+	pruefe "tropf, Frist" "$O" 'Download took too long'
+	pruefe "tropf, naechster Mirror" "$O" '10 unparsable line\(s\)'
+	LIMIT=$alt
+}
+[ "$TROPF" = 1 ] && tropf "$TROPF_AU" autoupdater -n
+
 if [ -x /usr/sbin/nodeplacer-fetch ]; then
 	echo "-- nodeplacer-fetch"
 	for f in lang sigs html; do
@@ -132,6 +155,7 @@ if [ -x /usr/sbin/nodeplacer-fetch ]; then
 	pruefe "endlos" "$O" 'not a manifest'
 	lauf "$O" nodeplacer-fetch -v "$M/muell"
 	pruefe "muell" "$O" '10 unparsable line\(s\)'
+	[ "$TROPF" = 1 ] && tropf "$TROPF_NP" nodeplacer-fetch -v
 fi
 
 echo "RAM frei danach $(mem) kB"

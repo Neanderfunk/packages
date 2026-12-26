@@ -47,6 +47,12 @@
  * die Body-Grenze plus grosszuegig Platz fuer MAX_SIGNATURES Zeilen und auf
  * jedem unserer Links trotzdem in Momenten durch. */
 #define MAX_MANIFEST_BYTES (320 * 1024)
+
+/* Obergrenze fuer die Dauer eines ganzen Downloads (2 Minuten je Mirror).
+ * Ohne sie haelt ein Mirror, der alle paar Sekunden eine Zeile schickt, den
+ * Lauf und das Lock von nodeplacer beliebig lange fest, und jeder weitere
+ * Lauf endet mit "another instance is running". */
+#define MANIFEST_DEADLINE_MSEC 120000
 #define STRINGIFY_(x) #x
 #define STRINGIFY(x) STRINGIFY_(x)
 
@@ -405,7 +411,7 @@ static enum exit_code fetch(const char *mirror, const struct settings *s) {
 		fprintf(stderr, "nodeplacer-fetch: retrieving %s ...\n", url);
 
 	ecdsa_sha256_init(&m->hash_ctx);
-	int err_code = get_url(url, recv_manifest_cb, &ctx, -1, NULL);
+	int err_code = get_url(url, recv_manifest_cb, &ctx, -1, MANIFEST_DEADLINE_MSEC, NULL);
 
 	/* Zuerst unser eigenes Urteil: Wenn wir mitten im Transfer aufgelegt
 	 * haben, meldet get_url vielleicht eine Groessenabweichung, und das waere

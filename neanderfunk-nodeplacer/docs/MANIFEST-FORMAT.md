@@ -232,7 +232,8 @@ Die Datei enthält nur Ausnahmefälle und wird nach dem Umzug von Hand
 bereinigt. Annahme (D-021): nie mehr als 100 Zeilen, in der Regel unter 10.
 Eine Zeile ist 30 bis 500 Bytes, die Datei also höchstens etwa 50 KB. Sie
 wird komplett im RAM gehalten. `nodeplacer-fetch` begrenzt den Teil vor
-`---` hart auf 256 KB und Zeilen auf 2048 Zeichen.
+`---` hart auf 256 KB und Zeilen auf 2048 Zeichen. Der ganze Download darf je
+Mirror höchstens 2 Minuten dauern, danach kommt der nächste Mirror dran.
 
 ## Warum nicht JSON?
 
