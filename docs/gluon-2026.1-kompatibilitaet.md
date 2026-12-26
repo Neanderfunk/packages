@@ -84,6 +84,27 @@ Drei Karten (e1000, virtio, e1000), sysupgrade von 26122313sta:
   Weitere Karten verlieren ihre Rolle, weil 2025.1 den neuen Namen
   (`enp0s16`) nicht kennt; dort `portrole eth2 <rolle>` neu setzen.
 
+## Geprüft am Gerät (26122515bro, Genexis Pulse EX400, 26.12.2026)
+
+Upgrade per Autoupdater von 26122313sta, Mesh über Kabel, 2.4 und 5 GHz,
+ohne WAN und ohne Clients.
+
+- **Einstellungen:** Name, Domain, Schlüssel, MACs, Funkkanäle und Portrollen
+  bleiben. In uci kommen `network.globals.dhcp_default_duid` und
+  `system.zonename` dazu, `hop_penalty='0'` an den WLAN-Mesh-Interfaces fällt
+  weg, wirksam bleibt 0.
+- **Mesh:** nach 12 Minuten TQ 249 bis 255 zu allen Nachbarn, wie vorher.
+- **WLAN-Überwachung (`check_hostapd.sh`):** Alle ausgelesenen Werte (ubus-Objekte,
+  `wifi status`, `iwinfo`) sind mit den ucode-Skripten vorhanden. Der
+  Fehlerfall ist nicht ausgelöst worden.
+- **RAM:** 148 von 242 MB frei. Keine Kernel- oder Lua-Fehler.
+- **2.4 GHz (mt7603):** Sendeleistung 20 statt 21 dBm bei gleicher Obergrenze,
+  Ursache offen.
+- **linkcheck, `bsses` auf mt7615:** immer 0, weil der Treiber
+  `scan lowpri` nicht kennt (`Not supported`). Laut Quelltext schon unter
+  2025.1 so. Folge: Die Prüfung ist auf diesem Radio wirkungslos, löst aber
+  auch nichts aus.
+
 ## community-packages
 
 - `ffda-node-whisperer` (4856601, 5672797): Unser Fork steht schon auf
