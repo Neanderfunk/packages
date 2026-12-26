@@ -101,9 +101,8 @@ ohne WAN und ohne Clients.
   Fehlerfall ist nicht ausgelöst worden.
 - **RAM:** 148 von 242 MB frei. Keine Kernel- oder Lua-Fehler.
 - **2.4 GHz (mt7603):** nach dem Start 20 statt 21 dBm bei gleicher Obergrenze.
-  Nach `iw phy <phy> set txpower auto` sind es 21, beim Start fehlt also eine
-  Neuberechnung. Verdacht: OpenWrts neues `mac80211.sh` wartet nach
-  `iw reg set` nicht mehr. Nicht bewiesen.
+  Ursache ist der Ländercode, siehe „Ländercode wird beim Start nicht
+  gesetzt“.
 - **linkcheck, `bsses` auf mt7615:** immer 0, weil der Treiber
   `scan lowpri` nicht kennt (`Not supported`). Laut Quelltext schon unter
   2025.1 so. Folge: Die Prüfung ist auf diesem Radio wirkungslos, löst aber
@@ -134,6 +133,9 @@ ohne WAN und ohne Clients.
   vier APs und das Mesh auf beiden Bändern sind da, der Kanal bleibt. Der Patch gehört ins
   Hardware-Repo, nicht in diesen Feed. Bis er im Image ist, den MR80X v2 nicht
   auf 2026.1 heben.
+  In 26122603bro ist der Patch enthalten. Damit läuft das Upgrade von
+  26122313sta durch: Pfad umgestellt, kein `radio2`, Kanäle gleich, Mesh auf
+  beiden Bändern.
 - **Für andere Geräte aus eigenen Patches:** vor dem Upgrade prüfen, ob sich
   der Pfad unter `/sys/class/ieee80211/` geändert hat. OpenWrt pflegt diese
   Listen nur für seine eigenen Geräte.
@@ -142,7 +144,7 @@ ohne WAN und ohne Clients.
 
 Verglichen aus den Quellen und den Metadaten der Images 26122313sta und
 26122515bro, für alle 374 Boards, die Gluon oder unsere Patches kennen. Am
-Gerät geprüft sind nur MR80X v2, EX400 und TL-WR1043ND v2.
+Gerät geprüft: siehe „Upgrade auf weiteren Geräten“.
 
 - **Funkpfade:** Ohne Umstellung bleibt nur der MR80X v2 (siehe oben). Auf
   ipq40xx, ipq806x und ipq807x heißt der Knoten jetzt `pcie@` statt `pci@`;
@@ -189,6 +191,36 @@ Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
 - In `distfeeds.list` ist die Zeile mit `/targets/` auskommentiert.
 - Offen: WAN und VPN (kein Kabel am WAN-Port), Dauerbetrieb auf 64 MB.
 
+## Upgrade auf weiteren Geräten (26122603bro, 26.12.2026)
+
+Von 26122313sta per Autoupdater: Xiaomi Mi 4A Gigabit, zwei weitere
+MT7621-Geräte (Mi 4A, COVR-X1860), NWA55AXE, zwei D-Link M60, MR80X v2 und
+WS-AP3825i. Alle kamen von selbst zurück, mit denselben Mesh-Nachbarn und
+VPN-Verbindungen wie vorher. In uci ändert sich je Gerät nur:
+`hop_penalty='0'` an `mesh_radioN` fällt weg (wirksam bleibt 0), `zonename`
+kommt dazu, am MR80X v2 der Funkpfad. Freier RAM ist überall gleich oder höher,
+etwa am Mi 4A Gigabit 35 statt 16 MB kurz nach dem Start gegenüber zweieinhalb
+Tagen Laufzeit.
+
+### Ländercode wird beim Start nicht gesetzt
+
+OpenWrt 25.12 benennt `country` beim Prüfen in `country_code` um,
+`mac80211.sh` fragt danach aber noch `config.country` ab. `iw reg set` läuft
+deshalb nie, erst hostapd setzt das Land, und das ist zu spät:
+
+- **Kanal 13: Das 2.4-GHz-Mesh kommt nicht hoch.** Am M60 bei jedem Start:
+  `command failed: Invalid argument (-22)`, `mesh0` ohne Kanal. Die APs senden
+  normal. Vermutlich gilt beim Beitritt noch die Welt-Regdomain, die auf 12
+  und 13 kein Senden von sich aus erlaubt.
+- **Weniger Sendeleistung auf 2.4 GHz** (vorher, 26122603bro): M60 30/20 dBm,
+  COVR-X1860 26/20, Mi 4A und Mi 4A Gigabit 23/20, EX400 21/20. Unverändert
+  bei MR80X v2, NWA55AXE, WS-AP3825i und TL-WR1043ND v2.
+
+Mit korrigierter `mac80211.sh` an M60, COVR-X1860, Mi 4A und EX400 geprüft:
+„Setting country code to TW“ im Log, Mesh auf Kanal 13 da, Sendeleistung wie
+vorher. Die Korrektur liegt im Repo mit den Gluon-Patches. **Ohne sie nicht
+ausrollen.**
+
 ## Regressionstest in x86-VMs (26122603bro, 26.12.2026)
 
 - **Weitere Karten tauschten ihre Rollen (behoben).** 2025.1 lädt igb vor
@@ -197,6 +229,25 @@ Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
   und WAN waren richtig. `neanderfunk-legacy-migrate` 5 stellt die Namen vor
   Gluons `020-interfaces` richtig. Geprüft mit fünf und sieben Karten (virtio,
   vmxnet3, igb, e1000, e1000e, 8139cp, pcnet32), samt VLAN.
+- **Mesh-Karte aus 2018.1 bis 2021.1 verlor ihre Rolle (behoben).** Diese
+  Versionen nennen das Kabel-Mesh `gluon_wired`, das kannte
+  `neanderfunk-legacy-migrate` nicht. Geprüft mit einer nachgebauten
+  2021.1-Konfiguration und fünf Karten. Der Fehler bestand auch beim Sprung auf
+  2025.1.
+- **Mehrere Mesh-Karten: Kabel-Mesh fehlt nach dem Start.** Kein Fehler von
+  2026.1, unter 2025.1 genauso. Fällt der Link der Bridge beim Start kurz weg,
+  legt Gluon `mesh_other_mesh` neu an, während netifd es noch abbaut, und es
+  geht verloren. In den VMs bei 13 von 15 Starts, mit korrigiertem netifd bei
+  keinem von 10. Router mit mehreren LAN-Ports waren nicht betroffen, dort
+  kommt der Link erst Sekunden später. Von Hand hilft
+  `ifup mesh_other` (geprüft). Die Korrektur liegt im Repo mit den
+  Gluon-Patches.
+- **Angepasste Einstellungen** (statische WAN-Adresse, eigener DNS, VPN aus,
+  Bandbreitenlimit, Kontakt mit Umlauten, Standort, Autoupdater aus, Schalter
+  unserer Pakete, eigene Datei in `sysupgrade.conf`, crontab): Alles
+  übersteht das Upgrade, nur die Kartennamen ändern sich.
+- **`gluon-reconfigure`** zweimal hintereinander: keine Fehler, uci bleibt
+  gleich.
 - **`nodestatus` zeigte „5G ?“ auf Knoten ohne 5 GHz (behoben).** Gluon 2026.1
   meldet `clients.wifi24`, `wifi5` und `owe*` nur noch für vorhandene Bänder.
   Nebenbei behoben: Die Spalte Clients je Radio zählte OWE-Clients doppelt,
@@ -206,7 +257,13 @@ Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
   Parserfehler auf.
 - **Setup-Mode:** alle Seiten bis auf Versionsangaben und Portnamen gleich wie
   unter 2025.1. Der Assistent speichert im Browser (Name, Kontakt, Passwort),
-  der Knoten startet neu und kommt in `25_hvb` mit VPN hoch.
+  der Knoten startet neu und kommt in `25_hvb` mit VPN hoch. Portrollen,
+  statische WAN-Adresse, Autoupdater, nodeplacer und SSH-Schlüssel lassen sich
+  ändern und gelten nach dem Neustart. Das automatische Ende nach Ablauf der
+  Frist startet den Knoten mit gültiger Konfiguration neu. Nicht am Gerät
+  geprüft: Setup-WLAN. Laut Quelltext beachtet das neue netifd dafür das
+  Konfigurationsverzeichnis des Setup-Mode.
+- **domainhelper und nodeplacer:** siehe `domainhelper-testprotokoll.md`.
 - **Ortung (`locate`):** Meldung 74 s nach dem Start, vom Locator
   vollständig angenommen.
 

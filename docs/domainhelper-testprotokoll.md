@@ -259,3 +259,31 @@ verbindet der Test keine zwei Produktivnetze, getrennt wird trotzdem echt.
   nächsten Bewertung (alle 600 s) erneut getrennt. C bleibt verbunden, Grund
   `gegenseite_ohne_uplink`, und behielt sein Gateway über A.
 - Nicht getestet: dasselbe auf einem DSA-Gerät.
+
+26.12.2026: 0.18 auf Gluon 2026.1 (26122603bro)
+-----------------------------------------------
+
+x86-VMs mit je einem Mesh-Port (`enp0s3`). A läuft mit 2025.1, B und C mit
+2026.1.
+
+- **`bridge`, ein Port:** A und B mit VPN in 21_dias, A täuschte 18_nefuk vor
+  (wie am 23.12.). B erkannte die Brücke und trennte 5 min 3 s später, mit
+  eigenem Gateway über VPN. Als A wieder 21_dias meldete, hob B die Trennung
+  von selbst auf.
+- **`lan_switch`:** C ohne WAN in 25_hvb, am Kabel von A und B. C stand keine
+  zwei Minuten nach dem Start in 21_dias, mit Gateway über das Kabel und den
+  Präfixen der Domain.
+- **`follow` R1:** C ohne VPN in 18_nefuk, am Kabel von A und B aus 21_dias.
+  Beide Nachbarn erkannt, Regel R1 mit Ziel 21_dias. Vor Ablauf der Frist kein
+  Wechsel, danach Neustart in 21_dias mit Gateway. Der Beginn der Lage war
+  dafür zurückdatiert, die 60 min sind nicht in Echtzeit abgewartet.
+- **HVB-Umzug über Locator und nodeplacer:** Ein vierter Knoten mit VPN in
+  25_hvb, das Ziel 21_dias von Hand beim Locator eingetragen (VMs haben kein
+  WLAN zur Ortung). Der stündliche Lauf nahm das signierte Manifest an, der
+  Knoten startete neu und stand in 21_dias.
+- **nodeplacer, eigenes Manifest auf B:** Abgewiesen wurden falsche Signatur,
+  nachträglich geänderter Inhalt, abgelaufen, unbekannte Zieldomain und
+  Tippfehler im Schlüsselwort. Ziel gleich eigener Domain: keine Aktion. Mit
+  gültigem Manifest meldete der Trockenlauf den Wechsel.
+- Nicht getestet auf 2026.1: `bridge` mit mehreren Ports, `follow` R2,
+  `island`.
