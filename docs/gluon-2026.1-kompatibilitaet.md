@@ -140,7 +140,7 @@ ohne WAN und ohne Clients.
 
 Verglichen aus den Quellen und den Metadaten der Images 26122313sta und
 26122515bro, für alle 374 Boards, die Gluon oder unsere Patches kennen. Am
-Gerät geprüft sind nur MR80X v2 und EX400.
+Gerät geprüft sind nur MR80X v2, EX400 und TL-WR1043ND v2.
 
 - **Funkpfade:** Ohne Umstellung bleibt nur der MR80X v2 (siehe oben). Auf
   ipq40xx, ipq806x und ipq807x heißt der Knoten jetzt `pcie@` statt `pci@`;
@@ -162,8 +162,8 @@ Gerät geprüft sind nur MR80X v2 und EX400.
   behoben in `neanderfunk-banner` und `neanderfunk-port-roles`. Gluon selbst
   ist nicht betroffen, und `swconfig` ist im Image. Am TL-WR1043ND v2 lief die
   neue Switch-Belegung mit 2025.1 zur Laufzeit, samt Mesh über Kabel an `eth1`;
-  WAN war ohne Kabel. Das Upgrade selbst ist noch auf keinem dieser Geräte
-  geprüft.
+  WAN war ohne Kabel. Das Upgrade ist am TL-WR1043ND v2 geprüft (siehe unten),
+  auf den anderen Geräten noch nicht.
 - **DSA für diese Geräte:** OpenWrt hatte den Archer C7 v1/v2 am 18.09.2026 in
   `main` auf DSA umgestellt (openwrt#24011) und am 22.09. zurückgenommen
   (openwrt#25308): Bootschleife, ausfallende Ports am QCA8327 und deutlich
@@ -171,6 +171,21 @@ Gerät geprüft sind nur MR80X v2 und EX400.
 - **Netgear Orbi RBS40, RBS50 und SRS60:** Alle Ports gelten jetzt als LAN, es gibt
   keinen WAN-Port mehr. Gluon behandelt das Gerät dann wie eines mit nur einer
   Portgruppe.
+
+## Geprüft am Gerät (26122603bro, TP-Link TL-WR1043ND v2, 26.12.2026)
+
+Upgrade von 26122313sta (2025.1) per Autoupdater, 64 MB RAM.
+
+- LAN und WAN heißen danach `eth1` und `eth0`, der Switch hat VLAN 1 mit
+  `0 1 2 3 4` und VLAN 2 mit `5 6`. `/lan` und `/wan` samt Rollen stimmen.
+- Mesh über Kabel an `eth1` (20 von 20 batctl-Pings) und über 2.4 GHz.
+- `nodestatus` zeigt die Switch-Ports richtig und warnt nicht fälschlich. Die
+  Bibliothek hinter der Seite „Ports“ erkennt beide als Switch-Anschlüsse;
+  die Seite selbst wurde nicht im Setup-Mode aufgerufen.
+- RAM: rund 9 MB verfügbar, wenige Minuten nach dem Start. Ein Probelauf des
+  Autoupdaters mit vollem Image-Download ging ohne OOM durch.
+- In `distfeeds.list` ist die Zeile mit `/targets/` auskommentiert.
+- Offen: WAN und VPN (kein Kabel am WAN-Port), Dauerbetrieb auf 64 MB.
 
 ## community-packages
 
@@ -190,4 +205,4 @@ Gerät geprüft sind nur MR80X v2 und EX400.
 
 - Setup-Mode mit Funk: AP, Portal, Tastendruck.
 - `check_hostapd.sh` im Fehlerfall mit den ucode-WLAN-Skripten.
-- Speicherbedarf auf 64-MB-Geräten.
+- Speicherbedarf auf 64-MB-Geräten im Dauerbetrieb und mit VPN.
