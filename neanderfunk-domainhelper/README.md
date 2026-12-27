@@ -383,8 +383,7 @@ Technik
 `offlinescan` und `channel` aus neanderfunk-banner (`neanderfunk.wifiscan`).
 
 - **Je Band ein Interface:** zuerst ein Mesh-Punkt, dann eine Station,
-  zuletzt ein AP (nur der mit `ap-force`).
-- **Je Band ein Interface**, Mesh-Punkt vor AP. Interfaces ohne Kanal (ein
+  zuletzt ein AP (nur der mit `ap-force`). Interfaces ohne Kanal (ein
   Mesh-Punkt kann etwa einem DFS-Kanal nicht beitreten) zählen nicht mit. Bis
   zum 27.12.2026 galten sie als 2.4 GHz, und der Scan fand dann gar nichts
   (FRITZ!Box 4040: 0 statt 60 Netze). Test: `sh tests/scan_targets.sh`.
