@@ -192,7 +192,7 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `dropbear` | dropbear läuft nicht | Reboot |
 | `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
 | `wifi_firmware` | mt76-WLAN-Firmware abgestürzt, siehe unten | Reboot |
-| `ath10k_rxhang` | ath10k-RX-Ring korrupt oder Restart-Schleife der Firmware, 5 GHz hängt | Reboot |
+| `ath10k_rxhang` | ath10k-RX-Ring korrupt, Restart-Schleife der Firmware oder Treiber hat aufgegeben, 5 GHz hängt | Reboot |
 | `eth_tx_stall` | Ethernet-TX hängt nach einem Transmit Timeout, siehe unten | Reboot, in der Vorgabe nur geloggt |
 | `logremote` | Remote-Syslog-Socket mit veralteter oder ohne Quelladresse, siehe unten | Restart der logread-Instanz |
 | `watchdog` | Deadman-Switch für micrond selbst, siehe unten | Reboot |
@@ -503,8 +503,8 @@ starten dafür keinen Prozess: `/etc/config/system` wird mit `read` gelesen.
 
 ### ath10k hängt (`ath10k_rxhang`)
 
-Zwei Fehlerbilder der ath10k (qca988x/qca9887, das 5-GHz-Radio z. B. im Archer
-C7 und C25). Beide lassen 5 GHz tot zurück, ohne Selbstheilung, und beide
+Drei Fehlerbilder der ath10k (qca988x/qca9887, das 5-GHz-Radio z. B. im Archer
+C7 und C25). Alle lassen 5 GHz tot zurück, ohne Selbstheilung. Die ersten beiden
 traten unter WLAN-Last mit `vm.min_free_kbytes=2048` auf und nie mit 8192
 (C25, 15./16.09.2026).
 
@@ -521,18 +521,25 @@ wiederholt. Die Chip-Firmware stürzt ab, und der Restart des Treibers wird nie
 fertig. Hier **zählt** der Check: Ein einzelnes `restarting hardware` kann ein
 Einzelfall sein, von dem sich der Treiber erholt, deshalb braucht es
 `hotfix.settings.ath10k_restart_min` Vorkommen (Vorgabe 3) im Ringpuffer,
-bevor das als Schleife gilt.
+bevor das als Schleife gilt. Neuere Treiber (schon in 26122313sta, OpenWrt
+24.10) schreiben stattdessen `wmi command N timeout, restarting hardware`,
+`already restarting` gibt es dort nicht mehr.
 
-Die Reboot-Meldung nennt, welches von beiden es war (`rxring:` oder
-`fwloop:`), damit eine spätere Auswertung von `reboot.log` nicht nur "ath10k"
+**`wedged`**: `consecutive fail 4 times, will shutdown driver!` oder `device is wedged, will not restart`. Der Treiber hat die
+Neustarts aufgegeben und schreibt danach nichts mehr. **Eine Zeile reicht als
+Trigger.** Aus dem Treiber-Quelltext entnommen, auf einem Gerät noch nicht
+aufgetreten.
+
+Die Reboot-Meldung nennt, welches es war (`rxring:`, `fwloop:` oder
+`wedged:`), damit eine spätere Auswertung von `reboot.log` nicht nur "ath10k"
 liest.
 
 Der Check `wifi_firmware` deckt nur mt76 ab (`rf_regval`); für ath10k gab es
 keinen. Wie bei den anderen dmesg-Checks gilt: Nach dem Reboot ist der
 Ringpuffer leer, es gibt also keine Schleife, und `reboot_uptime_min` greift,
 damit ein Gerät, das den Fehler direkt beim Boot wirft, nicht in eine
-Boot-Loop gerät. Auf Geräten ohne ath10k passt keines der beiden Muster je:
-mt76-Zeilen mit "restarting hardware" passen nicht, weil beide Muster `ath10k`
+Boot-Loop gerät. Auf Geräten ohne ath10k passt keines der Muster je:
+mt76-Zeilen mit "restarting hardware" passen nicht, weil alle Muster `ath10k`
 in derselben Zeile verlangen.
 
 Limit des Checks: Während des `fwloop` am 16.09. wurde der Knoten später ganz

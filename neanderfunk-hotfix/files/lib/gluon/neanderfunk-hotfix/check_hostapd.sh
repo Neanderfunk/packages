@@ -191,10 +191,11 @@ for section in $aps ; do
 	# oben, sendet aber nichts Brauchbares.
 	sema="/tmp/hotfix.channelunknown"
 	iwstat="$(iwinfo "$ifname" info 2>/dev/null)"
-	# case statt printf|grep -qi; iwinfo schreibt es genau so
+	# case statt printf|grep -qi; iwinfo schreibt es genau so: bis OpenWrt 24.10
+	# "Channel: unknown (unknown)", ab 25.12 "Channel: 0 (unknown GHz)"
 	case "$iwstat" in *"Mode: Master"*) master=1 ;; *) master='' ;; esac
 	if [ -n "$master" ] ; then
-		case "$iwstat" in *"Channel: unknown"*) chanunknown=1 ;; *) chanunknown='' ;; esac
+		case "$iwstat" in *"Channel: unknown"*|*"Channel: 0 "*) chanunknown=1 ;; *) chanunknown='' ;; esac
 		if [ -n "$chanunknown" ] ; then
 			if [ "$(strike "$sema.fail.$ifname")" -ge 3 ] ; then
 				logger -t "$HOTFIX_TAG" -p 5 "[hostapd_pids] channel unknown on $ifname"

@@ -99,6 +99,14 @@ ohne WAN und ohne Clients.
 - **WLAN-Überwachung (`check_hostapd.sh`):** Alle ausgelesenen Werte (ubus-Objekte,
   `wifi status`, `iwinfo`) sind mit den ucode-Skripten vorhanden. Der
   Fehlerfall ist nicht ausgelöst worden.
+- **Log-Muster der Hotfix-Checks (27.12.2026):** gegen den Quelltext von Kernel
+  6.12, hostapd und ath10k abgeglichen. Unverändert: `Kernel bug` (MIPS),
+  `alloc of size … failed`, `page allocation failure`, `rx ring became
+  corrupted`, `NETDEV WATCHDOG`, `warm reset failed`, `Failed to check if DFS is
+  required`. Geändert: `iwinfo` schreibt ohne Kanal `Channel: 0 (unknown GHz)`
+  statt `Channel: unknown (unknown)`, der Check kennt jetzt beides. Ergänzt: ath10k
+  gibt nach vier Fehlschlägen auf (`will shutdown driver`), das gilt schon für
+  2025.1.
 - **RAM:** 148 von 242 MB frei. Keine Kernel- oder Lua-Fehler.
 - **2.4 GHz (mt7603):** nach dem Start 20 statt 21 dBm bei gleicher Obergrenze.
   Ursache ist der Ländercode, siehe „Ländercode wird beim Start nicht

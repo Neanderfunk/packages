@@ -1567,7 +1567,8 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 	if live then
 		-- Alles aus iwinfo: das kommt mit wpad auf jedes WLAN-Geraet, iw nicht.
 		local iwi = sh('iwinfo ' .. live .. ' info')
-		local ch = iwi:match('Channel: (%d+)')
+		-- ohne Kanal ab OpenWrt 25.12 "Channel: 0 (unknown GHz)"
+		local ch = iwi:match('Channel: ([1-9]%d*)')
 		if not band then
 			local ghz = tonumber(iwi:match('Channel: %d+ %(([%d.]+) GHz%)'))
 			if ghz then band = ghz < 3 and '2g' or (ghz < 5.9 and '5g' or '6g') end

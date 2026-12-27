@@ -121,7 +121,14 @@ fi
 #           durch. Hier zaehlen wir: Ein einzelnes "restarting hardware" kann
 #           ein Ausrutscher sein, nach dem der Treiber sich faengt (
 #           16.09.) - erst ab hotfix.settings.ath10k_restart_min Vorkommen
-#           (Vorgabe 3) im Ringpuffer ist es eine Schleife.
+#           (Vorgabe 3) im Ringpuffer ist es eine Schleife. Neuere
+#           Treiber (schon in 26122313sta, OpenWrt 24.10) schreiben "wmi
+#           command N timeout, restarting hardware", "already restarting"
+#           gibt es dort nicht mehr.
+#   wedged  "ath10k_...: consecutive fail 4 times, will shutdown driver!"
+#           oder "device is wedged, will not restart" (27.12.2026). Der
+#           Treiber hat die Neustarts aufgegeben und schweigt danach, 5 GHz
+#           bleibt tot. Eine Zeile genuegt.
 #
 # Die Meldung nennt das Fehlerbild, damit in der Auswertung nicht nur "ath10k"
 # steht (16.09.). Der wifi_firmware-Check deckt nur mt76 ab
@@ -137,7 +144,7 @@ fi
 # Konsole, Netz und WLAN tot waren. micrond kam trotzdem nicht mehr zum Zug,
 # der Check kann in diesem Endzustand also nichts mehr ausrichten - er muss
 # vorher greifen, solange die Neustartschleife laeuft.
-kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0
+kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0
 if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang ; then
   set -- $(dmesg 2>/dev/null | awk '
     /Kernel bug/ { k = 1 }
@@ -145,9 +152,10 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
     /ksoftirqd/ && /page allocation failure/ { s = 1 }
     /ath10k/ && /rx ring became corrupted/ { r = 1 }
     /ath10k/ && (/restarting hardware/ || /already restarting/) { f++ }
-    END { print k + 0, a + 0, s + 0, r + 0, f + 0 }')
+    /ath10k/ && (/will shutdown driver/ || /device is wedged/) { w = 1 }
+    END { print k + 0, a + 0, s + 0, r + 0, f + 0, w + 0 }')
   kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
-  ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}"
+  ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}" ; ath10k_wedged="${6:-0}"
 fi
 # batman-adv-Crash beim Entfernen eines Interface in bestimmten
 # Konfigurationen
@@ -155,11 +163,13 @@ check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug]
 # ath/ksoftirq-malloc-errors (upcoming oom scenario)
 check_disabled ath_malloc || { [ "$ath_malloc" = 1 ] && now_reboot "[ath_malloc] ath0 malloc fail" ; true ; }
 check_disabled ksoftirqd_malloc || { [ "$ksoftirqd_malloc" = 1 ] && now_reboot "[ksoftirqd_malloc] kernel malloc fail" ; true ; }
-# ath10k: RX-Ring korrupt oder Firmware-Neustartschleife -> 5 GHz haengt,
+# ath10k: RX-Ring korrupt, Neustartschleife oder aufgegeben -> 5 GHz haengt,
 # nur Reboot hilft (siehe oben). Das Fehlerbild steht in der Meldung.
 check_disabled ath10k_rxhang || {
   if [ "$ath10k_rxring" = 1 ] ; then
     now_reboot "[ath10k_rxhang] rxring: rx ring corrupted, 5GHz stuck"
+  elif [ "$ath10k_wedged" = 1 ] ; then
+    now_reboot "[ath10k_rxhang] wedged: ath10k gave up restarting, 5GHz stuck"
   else
     restart_min=3
     nf_uci_get "$NF_UCI_hotfix" hotfix.settings.ath10k_restart_min
