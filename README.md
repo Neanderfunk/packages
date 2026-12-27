@@ -396,6 +396,9 @@ die sich selbst nie findet. Siehe [README](neanderfunk-common/README.md).
   Checkliste für Herkunft, Code, Zusammenspiel und Tests, aus den Fehlern der
   Durchsicht vom 22.12.2026:
   [docs/paket-pruefung.md](docs/paket-pruefung.md).
+- Wechsel der Gluon-Version: Log-Muster und ausgewertete Befehlsausgaben
+  prüfen, mit Sammelskript:
+  [docs/versionswechsel-pruefung.md](docs/versionswechsel-pruefung.md).
 
 ## Für Paket-Autor*innen: Kommentare in Shell-Skripten
 

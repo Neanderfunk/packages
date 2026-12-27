@@ -153,13 +153,9 @@ Knoten neu starten, so ap-timer und linkcheck. Vor der Übernahme den Feed danac
       die selbst `uci commit` machen (etwa `portrole`), sind davon nicht
       erfasst, deren Einstellungen vorher sichern.
 
-- [ ] **Jede ausgewertete Ausgabe nachmessen**, bei jedem Wechsel der
-      Gluon-Version: Befehle (`batctl`, `iw`, `iwinfo`, `ip`, `swconfig`) auf
-      alter und neuer Version nebeneinander legen und die Auswertung selbst
-      laufen lassen, auch für Zustände wie „kein Kanal“ oder „kein Mesh“.
-      Meldungen von Kernel und hostapd im Quelltext suchen. Ein Muster, das
-      nichts mehr trifft, meldet sich nicht. *(`iwinfo` schreibt ab 2026.1
-      `Channel: 0` statt `Channel: unknown`, der Check wäre stumm geblieben.)*
+- [ ] **Wechselt die Gluon-Version,** alle ausgewerteten Ausgaben und
+      Log-Muster prüfen: [versionswechsel-pruefung.md](versionswechsel-pruefung.md).
+      Ein Muster, das nichts mehr trifft, meldet sich nicht.
 
 ## 5. Danach
 
