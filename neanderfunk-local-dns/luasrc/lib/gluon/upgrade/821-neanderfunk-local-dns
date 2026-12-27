@@ -1,0 +1,50 @@
+#!/usr/bin/lua
+
+-- Feste Namen der Domain im dnsmasq des Knotens, nach Gluons 820-dns-config.
+-- Laeuft bei jedem gluon-reconfigure, also auch nach einem Domainwechsel:
+-- erst die eigenen alten Eintraege weg, dann die der aktiven Domain.
+
+local site = require('gluon.site')
+local uci = require('simple-uci').cursor()
+
+local dnsmasq = uci:get_first('dhcp', 'dnsmasq')
+if not dnsmasq then return end
+
+local own = {}
+uci:delete_all('dhcp', 'domain', function(s)
+	if s['.name']:match('^nf_local_dns[46]_') then
+		own['/' .. (s.name or '') .. '/'] = true
+		return true
+	end
+end)
+
+local entries = site.neanderfunk_local_dns({})
+for _, entry in ipairs(entries) do
+	own['/' .. entry.name .. '/'] = true
+end
+
+-- 820 setzt die Liste jedes Mal neu, ein einzelner Aufruf von diesem Skript
+-- nicht: eigene Zeilen deshalb immer erst heraus
+local servers = {}
+for _, server in ipairs(uci:get_list('dhcp', dnsmasq, 'server')) do
+	if not own[server] then
+		table.insert(servers, server)
+	end
+end
+
+for i, entry in ipairs(entries) do
+	for _, v in ipairs({'4', '6'}) do
+		if entry['ip' .. v] then
+			uci:section('dhcp', 'domain', 'nf_local_dns' .. v .. '_' .. i, {
+				name = entry.name,
+				ip = entry['ip' .. v],
+			})
+		end
+	end
+	-- Den Namen nie weiterleiten: sonst fragt dnsmasq bei AAAA und HTTPS den
+	-- Supernode, und ohne den wartet der Client bis zum Abbruch
+	table.insert(servers, '/' .. entry.name .. '/')
+end
+
+uci:set('dhcp', dnsmasq, 'server', servers)
+uci:save('dhcp')

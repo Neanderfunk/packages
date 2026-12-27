@@ -27,6 +27,7 @@ Paket braucht, steht in seinem README. Dieser Branch gehört zu Gluon 2026.1.
 |  | [neanderfunk-node-whisperer](#neanderfunk-node-whisperer) | Status in den Beacons (App NodeMonitor) |
 | Netzdienste und Daten | [neanderfunk-respondd](#neanderfunk-respondd) | zusätzliche respondd-Daten für Statusseite und Karte |
 |  | [neanderfunk-ddhcpd](#neanderfunk-ddhcpd) | verteilter DHCP-Server auf den Knoten |
+|  | [neanderfunk-local-dns](#neanderfunk-local-dns) | feste DNS-Namen der Domain, auch ohne Supernode |
 | Domains | [neanderfunk-domainhelper](#neanderfunk-domainhelper) | Knoten in der Domain halten, aus der ihr Netz kommt |
 |  | [neanderfunk-domain-from-legacy](#neanderfunk-domain-from-legacy) | alte Domain beim Umstieg auf Multi-Domain erkennen |
 |  | [neanderfunk-nodeplacer](#neanderfunk-nodeplacer) | einzelne Knoten per signiertem Manifest verschieben |
@@ -286,6 +287,13 @@ Lease je Client, NAK für Leases anderer Clients, kürzere Lernphase), Paket nac
 (`ddhcpd = { ... }`: Bereich, Client-Präfix für die Netzmaske, Router, DNS,
 MTU), ab Werk aus, die Domain schaltet es ein. Siehe
 [README](neanderfunk-ddhcpd/README.md).
+
+#### neanderfunk-local-dns
+
+Der dnsmasq des Knotens beantwortet feste Namen der Domain selbst, auch ohne
+Verbindung zum Supernode. Die Namen stehen je Domain in
+`neanderfunk_local_dns`, ohne den Schlüssel tut das Paket nichts. Siehe
+[README](neanderfunk-local-dns/README.md).
 
 ### Domains
 
