@@ -282,10 +282,19 @@ dh_scan() {
 			t = $0; sub(/^[^ ]+ [^ ]+ [^ ]+ /, "", t)
 			r = (t == "mesh point") ? 1 : (t == "managed") ? 2 : (t == "AP") ? 3 : 0
 			if (!r) next
+			# Ohne Kanal ist das Band unbekannt (Mesh-Punkt, der nicht
+			# beitreten kann, etwa auf einem DFS-Kanal). Als 2.4 GHz gezaehlt
+			# verdraengte er das echte 2.4-GHz-Interface, und der Scan fand
+			# nichts (FRITZ!Box 4040, 27.12.2026). Nur nehmen, wenn kein
+			# Interface einen Kanal hat.
+			if ($3 == 0) { if (!(1 in none) || r < nr) { none[1] = $1; nr = r; nt = t } ; next }
 			b = ($3 >= 4000) ? "5" : "2.4"
 			if (!(b in best) || r < rank[b]) { best[b] = $1; rank[b] = r; typ[b] = t }
 		}
-		END { for (b in best) print best[b] "|" typ[b] }' "$W/ifaces" | sort > "$W/targets"
+		END {
+			for (b in best) { print best[b] "|" typ[b]; any = 1 }
+			if (!any && (1 in none)) print none[1] "|" nt
+		}' "$W/ifaces" | sort > "$W/targets"
 
 	: > "$W/scan.all"
 	: > "$W/scan.res"

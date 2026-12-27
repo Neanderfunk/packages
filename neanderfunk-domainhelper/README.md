@@ -383,7 +383,10 @@ Technik
 `offlinescan` und `channel` aus neanderfunk-banner (`neanderfunk.wifiscan`).
 
 - **Je Band ein Interface:** zuerst ein Mesh-Punkt, dann eine Station,
-  zuletzt ein AP (nur der mit `ap-force`).
+  zuletzt ein AP (nur der mit `ap-force`). Interfaces ohne Kanal (ein
+  Mesh-Punkt kann etwa einem DFS-Kanal nicht beitreten) zählen nicht mit. Bis
+  zum 27.12.2026 galten sie als 2.4 GHz, und der Scan fand dann gar nichts
+  (FRITZ!Box 4040: 0 statt 60 Netze). Test: `sh tests/scan_targets.sh`.
 - **Passiv** (`iw dev <if> scan passive`): ath11k verlässt bei einem
   aktiven Scan seinen Kanal nicht, solange auf dem Radio ein AP läuft
   (MR80X v2, AX3600), passiv sieht er alle Kanäle. Mesh-Punkte und APs
