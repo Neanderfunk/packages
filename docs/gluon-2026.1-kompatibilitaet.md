@@ -106,7 +106,16 @@ ohne WAN und ohne Clients.
   required`. Geändert: `iwinfo` schreibt ohne Kanal `Channel: 0 (unknown GHz)`
   statt `Channel: unknown (unknown)`, der Check kennt jetzt beides. Ergänzt: ath10k
   gibt nach vier Fehlschlägen auf (`will shutdown driver`), das gilt schon für
-  2025.1.
+  2025.1. Gegen Kernel 5.15 und ath10k aus 6.1 (Stand 2023.2) fehlt genau eine
+  Meldung, `already restarting`.
+- **Ausgewertete Befehlsausgaben (27.12.2026):** `batctl`, `ip`, `iw`, `brctl`,
+  `swconfig`, `ebtables-tiny`, `netstat`, `df`, `nslookup`, `uci`, `ubus` auf
+  2025.1 (1043v2) und 2026.1 (FRITZ!Box 4040, EX400, Archer C7 v5) verglichen
+  und die Auswertungen aus domainhelper, hotfix, linkcheck, ssid-changer,
+  Statusseite und `nodestatus` dort laufen lassen. Die Formate weichen ab (`ip
+  route get` mit `uid` und zweiter Zeile, `ip addr` mit `proto`, hostapd
+  zusätzlich als `ujail`), keine Auswertung stört sich daran. Nicht
+  ausgelöst: die Fehlerfälle der Checks.
 - **RAM:** 148 von 242 MB frei. Keine Kernel- oder Lua-Fehler.
 - **2.4 GHz (mt7603):** nach dem Start 20 statt 21 dBm bei gleicher Obergrenze.
   Ursache ist der Ländercode, siehe „Ländercode wird beim Start nicht
