@@ -101,7 +101,7 @@ if ! check_disabled tmp_full ; then
   fi
 fi
 
-# Die vier Kernel-Checks lesen denselben Ringpuffer: dmesg einmal, ein awk
+# Die Kernel-Checks lesen denselben Ringpuffer: dmesg einmal, ein awk
 # fuer alle statt je ein grep. Die Muster sind dieselben wie vorher, auch
 # "je Zeile" (ath_malloc: ath, alloc of size und failed in derselben Zeile).
 #
@@ -144,8 +144,16 @@ fi
 # Konsole, Netz und WLAN tot waren. micrond kam trotzdem nicht mehr zum Zug,
 # der Check kann in diesem Endzustand also nichts mehr ausrichten - er muss
 # vorher greifen, solange die Neustartschleife laeuft.
-kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0
-if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang ; then
+#
+# psgmii (ipq40xx: FRITZ!Box 4040, 7530, B1300 ...): Der Switch-Treiber
+# kalibriert beim Start die Verbindung zwischen SoC und den Ethernet-PHYs.
+# Scheitern alle 100 Versuche, startet das System trotzdem weiter, aber alle
+# Ethernet-Ports sind bis zum naechsten Boot tot (28.12.2026, FRITZ!Box 4040,
+# erster Start nach einem sysupgrade; der Neustart danach war in Ordnung).
+# psgmii=2: gescheitert, 1: Kalibrierung lief ohne diesen Fehler, 0: nichts zu
+# sehen (anderes Geraet oder die Zeilen sind aus dem Ringpuffer gefallen).
+kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0 ; psgmii=0
+if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang || ! check_disabled psgmii ; then
   set -- $(dmesg 2>/dev/null | awk '
     /Kernel bug/ { k = 1 }
     /ath/ && /alloc of size/ && /failed/ { a = 1 }
@@ -153,13 +161,34 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
     /ath10k/ && /rx ring became corrupted/ { r = 1 }
     /ath10k/ && (/restarting hardware/ || /already restarting/) { f++ }
     /ath10k/ && (/will shutdown driver/ || /device is wedged/) { w = 1 }
-    END { print k + 0, a + 0, s + 0, r + 0, f + 0, w + 0 }')
+    /PSGMII calibration!/ && !p { p = 1 }
+    /PSGMII/ && /recalibration attempts did not help/ { p = 2 }
+    END { print k + 0, a + 0, s + 0, r + 0, f + 0, w + 0, p + 0 }')
   kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
-  ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}" ; ath10k_wedged="${6:-0}"
+  ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}" ; ath10k_wedged="${6:-0}" ; psgmii="${7:-0}"
 fi
 # batman-adv-Crash beim Entfernen eines Interface in bestimmten
 # Konfigurationen
 check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug] gluon issue #680" ; true ; }
+# Ethernet nach gescheiterter PSGMII-Kalibrierung tot: genau ein Neustart. Der
+# Merker liegt im Flash, sonst liefe ein Geraet mit defektem Ethernet in eine
+# Neustartschleife. Erst eine gelungene Kalibrierung loescht ihn. Laesst er
+# sich nicht schreiben, gibt es keinen Neustart.
+if ! check_disabled psgmii ; then
+  psgmii_mark="${HOTFIX_PSGMII_MARK:-/lib/gluon/neanderfunk/psgmii-reboot}"
+  if [ "$psgmii" = 1 ] ; then
+    [ -e "$psgmii_mark" ] && rm -f "$psgmii_mark"
+  elif [ "$psgmii" = 2 ] ; then
+    if [ -e "$psgmii_mark" ] ; then
+      if [ ! -e /tmp/hotfix.psgmii-logged ] ; then
+        : > /tmp/hotfix.psgmii-logged
+        logger -s -t "$HOTFIX_TAG" -p 4 "[psgmii] ethernet calibration failed again after a reboot, all ethernet ports dead, no further reboot (logged once per boot)"
+      fi
+    elif ! autoupdater_busy && echo 1 > "$psgmii_mark" 2>/dev/null ; then
+      now_reboot "[psgmii] ethernet calibration failed at boot, all ethernet ports dead"
+    fi
+  fi
+fi
 # ath/ksoftirq-malloc-errors (upcoming oom scenario)
 check_disabled ath_malloc || { [ "$ath_malloc" = 1 ] && now_reboot "[ath_malloc] ath0 malloc fail" ; true ; }
 check_disabled ksoftirqd_malloc || { [ "$ksoftirqd_malloc" = 1 ] && now_reboot "[ksoftirqd_malloc] kernel malloc fail" ; true ; }

@@ -122,7 +122,7 @@ sofort behandelt, statt dass die Zählung von vorn beginnt.
 ### Checks, die nicht warten
 
 `reboot_uptime_min` hält bei allem die Reaktion zurück, außer bei
-`kernel_bug` und beim `watchdog`, und zwar aus Belegen, nicht aus Geschmack:
+`kernel_bug`, bei `psgmii` und beim `watchdog`, und zwar aus Belegen, nicht aus Geschmack:
 
 * **`kernel_bug`**: "Kernel bug detected" ist ein `BUG()`/Oops.
   [gluon#680](https://github.com/freifunk-gluon/gluon/issues/680) berichtet,
@@ -131,6 +131,8 @@ sofort behandelt, statt dass die Zählung von vorn beginnt.
   Dazu kommt, dass die anderen Checks hier genau diese Tools aufrufen; ein
   Knoten in diesem Zustand schafft es womöglich nicht einmal, etwas zu melden.
   Eine Stunde warten bringt nichts und kostet eine Stunde toten Knoten.
+* **`psgmii`**: Ethernet ist seit dem Boot tot und bleibt es bis zum nächsten.
+  Gegen eine Schleife hilft hier ein Merker im Flash, nicht die Wartezeit.
 * **`watchdog`**: Ein Deadman-Switch mit einer Stunde Gnadenfrist ist kein
   Deadman-Switch. Er hat die Wartezeit nie benutzt.
 
@@ -193,6 +195,7 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
 | `wifi_firmware` | mt76-WLAN-Firmware abgestürzt, siehe unten | Reboot |
 | `ath10k_rxhang` | ath10k-RX-Ring korrupt, Restart-Schleife der Firmware oder Treiber hat aufgegeben, 5 GHz hängt | Reboot |
+| `psgmii` | Ethernet-Kalibrierung beim Boot gescheitert (ipq40xx), alle Ports tot, siehe unten | ein Reboot, danach nur noch geloggt |
 | `eth_tx_stall` | Ethernet-TX hängt nach einem Transmit Timeout, siehe unten | Reboot, in der Vorgabe nur geloggt |
 | `logremote` | Remote-Syslog-Socket mit veralteter oder ohne Quelladresse, siehe unten | Restart der logread-Instanz |
 | `watchdog` | Deadman-Switch für micrond selbst, siehe unten | Reboot |
@@ -549,6 +552,26 @@ war also kein Kernel-Freeze: procd lief weiter und fütterte, während Konsole,
 Netz und WLAN tot waren. Auch micrond kam nicht mehr dran, in diesem
 Endzustand kann der Check also nichts tun. Er muss die Restart-Schleife
 erwischen, solange das System noch lebt.
+
+### Ethernet nach dem Boot tot (`psgmii`)
+
+Auf ipq40xx mit DSA (FRITZ!Box 4040 und 7530, GL-B1300 und andere) kalibriert
+der Switch-Treiber beim Start die PSGMII-Verbindung zu den Ethernet-PHYs. Nach
+100 erfolglosen Versuchen schreibt er
+
+    qca8k-ipq4019 ...: PSGMII work is unstable !!! Repeated recalibration attempts did not help(0x1f) !
+
+und startet trotzdem weiter: Alle Ethernet-Ports sind tot, bis der Knoten neu
+startet. Ein Knoten mit Uplink am Kabel ist damit weg. Gesehen am 28.12.2026 an
+einer FRITZ!Box 4040 beim ersten Start nach einem sysupgrade (2026.1, Kernel
+6.12); der Neustart danach war in Ordnung.
+
+Der Check rebootet **genau einmal** und wartet dafür nicht auf
+`reboot_uptime_min`. Vorher legt er `/lib/gluon/neanderfunk/psgmii-reboot` an.
+Gibt es die Datei schon, bleibt es bei einer Warnung je Boot, ein Gerät mit
+defektem Ethernet gerät also nicht in eine Schleife und bleibt per WLAN
+erreichbar. Erst ein Start mit gelungener Kalibrierung löscht die Datei, ebenso
+ein Firmware-Update. Lässt sie sich nicht schreiben, gibt es keinen Reboot.
 
 ## Vor dem Flashen: Die eigenen Prozesse gehen aus dem Weg
 

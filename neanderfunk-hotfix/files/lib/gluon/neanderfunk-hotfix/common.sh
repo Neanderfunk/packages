@@ -145,6 +145,8 @@ no_action_yet() {
 #               ein Knoten in diesem Zustand schafft es also vielleicht nicht
 #               einmal, etwas zu melden. Ihn eine Stunde festzuhalten bringt
 #               nichts und kostet eine Stunde toten Knoten.
+#   psgmii      Ethernet ist seit dem Boot tot und bleibt es bis zum naechsten.
+#               Eine Schleife verhindert der Merker im Flash, nicht die Uptime.
 #
 # Alles andere behaelt absichtlich die Sperre:
 #   ath_malloc, ksoftirqd_malloc  kann auf kleinen Geraeten ein voruebergehendes
@@ -170,7 +172,7 @@ acts_immediately() {
 	nf_true "$v" && return 0
 	nf_false "$v" && return 1
 	case "$1" in
-		kernel_bug) return 0 ;;
+		kernel_bug|psgmii) return 0 ;;
 	esac
 	return 1
 }
