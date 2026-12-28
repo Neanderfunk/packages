@@ -12,7 +12,7 @@ include ../neanderfunk.mk
 define Package/$(PKG_NAME)
   TITLE:=Config-Mode auf einer Seite: Wizard und erweiterte Einstellungen, einmal speichern
   DEPENDS:=+gluon-config-mode-core +gluon-web-model +neanderfunk-config-mode-theme \
-	+gluon-setup-mode +iptables-zz-legacy +IPV6:ip6tables-zz-legacy
+	+iptables-zz-legacy +IPV6:ip6tables-zz-legacy
 endef
 
 define Package/$(PKG_NAME)/description
