@@ -306,7 +306,7 @@ run() {
 	# 0 bis 16 s aus der MAC: Zwei zugleich eingeschaltete Knoten an einem
 	# Switch suchten sonst im Gleichtakt und wuerden beide Client. Modulo 17,
 	# weil MACs oft in 4er- oder 8er-Schritten vergeben sind.
-	jitter=$((0x${NAME##*-} % 17))
+	jitter=$((0x0${NAME##*-} % 17))
 	trap 'probe_stop; exit 0' TERM INT
 
 	# Nach einem Absturz laeuft der udhcpc des Vorgaengers noch.
