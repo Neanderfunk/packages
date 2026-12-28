@@ -186,12 +186,13 @@ Gluon vergibt im Setup-Mode auf den LAN-Ports sofort Adressen aus
 192.168.1.0/24. Steckt der Knoten dabei in einem Bestandsnetz, etwa nach
 `sysupgrade -n`, bekommen dessen Geräte falsche Adressen und verlieren den
 Internetzugang. Deshalb sucht der Knoten zuerst nach einem DHCP-Server, beim
-Start und bei jedem neu gesteckten Kabel (15 s), danach alle 30 s:
+Start und bei jedem neu gesteckten Kabel (15 s), danach alle 30 bis 46 s:
 
 | Zustand | wann | eigener DHCP-Server, 192.168.1.1 | Setup-Seite am Kabel | SSH am Kabel |
 |---|---|---|---|---|
 | `server` | kein fremder DHCP-Server, auch wenn am Kabel nur Mesh läuft | ja | ja | ja |
 | `client` | fremder DHCP-Server | nein, Adresse von dort | ja | nein |
+| `peer` | der DHCP-Server ist ein anderer Knoten im Setup-Mode (192.168.1.1, nennt keinen Router) | nein, Adresse von dort | ja | nein |
 | `freifunk` | die Adresse liegt im `prefix4` einer unserer Domains, das Kabel steckt im Client-Netz | nein | nein | nein |
 | `probe`, `idle` | Suche läuft, kein Kabel | nein | nein | nein |
 
@@ -200,6 +201,12 @@ erreichbar, nur der DHCP-Server hält still. SSH ist in fremden Netzen zu, weil
 root im Setup-Mode kein Passwort hat. Der Knoten meldet sich beim DHCP-Server
 als `gluon-setup-XXXX` (die letzten vier Stellen der primären MAC-Adresse),
 unter diesem Namen steht er im Heimrouter.
+
+**Mehrere neue Knoten an einem Switch.** Einer vergibt die Adressen und hat
+die 192.168.1.1, die anderen ordnen sich als `peer` unter. Sie suchen alle 30
+bis 46 s nach. Ist der erste fertig eingerichtet, übernimmt innerhalb etwa
+einer Minute der nächste die 192.168.1.1. Die Frist unten gilt in `peer`
+nicht. Welcher Knoten gerade antwortet, zeigt der Hostname auf der Seite.
 
 **Frist.** In `client` und `freifunk` speichert der Knoten nach 20 Minuten
 ohne Eingabe und startet neu. Seitenaufrufe und Eingaben beginnen die Frist
@@ -249,7 +256,7 @@ Dateien: `/lib/gluon/neanderfunk-setup-mode/lan` (Wächter),
 `/lib/gluon/setup-mode/init.d/neanderfunk-setup-lan` (S21), Zustand in
 `/var/gluon/setup-mode/lan-state`.
 
-Getestet am 28.12.2026 mit Gluon 2026.1 (26122719bro):
+Getestet am 28.12.2026 mit Gluon 2026.1 (26122719bro und 26122804bro):
 
 - x86-VM mit zwei LAN-Ports: ohne DHCP-Server Adresse, Seite und SSH an beiden
   Ports wie bisher, zwischen den Ports kommt nichts durch (Gegenprobe ohne
@@ -258,6 +265,13 @@ Getestet am 28.12.2026 mit Gluon 2026.1 (26122719bro):
   Adresse aus 10.21.0.0/16: alles zu. Kabel ab, umgesteckt, DHCP-Server weg,
   Wächter abgeschossen, zusammen mit dem Setup-WLAN. Ablauf der Frist mit und
   ohne Eingabe (gespeichert, neu gestartet).
+- Dasselbe mit dnsmasq und udhcpd als Router, mit Antworten nach 4 und 10 s
+  und mit Servern, die erst 20 und 40 s nach dem Kabel starten. Client-Netz und
+  reines LAN-Mesh eines zweiten Gluon. `sysupgrade -n` vom Vorgängerbau.
+- Zwei Setup-Knoten an einem Kabel, nacheinander und zugleich eingeschaltet:
+  einer Server, einer `peer` mit gleichbleibender Adresse. Nach dem Einrichten
+  des einen hatte der andere nach 33 s die 192.168.1.1. Heimrouter mit
+  derselben Adresse: `client`.
 - Falsche MAC-Adresse zu 192.168.1.1 im ARP-Cache: ohne Bekanntgabe nach 25 s
   noch kein Ping, mit Bekanntgabe sofort, sobald der Knoten die Adresse hat.
 - Zyxel NWA55AXE am Heimrouter: Client, nachdem die Suche von 5 auf 15 s verlängert

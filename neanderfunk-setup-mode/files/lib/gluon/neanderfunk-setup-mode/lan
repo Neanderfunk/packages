@@ -18,6 +18,11 @@
 #                   Alles zu, sonst koennte die ganze Domain den Knoten
 #                   einrichten.
 #
+#   Setup-Knoten    Zustand "peer": Den DHCP-Server stellt ein anderer Knoten im
+#                   Setup-Mode. Wie "client", aber ohne Frist und mit
+#                   Nachsuche: Ist der andere fertig, uebernimmt dieser hier
+#                   die 192.168.1.1.
+#
 # In "client" und "freifunk" endet der Setup-Mode nach einer kurzen Frist ohne
 # Eingabe (speichern und neu starten, siehe autoexit). Solange die Lage unklar
 # ist ("probe") oder kein Kabel steckt ("idle"), ist ebenfalls alles zu.
@@ -118,9 +123,13 @@ prepare() {
 
 # Hier wird nur notiert, die Entscheidung trifft der Waechter.
 event() {
+	local peer=''
 	case "$1" in
 		bound|renew)
-			echo "$ip/${mask:-24}" > "$LEASE.$$" && mv "$LEASE.$$" "$LEASE"
+			# Gluons Setup-Mode nennt keinen Router, ein Heimrouter mit
+			# derselben Adresse schon.
+			[ "$serverid" = "${ADDR%/*}" ] && [ -z "$router" ] && peer=' peer'
+			echo "$ip/${mask:-24}$peer" > "$LEASE.$$" && mv "$LEASE.$$" "$LEASE"
 			;;
 		deconfig)
 			rm -f "$LEASE"
@@ -247,10 +256,11 @@ enter_server() {
 	log "no DHCP server on the LAN ports: serving addresses on ${ADDR%/*}"
 }
 
-# $1: Adresse/Maske aus dem Lease
+# $1: Zeile aus $LEASE, "<adresse>/<maske>[ peer]"
 enter_client() {
 	local was="$state"
 	lease="$1"
+	set -- $1
 	set_state client
 	[ "$was" = server ] && server_stop
 	since="$now"
@@ -264,7 +274,13 @@ enter_client() {
 		ip -4 addr flush dev $IF
 		ip addr add "$1" brd + dev $IF
 		announce
-		log "DHCP server found on the LAN ports: $NAME at ${1%/*}, SSH closed"
+		if [ -n "$2" ]; then
+			set_state peer
+			next=$((now + REPROBE + jitter))
+			log "another node in setup mode on the LAN ports: $NAME at ${1%/*}, SSH closed"
+		else
+			log "DHCP server found on the LAN ports: $NAME at ${1%/*}, SSH closed"
+		fi
 	else
 		ip -4 addr flush dev $IF
 		log "cannot block SSH on the LAN ports: DHCP server found, taking no address"
@@ -280,13 +296,17 @@ expired() {
 }
 
 run() {
-	local exit_en state='' links='' old='' pid='' lease='' since=0 next=0 entered=0 now new
+	local exit_en state='' links='' old='' pid='' lease='' since=0 next=0 entered=0 now new jitter
 	set -- $(conf)
 	TIMEOUT="$2"
 	set -- $("$AUTOEXIT" conf)
 	exit_en="$1"
 	PORTS="$(ports)"
 	NAME="gluon-setup-$(lua -e 'print(require("gluon.sysconfig").primary_mac)' | tr -d ':' | tr 'A-F' 'a-f' | cut -c9-12)"
+	# 0 bis 16 s aus der MAC: Zwei zugleich eingeschaltete Knoten an einem
+	# Switch suchten sonst im Gleichtakt und wuerden beide Client. Modulo 17,
+	# weil MACs oft in 4er- oder 8er-Schritten vergeben sind.
+	jitter=$((0x${NAME##*-} % 17))
 	trap 'probe_stop; exit 0' TERM INT
 
 	# Nach einem Absturz laeuft der udhcpc des Vorgaengers noch.
@@ -341,17 +361,17 @@ run() {
 					if [ -n "$new" ]; then
 						enter_client "$new"
 					elif ! probe_running; then
-						[ "$state" = probe ] && { enter_server; next=$((now + 10)); }
+						[ "$state" = probe ] && { enter_server; next=$((now + 10 + jitter)); }
 						# Weitersuchen: Ein Switch gibt den Port oft erst nach
 						# 30 s frei, und an Geraeten ohne DSA ist ein neu
 						# gestecktes Kabel nicht zu sehen.
 						if [ "$now" -ge "$next" ]; then
 							probe_start $AGAIN
-							next=$((now + REPROBE))
+							next=$((now + REPROBE + jitter))
 						fi
 					fi
 					;;
-				client|freifunk)
+				client|freifunk|peer)
 					if [ -n "$new" ] && [ "$new" != "$lease" ]; then
 						enter_client "$new"
 					elif [ -z "$new" ] && ! probe_running; then
@@ -360,6 +380,15 @@ run() {
 						ip -4 addr flush dev $IF
 						set_state probe
 						probe_start $FIRST
+					elif [ "$state" = peer ]; then
+						if [ "$now" -ge "$next" ]; then
+							# KILL statt TERM: Gibt udhcpc die Adresse zurueck,
+							# vergibt der andere eine neue, und eine offene
+							# Setup-Seite bricht ab.
+							kill -KILL "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+							probe_start $AGAIN
+							next=$((now + REPROBE + jitter))
+						fi
 					elif [ "$exit_en" = 1 ] && expired; then
 						exec "$AUTOEXIT" now "$TIMEOUT"
 					fi
