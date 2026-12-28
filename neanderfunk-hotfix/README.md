@@ -706,7 +706,7 @@ Hand installieren:
 ```
 ROUTER_IP='<IPv6-Adresse des Knotens>'
 LOGIN="root@[$ROUTER_IP]"
-git clone https://github.com/Neanderfunk/packages/ -b v2025.1.x
+git clone https://github.com/Neanderfunk/packages/ -b v2026.1.x
 cd packages/neanderfunk-hotfix/
 scp -O -r files/* $LOGIN:/
 ssh root@$ROUTER_IP "/lib/gluon/upgrade/500-neanderfunk-hotfix; /etc/init.d/micrond reload"
