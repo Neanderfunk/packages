@@ -50,6 +50,14 @@ einem Sonderzustand, im Normalbetrieb sah alles richtig aus.
 - [ ] **Auch neue Fehlermeldungen suchen,** nicht nur die alten bestätigen.
       Im Umfeld jeder gesuchten Zeile nachlesen, was der Treiber in diesem
       Fall heute tut und schreibt.
+- [ ] **Neue Zeile im Log? Erst den alten Wortlaut suchen.** Der Kernel
+      formuliert Meldungen um, ohne dass sich am Verhalten etwas ändert.
+      Switch-Ports (DSA) meldeten mit Kernel 6.6 `failed (err=%d) to
+      add|del object (id=%d)` und `to set attribute (id=%d)`, mit 6.12
+      `Failed to add|del <Objekt> (object id=%d) with error: ...`. Wer nur
+      den neuen Text sucht, hält einen alten Zustand für einen neuen Fehler.
+      Vorher nachsehen, ob es für den Vergleichszeitraum überhaupt ein Log
+      gibt.
 - [ ] **WLAN-Treiber stehen nicht im Kernelbaum.** Sie kommen aus den
       Backports und sind neuer als der Kernel des Images. Kernel 6.6 aus
       dem Netz zeigt `already restarting` noch, das ausgelieferte Modul nicht.
