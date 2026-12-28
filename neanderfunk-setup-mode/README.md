@@ -256,7 +256,7 @@ Getestet am 28.12.2026 mit Gluon 2026.1 (26122719bro):
   ohne Eingabe (gespeichert, neu gestartet).
 - Falsche MAC-Adresse zu 192.168.1.1 im ARP-Cache: ohne Bekanntgabe nach 25 s
   noch kein Ping, mit Bekanntgabe sofort, sobald der Knoten die Adresse hat.
-- WSAP3825i am Heimrouter: Client, nachdem die Suche von 5 auf 15 s verlängert
+- Zyxel NWA55AXE am Heimrouter: Client, nachdem die Suche von 5 auf 15 s verlängert
   war. Der Router brauchte bis zu 4 s für seine Antwort. Mi Router 4A Gigabit
   mit reinem Mesh am Kabel: Server.
 - Spanning Tree und LLDP sendet die Bridge nicht.
