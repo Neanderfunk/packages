@@ -150,3 +150,6 @@ msgstr ""
 
 msgid "static"
 msgstr ""
+
+msgid "Without any input, the node saves and restarts by itself after %d minutes."
+msgstr ""

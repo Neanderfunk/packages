@@ -15,6 +15,10 @@ package 'neanderfunk-setup-mode'
 
 local setup = require 'neanderfunk.setup-mode'
 
+-- Jeder Seitenaufruf im Config-Mode zaehlt als Eingabe, siehe
+-- /lib/gluon/neanderfunk-setup-mode/lan.
+setup.touch()
+
 local scan = setup.scan()
 
 if scan.wizard then

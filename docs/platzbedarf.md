@@ -31,7 +31,7 @@ Pakets, Abschnitt „Platzbedarf“.
 | [neanderfunk-port-roles](../neanderfunk-port-roles/README.md) | 6 KB | – | Upgrade-Skript, Config-Mode |
 | [neanderfunk-preserve-wifichannel](../neanderfunk-preserve-wifichannel/README.md) | 1,5 KB | – | Upgrade-Skript |
 | [neanderfunk-respondd](../neanderfunk-respondd/README.md) | 11 bis 12 KB | ≈ 15 KB im respondd | je Abfrage |
-| [neanderfunk-setup-mode](../neanderfunk-setup-mode/README.md) | 12 KB | – | nur Config-Mode |
+| [neanderfunk-setup-mode](../neanderfunk-setup-mode/README.md) | 17 KB | – | nur Config-Mode |
 | [neanderfunk-setup-wifi](../neanderfunk-setup-wifi/README.md) | 2,5 KB | – | Setup-Mode, Knopfdruck |
 | [neanderfunk-ssid-changer](../neanderfunk-ssid-changer/README.md) | 3 KB | 20 KB `/tmp` | je Minute Lua ≈ 0,4 MB *(geschätzt)* |
 | [neanderfunk-status-page](../neanderfunk-status-page/README.md) | 2,5 KB | je Gateway 4 KB `/tmp` | je Aufruf der Statusseite |

@@ -44,6 +44,10 @@ collapsed group, one form element around all of them.
 		<% for _, s in ipairs(p.intro) do s:render(renderer) end %>
 	</div>
 
+	<% local minutes = require('neanderfunk.setup-mode').lan_exit_minutes(); if minutes then %>
+	<div class="nf-msg" id="nf-autoexit"><%|translatef('Without any input, the node saves and restarts by itself after %d minutes.', minutes)%></div>
+	<% end %>
+
 	<% if state.invalid then %>
 	<div class="nf-msg nf-msg-error" id="nf-problem"><%:Some fields need a correction, they are marked. Nothing was saved.%></div>
 	<% elseif state.failed then %>

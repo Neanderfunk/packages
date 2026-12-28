@@ -179,13 +179,98 @@ mit lebendem Prozess (Rückzug, alle 30 s neu), danach verwaister Lock
 gehalten wird (wartet, kein zweites `gluon-reconfigure`, nach `.done`
 Neustart-Seite).
 
+LAN-Seite: DHCP-Client statt DHCP-Server im fremden Netz
+--------------------------------------------------------
+
+Gluon vergibt im Setup-Mode auf den LAN-Ports sofort Adressen aus
+192.168.1.0/24. Steckt der Knoten dabei in einem Bestandsnetz, etwa nach
+`sysupgrade -n`, bekommen dessen Geräte falsche Adressen und verlieren den
+Internetzugang. Deshalb sucht der Knoten zuerst nach einem DHCP-Server, beim
+Start und bei jedem neu gesteckten Kabel (15 s), danach alle 30 s:
+
+| Zustand | wann | eigener DHCP-Server, 192.168.1.1 | Setup-Seite am Kabel | SSH am Kabel |
+|---|---|---|---|---|
+| `server` | kein fremder DHCP-Server, auch wenn am Kabel nur Mesh läuft | ja | ja | ja |
+| `client` | fremder DHCP-Server | nein, Adresse von dort | ja | nein |
+| `freifunk` | die Adresse liegt im `prefix4` einer unserer Domains, das Kabel steckt im Client-Netz | nein | nein | nein |
+| `probe`, `idle` | Suche läuft, kein Kabel | nein | nein | nein |
+
+Kommt die Suche aus dem Zustand `server`, bleiben Adresse und Seite so lange
+erreichbar, nur der DHCP-Server hält still. SSH ist in fremden Netzen zu, weil
+root im Setup-Mode kein Passwort hat. Der Knoten meldet sich beim DHCP-Server
+als `gluon-setup-XXXX` (die letzten vier Stellen der primären MAC-Adresse),
+unter diesem Namen steht er im Heimrouter.
+
+**Frist.** In `client` und `freifunk` speichert der Knoten nach 20 Minuten
+ohne Eingabe und startet neu. Seitenaufrufe und Eingaben beginnen die Frist
+neu (`cgi-bin/alive`, höchstens einmal pro Minute). Ist `autoexit`
+abgeschaltet, gilt auch diese Frist nicht.
+
+**Bekanntgabe der Adresse.** Manche Bootloader melden sich ebenfalls als
+192.168.1.1, aber mit einer anderen MAC-Adresse. Ein Rechner, der sich die
+gemerkt hat, erreichte den Knoten danach oft minutenlang nicht, auch nicht nach
+Umstecken. Der Knoten gibt seine Adresse deshalb selbst per Gratuitous ARP
+bekannt, in `server` eine Minute lang alle 5 s, in `client` einmal.
+
+**Getrennte LAN-Ports.** Hat das Gerät mehrere LAN-Ports als einzelne
+Interfaces (DSA), sind sie im Setup-Mode voneinander isoliert. Wer zwei Netze
+an einen Knoten steckt, verbindet sie damit nicht. WAN ist im Setup-Mode
+ohnehin nicht Teil der Bridge.
+
+```lua
+setup_mode = {
+  lan = {
+    dhcp_client = true,  -- ohne Angabe: an; false: LAN-Seite wie bei Gluon
+    timeout = 1200,      -- Sekunden, 300 bis 86400; ohne Angabe: 20 min
+  },
+},
+```
+
+Braucht den Firmware-Patch `setup-mode-lan` (gluon-patches-packages). Fehlt
+er, bleibt die LAN-Seite wie bei Gluon, mit einer Zeile im Log.
+
+Grenzen:
+
+- Antwortet ein DHCP-Server erst nach mehr als 15 s, etwa weil der Switch den
+  Port so lange sperrt, vergibt der Knoten bis zur Nachsuche selbst Adressen.
+- Ein Heimnetz, das zufällig einen Adressbereich unserer Domains nutzt, gilt
+  als Freifunk-Netz. Umgekehrt gilt das Client-Netz einer anderen Community
+  als Heimnetz.
+- In `client` gibt es keine Default-Route: Die Seite ist nur aus dem Netz am
+  Kabel erreichbar, nicht aus anderen gerouteten Netzen.
+- Geräte ohne DSA (swconfig) sehen kein neu gestecktes Kabel, dort hilft nur
+  die Nachsuche. Ihre LAN-Ports trennt der Knoten nicht.
+
+Dateien: `/lib/gluon/neanderfunk-setup-mode/lan` (Wächter),
+`/lib/gluon/setup-mode/init.d/neanderfunk-setup-lan` (S21), Zustand in
+`/var/gluon/setup-mode/lan-state`.
+
+Getestet am 28.12.2026 mit Gluon 2026.1 (26122719bro):
+
+- x86-VM mit zwei LAN-Ports: ohne DHCP-Server Adresse, Seite und SSH an beiden
+  Ports wie bisher, zwischen den Ports kommt nichts durch (Gegenprobe ohne
+  Isolation: alles). Fremder DHCP-Server, auch wenn er erst nach 6 s antwortet:
+  Seite erreichbar, SSH über IPv4 und IPv6 zu, kein eigenes DHCP-Angebot.
+  Adresse aus 10.21.0.0/16: alles zu. Kabel ab, umgesteckt, DHCP-Server weg,
+  Wächter abgeschossen, zusammen mit dem Setup-WLAN. Ablauf der Frist mit und
+  ohne Eingabe (gespeichert, neu gestartet).
+- Falsche MAC-Adresse zu 192.168.1.1 im ARP-Cache: ohne Bekanntgabe nach 25 s
+  noch kein Ping, mit Bekanntgabe sofort, sobald der Knoten die Adresse hat.
+- WSAP3825i am Heimrouter: Client, nachdem die Suche von 5 auf 15 s verlängert
+  war. Der Router brauchte bis zu 4 s für seine Antwort. Mi Router 4A Gigabit
+  mit reinem Mesh am Kabel: Server.
+- Spanning Tree und LLDP sendet die Bridge nicht.
+
+Noch nicht geprüft: ob die Switch-Chips aller DSA-Geräte die Ports wirklich
+trennen (mit Kabeln an zwei Ports).
+
 Platzbedarf
 -----------
 
-Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
+Schätzung (22.11.2026, Build 26112210bro; LAN-Seite ergänzt am 28.12.2026). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** etwa 12 KB im squashfs (xz).
+- **Flash:** etwa 17 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur im Config-Mode.
 

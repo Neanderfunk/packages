@@ -1,0 +1,28 @@
+#!/bin/sh /etc/rc.common
+# SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# LAN-Seite des Setup-Mode: DHCP-Client statt DHCP-Server, wenn am Kabel schon
+# einer antwortet. Siehe /lib/gluon/neanderfunk-setup-mode/lan. Laeuft nach
+# S20network und vor S60dnsmasq; lan-state haelt dessen DHCP-Server zurueck,
+# bis die Lage klar ist.
+
+START=21
+USE_PROCD=1
+
+LAN=/lib/gluon/neanderfunk-setup-mode/lan
+
+start_service() {
+	set -- $("$LAN" conf)
+	[ "$1" = 1 ] || return 0
+	"$LAN" supported || {
+		logger -t neanderfunk-setup-mode 'init.d/dnsmasq without setup-mode-lan patch: LAN side as in Gluon'
+		return 0
+	}
+	echo probe > /var/gluon/setup-mode/lan-state
+	"$LAN" prepare
+	procd_open_instance lan
+	procd_set_param command "$LAN" run
+	procd_set_param respawn
+	procd_close_instance
+}

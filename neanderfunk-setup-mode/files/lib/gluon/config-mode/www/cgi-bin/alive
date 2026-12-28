@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Lebenszeichen der Setup-Seite bei Eingaben: Die kurze Frist, nach der der
+# Setup-Mode in einem fremden Netz endet, beginnt damit von vorn (siehe
+# /lib/gluon/neanderfunk-setup-mode/lan).
+
+[ -d /var/gluon/setup-mode ] && cut -d. -f1 /proc/uptime > /var/gluon/setup-mode/activity
+printf 'Status: 204 No Content\r\nCache-Control: no-store\r\n\r\n'

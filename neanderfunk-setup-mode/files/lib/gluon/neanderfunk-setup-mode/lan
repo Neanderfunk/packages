@@ -1,0 +1,381 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Die LAN-Seite des Setup-Mode (br-setup): erst nach einem fremden DHCP-Server
+# suchen, dann entscheiden.
+#
+#   keiner da       Zustand "server": wie bei Gluon, 192.168.1.1 mit eigenem
+#                   DHCP-Server, SSH offen. Auch, wenn am Kabel nur Mesh
+#                   laeuft: Mesh vergibt keine Adressen.
+#   fremdes Netz    Zustand "client": kein eigener DHCP-Server, kein
+#                   192.168.1.1. Der Knoten holt sich eine Adresse als
+#                   gluon-setup-<letzte 4 Hexziffern der primaeren MAC>. Die
+#                   Setup-Seite ist erreichbar, SSH nicht (root hat im
+#                   Setup-Mode kein Passwort).
+#   Freifunk-Netz   Zustand "freifunk": Die Adresse liegt im prefix4 einer
+#                   unserer Domains, das Kabel steckt also im Client-Netz.
+#                   Alles zu, sonst koennte die ganze Domain den Knoten
+#                   einrichten.
+#
+# In "client" und "freifunk" endet der Setup-Mode nach einer kurzen Frist ohne
+# Eingabe (speichern und neu starten, siehe autoexit). Solange die Lage unklar
+# ist ("probe") oder kein Kabel steckt ("idle"), ist ebenfalls alles zu.
+#
+#   lan conf                "<an 0|1> <sekunden>"
+#   lan prepare             br-setup ohne Adresse, LAN-Ports isoliert
+#   lan run                 der Waechter (procd-Instanz)
+#   lan freifunk <adresse>  Rueckgabe 0, wenn die Adresse zu einer Domain gehoert
+#   lan <udhcpc-ereignis>   Aufruf durch udhcpc
+
+DIR=/var/gluon/setup-mode
+STATE=$DIR/lan-state
+LEASE=$DIR/lan-lease
+PIDFILE=$DIR/lan-udhcpc.pid
+# Sekunden seit dem Boot bei der letzten Eingabe auf der Setup-Seite, aus
+# cgi-bin/alive und dem Controller
+ACTIVITY=$DIR/activity
+IF=br-setup
+# wie in Gluons setup-mode/init.d/network
+ADDR=192.168.1.1/24
+DNSMASQ=/lib/gluon/setup-mode/init.d/dnsmasq
+AUTOEXIT=/lib/gluon/neanderfunk-setup-mode/autoexit
+REPROBE=30
+# Suche an einem neuen Kabel und Nachsuche, "<Versuche> <Abstand in s>".
+# Heimrouter pruefen oft erst mehrere Sekunden, ob die Adresse frei ist, bevor
+# sie antworten; gemessen: 4 s, dazu der Anlauf des Ports am Switch.
+FIRST='15 1'
+AGAIN='4 2'
+
+log() {
+	logger -t neanderfunk-setup-mode "$*"
+}
+
+conf() {
+	local out en to
+	out="$(lua -e '
+		local l = require("gluon.site").setup_mode.lan
+		print(l.dhcp_client(true) and 1 or 0)
+		print(math.floor(tonumber(l.timeout(1200)) or 1200))
+	' 2>/dev/null)"
+	en="$(echo "$out" | sed -n 1p)"
+	to="$(echo "$out" | sed -n 2p)"
+	case "$en" in 0|1) ;; *) en=1 ;; esac
+	case "$to" in ''|*[!0-9]*) to=1200 ;; esac
+	echo "$en $to"
+}
+
+ports() {
+	lua -e 'print(require("gluon.sysconfig").setup_ifname or "")' 2>/dev/null
+}
+
+# Ohne die Weiche in Gluons init.d/dnsmasq (gluon-patches-packages,
+# setup-mode-lan) liefe der DHCP-Server trotzdem. Dann lieber alles wie bisher.
+supported() {
+	grep -q lan-state "$DNSMASQ" 2>/dev/null
+}
+
+# --- Vorbereitung ----------------------------------------------------------
+
+isolate_port() {
+	local name
+	config_get name "$1" name
+	[ "$name" = "$iso_port" ] || return 0
+	uci_set network "$1" isolate 1
+	iso_done=1
+}
+
+prepare() {
+(
+	export UCI_CONFIG_DIR=$DIR/config
+	. /lib/functions.sh
+	local iso_port iso_done list
+	list="$(ports)"
+	config_load network
+	uci_set network setup proto none
+	uci_remove network setup ipaddr 2>/dev/null
+	uci_remove network setup netmask 2>/dev/null
+	# Mehrere LAN-Ports voneinander trennen, wie Gluon es fuers Mesh am Kabel
+	# tut: Stecken sie in verschiedenen Netzen, verbindet der Knoten sie nicht.
+	set -- $list
+	if [ $# -gt 1 ]; then
+		for iso_port in $list; do
+			iso_done=''
+			config_foreach isolate_port device
+			[ -n "$iso_done" ] && continue
+			uci_add network device
+			uci_set network "$CONFIG_SECTION" name "$iso_port"
+			uci_set network "$CONFIG_SECTION" isolate 1
+		done
+	fi
+	uci_commit network
+)
+	ubus -t 10 wait_for network >/dev/null 2>&1
+	ubus call network reload
+}
+
+# --- udhcpc ----------------------------------------------------------------
+
+# Hier wird nur notiert, die Entscheidung trifft der Waechter.
+event() {
+	case "$1" in
+		bound|renew)
+			echo "$ip/${mask:-24}" > "$LEASE.$$" && mv "$LEASE.$$" "$LEASE"
+			;;
+		deconfig)
+			rm -f "$LEASE"
+			;;
+	esac
+}
+
+is_freifunk() {
+	lua - "$1" <<-'EOF'
+		local glob, json = require 'posix.glob', require 'jsonc'
+		local function num(s)
+			local a, b, c, d = tostring(s):match('^(%d+)%.(%d+)%.(%d+)%.(%d+)')
+			return a and ((a * 256 + b) * 256 + c) * 256 + d
+		end
+		local ip = num(arg[1])
+		local files = glob.glob('/lib/gluon/domains/*.json', 0) or {}
+		table.insert(files, '/lib/gluon/site.json')
+		for _, f in ipairs(files) do
+			local p = (json.load(f) or {}).prefix4
+			local net, len = num(p), tonumber(tostring(p):match('/(%d+)$'))
+			if ip and net and len then
+				local size = 2 ^ (32 - len)
+				if math.floor(ip / size) == math.floor(net / size) then os.exit(0) end
+			end
+		end
+		os.exit(1)
+	EOF
+}
+
+# --- Waechter --------------------------------------------------------------
+
+# all: nichts darf hinein, ssh: alles ausser SSH, open: alles. Eigene Kette,
+# damit andere Regeln im Setup-Mode (neanderfunk-setup-wifi) unberuehrt
+# bleiben. udhcpc liest am Paketfilter vorbei.
+fw() {
+	local c rc=0
+	for c in iptables ip6tables; do
+		$c -w -N setup_lan 2>/dev/null
+		$c -w -C INPUT -i $IF -j setup_lan 2>/dev/null ||
+			$c -w -I INPUT -i $IF -j setup_lan || rc=1
+		$c -w -F setup_lan || rc=1
+		case "$1" in
+			all) $c -w -A setup_lan -j DROP || rc=1 ;;
+			ssh) $c -w -A setup_lan -p tcp --dport 22 -j DROP || rc=1 ;;
+		esac
+	done
+	return $rc
+}
+
+now() {
+	local rest
+	read -r now rest < /proc/uptime
+	now="${now%.*}"
+}
+
+# Setzt $links: je Port 1 oder 0. Ohne Unterprozess, laeuft jede Sekunde.
+read_links() {
+	local p c
+	links=''
+	for p in $PORTS; do
+		c=0
+		read -r c 2>/dev/null < "/sys/class/net/$p/carrier"
+		links="$links${c:-0}"
+	done
+}
+
+# Ist gegenueber $1 in $2 ein Port dazugekommen?
+rising() {
+	local a="$1" b="$2"
+	while [ -n "$b" ]; do
+		case "${a%"${a#?}"}${b%"${b#?}"}" in 01|1) return 0 ;; esac
+		a="${a#?}"
+		b="${b#?}"
+	done
+	return 1
+}
+
+set_state() {
+	state="$1"
+	echo "$state" > "$STATE"
+}
+
+probe_start() {
+	probe_stop
+	rm -f "$LEASE"
+	udhcpc -f -n -R -p "$PIDFILE" -t "$1" -T "$2" -i $IF -x "hostname:$NAME" -s "$0" >/dev/null 2>&1 &
+	pid=$!
+}
+
+probe_stop() {
+	[ -n "$pid" ] && kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+	pid=''
+	rm -f "$LEASE"
+}
+
+probe_running() {
+	[ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+# Die eigene Adresse mit der eigenen MAC bekannt geben (Gratuitous ARP). Der
+# Bootloader meldet sich oft ebenfalls als 192.168.1.1, aber mit einer anderen
+# MAC. Ein Rechner, der sich die gemerkt hat, erreicht den Knoten sonst
+# minutenlang nicht, auch nicht nach Umstecken. Ohne arping: Mit arp_notify
+# schickt der Kernel die Meldung, wenn die MAC gesetzt wird, auch dieselbe.
+announce() {
+	local mac=''
+	read -r mac 2>/dev/null < /sys/class/net/$IF/address
+	[ -n "$mac" ] || return 0
+	echo 1 > /proc/sys/net/ipv4/conf/$IF/arp_notify
+	ip link set dev $IF address "$mac"
+}
+
+server_stop() {
+	"$DNSMASQ" stop
+}
+
+enter_server() {
+	fw open
+	ip -4 addr flush dev $IF
+	ip addr add "$ADDR" brd + dev $IF
+	set_state server
+	"$DNSMASQ" start
+	entered="$now"
+	log "no DHCP server on the LAN ports: serving addresses on ${ADDR%/*}"
+}
+
+# $1: Adresse/Maske aus dem Lease
+enter_client() {
+	local was="$state"
+	lease="$1"
+	set_state client
+	[ "$was" = server ] && server_stop
+	since="$now"
+	if is_freifunk "${1%/*}"; then
+		fw all
+		ip -4 addr flush dev $IF
+		set_state freifunk
+		log "LAN port is connected to a Freifunk client network (${1%/*}): setup page closed there"
+	elif fw ssh; then
+		# Bewusst ohne Default-Route: erreichbar nur aus dem Netz am Kabel.
+		ip -4 addr flush dev $IF
+		ip addr add "$1" brd + dev $IF
+		announce
+		log "DHCP server found on the LAN ports: $NAME at ${1%/*}, SSH closed"
+	else
+		ip -4 addr flush dev $IF
+		log "cannot block SSH on the LAN ports: DHCP server found, taking no address"
+	fi
+}
+
+# Frist ohne Eingabe vorbei? Setzt $now voraus.
+expired() {
+	local last="$since" a=''
+	[ -f "$ACTIVITY" ] && read -r a < "$ACTIVITY"
+	case "$a" in ''|*[!0-9]*) ;; *) [ "$a" -gt "$last" ] && last="$a" ;; esac
+	[ $((now - last)) -ge "$TIMEOUT" ]
+}
+
+run() {
+	local exit_en state='' links='' old='' pid='' lease='' since=0 next=0 entered=0 now new
+	set -- $(conf)
+	TIMEOUT="$2"
+	set -- $("$AUTOEXIT" conf)
+	exit_en="$1"
+	PORTS="$(ports)"
+	NAME="gluon-setup-$(lua -e 'print(require("gluon.sysconfig").primary_mac)' | tr -d ':' | tr 'A-F' 'a-f' | cut -c9-12)"
+	trap 'probe_stop; exit 0' TERM INT
+
+	# Nach einem Absturz laeuft der udhcpc des Vorgaengers noch.
+	[ -s "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null && sleep 1
+
+	server_stop
+	fw all || log 'cannot set up the packet filter for the LAN ports'
+	ip -4 addr flush dev $IF
+	set_state idle
+
+	while :; do
+		now
+		read_links
+		if [ "$links" != "$old" ]; then
+			case "$links" in
+				*1*)
+					# Am Server nur bei einem neuen Kabel: Er haelt still, bis
+					# klar ist, was daran haengt. Die Adresse bleibt so lange,
+					# damit eine offene Setup-Seite weiterlebt.
+					if [ "$state" != server ] || rising "$old" "$links"; then
+						if [ "$state" = server ]; then
+							set_state probe
+							server_stop
+						else
+							fw all
+							ip -4 addr flush dev $IF
+							set_state probe
+						fi
+						probe_start $FIRST
+					fi
+					;;
+				*)
+					probe_stop
+					[ "$state" = server ] && server_stop
+					fw all
+					ip -4 addr flush dev $IF
+					set_state idle
+					;;
+			esac
+			old="$links"
+		fi
+
+		if [ "$state" != idle ]; then
+			new=''
+			[ -s "$LEASE" ] && read -r new < "$LEASE"
+			# Eine Minute lang wiederholen: Mancher Switch gibt den Port erst
+			# nach 30 s frei.
+			[ "$state" = server ] && [ $((now - entered)) -le 60 ] &&
+				[ $(((now - entered) % 5)) -eq 0 ] && announce
+			case "$state" in
+				probe|server)
+					if [ -n "$new" ]; then
+						enter_client "$new"
+					elif ! probe_running; then
+						[ "$state" = probe ] && { enter_server; next=$((now + 10)); }
+						# Weitersuchen: Ein Switch gibt den Port oft erst nach
+						# 30 s frei, und an Geraeten ohne DSA ist ein neu
+						# gestecktes Kabel nicht zu sehen.
+						if [ "$now" -ge "$next" ]; then
+							probe_start $AGAIN
+							next=$((now + REPROBE))
+						fi
+					fi
+					;;
+				client|freifunk)
+					if [ -n "$new" ] && [ "$new" != "$lease" ]; then
+						enter_client "$new"
+					elif [ -z "$new" ] && ! probe_running; then
+						log 'DHCP server on the LAN ports is gone, looking again'
+						fw all
+						ip -4 addr flush dev $IF
+						set_state probe
+						probe_start $FIRST
+					elif [ "$exit_en" = 1 ] && expired; then
+						exec "$AUTOEXIT" now "$TIMEOUT"
+					fi
+					;;
+			esac
+		fi
+		sleep 1
+	done
+}
+
+case "$1" in
+	conf) conf ;;
+	supported) supported ;;
+	prepare) prepare ;;
+	run) run ;;
+	freifunk) is_freifunk "$2" ;;
+	deconfig|bound|renew|leasefail|nak) event "$1" ;;
+	*) echo "Aufruf: $0 conf | supported | prepare | run | freifunk <adresse>" >&2; exit 2 ;;
+esac

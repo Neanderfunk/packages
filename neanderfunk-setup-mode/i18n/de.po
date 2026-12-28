@@ -158,3 +158,6 @@ msgstr "statisch"
 
 msgid "auto"
 msgstr "automatisch"
+
+msgid "Without any input, the node saves and restarts by itself after %d minutes."
+msgstr "Ohne Eingabe speichert der Knoten nach %d Minuten von selbst und startet neu."

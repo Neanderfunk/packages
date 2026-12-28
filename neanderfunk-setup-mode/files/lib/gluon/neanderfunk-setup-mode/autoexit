@@ -9,6 +9,8 @@
 #   autoexit conf                 Einstellung ausgeben: "<an 0|1> <sekunden>"
 #   autoexit run <sekunden> <id>  warten, dann speichern und neu starten
 #                                 (<id> nur fuer procd, siehe rc.d-Skript)
+#   autoexit now <sekunden>       sofort speichern und neu starten; die Sekunden
+#                                 nur fuers Log (von lan, nach dessen Frist)
 #
 # Einstellung, die erste gesetzte gilt:
 #   uci   gluon-setup-mode.@setup_mode[0].autoexit          0/1 (auch true/off ...)
@@ -68,8 +70,7 @@ take_lock() {
 	return 1
 }
 
-run() {
-	sleep "$1"
+finish() {
 	while :; do
 		[ -d /var/gluon/setup-mode ] || exit 0
 		# Ein Speichern ist durch, der Neustart kommt von dort.
@@ -87,8 +88,14 @@ run() {
 	reboot
 }
 
+run() {
+	sleep "$1"
+	finish "$1"
+}
+
 case "$1" in
 	conf) conf ;;
 	run) run "${2:-86400}" ;;
-	*) echo "Aufruf: $0 conf | run <sekunden> <id>" >&2; exit 2 ;;
+	now) finish "${2:-0}" ;;
+	*) echo "Aufruf: $0 conf | run <sekunden> <id> | now <sekunden>" >&2; exit 2 ;;
 esac

@@ -14,6 +14,21 @@
 	var saveBtn = document.getElementById('nf-save');
 	var submitting = false;
 
+	/* Lebenszeichen bei Eingaben, hoechstens eins pro Minute: verlaengert die
+	   kurze Frist, nach der der Setup-Mode in einem fremden Netz endet. */
+	var lastAlive = 0;
+	function alive() {
+		var t = Date.now();
+		if (t - lastAlive < 60000) return;
+		lastAlive = t;
+		var x = new XMLHttpRequest();
+		x.open('GET', '/cgi-bin/alive?' + t);
+		x.send();
+	}
+	['input', 'change', 'click', 'keydown', 'touchstart'].forEach(function (e) {
+		document.addEventListener(e, alive, {passive: true});
+	});
+
 	function each(sel, root, fn) {
 		Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn);
 	}

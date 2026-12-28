@@ -156,3 +156,6 @@ msgstr "le mot de passe sera supprimé"
 
 msgid "static"
 msgstr "statique"
+
+msgid "Without any input, the node saves and restarts by itself after %d minutes."
+msgstr "Sans saisie, le nœud enregistre et redémarre tout seul après %d minutes."

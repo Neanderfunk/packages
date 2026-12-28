@@ -679,4 +679,30 @@ function M.run(http, renderer, scan)
 	}, PKG)
 end
 
+-- Lebenszeichen fuer die LAN-Seite des Setup-Mode, wie cgi-bin/alive.
+function M.touch()
+	local up = (util.readfile('/proc/uptime') or ''):match('^%d+')
+	local f = up and io.open('/var/gluon/setup-mode/activity', 'w')
+	if f then
+		f:write(up, '\n')
+		f:close()
+	end
+end
+
+-- Minuten ohne Eingabe, nach denen der Setup-Mode in einem fremden Netz von
+-- selbst speichert und neu startet; nil, wenn das gerade nicht gilt.
+function M.lan_exit_minutes()
+	local state = util.trim(util.readfile('/var/gluon/setup-mode/lan-state') or '')
+	if state ~= 'client' and state ~= 'freifunk' then
+		return nil
+	end
+	local f = io.popen('/lib/gluon/neanderfunk-setup-mode/autoexit conf; /lib/gluon/neanderfunk-setup-mode/lan conf')
+	local auto, lan = f:read('*l') or '', f:read('*l') or ''
+	f:close()
+	local timeout = tonumber(lan:match(' (%d+)$'))
+	if auto:match('^1 ') and timeout then
+		return math.floor(timeout / 60)
+	end
+end
+
 return M
