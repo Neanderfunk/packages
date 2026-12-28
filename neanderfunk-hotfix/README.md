@@ -573,6 +573,10 @@ defektem Ethernet gerät also nicht in eine Schleife und bleibt per WLAN
 erreichbar. Erst ein Start mit gelungener Kalibrierung löscht die Datei, ebenso
 ein Firmware-Update. Lässt sie sich nicht schreiben, gibt es keinen Reboot.
 
+Anders als die übrigen Checks fährt er geordnet herunter (`reboot` statt
+`reboot -f`), denn nur dafür ist belegt, dass es den Zustand behebt. Läuft das
+Gerät nach 150 s noch, folgt der harte Weg.
+
 ## Vor dem Flashen: Die eigenen Prozesse gehen aus dem Weg
 
 `files/usr/lib/autoupdater/upgrade.d/20neanderfunk-hotfix` läuft direkt

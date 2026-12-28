@@ -173,7 +173,21 @@ check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug]
 # Ethernet nach gescheiterter PSGMII-Kalibrierung tot: genau ein Neustart. Der
 # Merker liegt im Flash, sonst liefe ein Geraet mit defektem Ethernet in eine
 # Neustartschleife. Erst eine gelungene Kalibrierung loescht ihn. Laesst er
-# sich nicht schreiben, gibt es keinen Neustart.
+# sich nicht schreiben, gibt es keinen Neustart. Angelegt wird er erst, wenn der
+# Neustart auch wirklich kommt (hotfix.psgmii.immediate='0').
+#
+# Geordnetes "reboot" statt now_reboot ("reboot -f"): Nur dafuer ist belegt, dass
+# es den Zustand behebt, und einen zweiten Versuch gibt es nicht. Hart erst,
+# wenn das Geraet nach 150 s noch laeuft. Beendet ein Signal das sleep, faehrt
+# das System gerade herunter, dann nicht dazwischenfunken.
+psgmii_reboot() {
+  logger -s -t "$HOTFIX_TAG" -p 5 "rebooting... reason: $1"
+  nf_reboot_log "$1"
+  nf_reboot_flush
+  reboot
+  sleep 150 && nf_reboot_hard
+  exit 0
+}
 if ! check_disabled psgmii ; then
   psgmii_mark="${HOTFIX_PSGMII_MARK:-/lib/gluon/neanderfunk/psgmii-reboot}"
   if [ "$psgmii" = 1 ] ; then
@@ -184,8 +198,13 @@ if ! check_disabled psgmii ; then
         : > /tmp/hotfix.psgmii-logged
         logger -s -t "$HOTFIX_TAG" -p 4 "[psgmii] ethernet calibration failed again after a reboot, all ethernet ports dead, no further reboot (logged once per boot)"
       fi
-    elif ! autoupdater_busy && echo 1 > "$psgmii_mark" 2>/dev/null ; then
-      now_reboot "[psgmii] ethernet calibration failed at boot, all ethernet ports dead"
+    else
+      psgmii_msg='[psgmii] ethernet calibration failed at boot, all ethernet ports dead'
+      if ! uptime_ok && ! acts_immediately psgmii ; then
+        no_action_yet "$psgmii_msg"
+      elif ! autoupdater_busy && { echo 1 > "$psgmii_mark" ; } 2>/dev/null ; then
+        psgmii_reboot "$psgmii_msg"
+      fi
     fi
   fi
 fi
