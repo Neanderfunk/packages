@@ -56,6 +56,14 @@ Verhalten
 - **Nach dem Timeout:** `wifi down`, Logzeile, der Zugang per Kabel bleibt.
   Kein Reboot: Ein unkonfigurierter Knoten käme wieder in den Setup-Mode,
   am Kabel flöge man aus der Eingabe.
+- **Kein SSH aus dem Setup-WLAN:** TCP-Port 22 ist auf `br-setupwifi` für IPv4
+  und IPv6 gesperrt, egal ob das WLAN offen oder mit WPA2 läuft. Der dropbear
+  des Setup-Modes lässt root ohne Passwort herein; das bleibt dem Kabel
+  vorbehalten. Gesperrt wird nach Schnittstelle, nicht nach Adresse, sonst
+  käme ein WLAN-Client über 192.168.1.1 oder die Link-Local-Adresse doch
+  heran. Lassen sich die Regeln nicht setzen, geht das Setup-WLAN nicht an
+  (Logzeile); das Kabel geht immer. Die Setup-Seite selbst bleibt im WLAN
+  ohne Passwort erreichbar, samt Firmware-Upload und Remotezugriff.
 - **Status-LED:** Setup-Mode wie bei Gluon 1000/300 ms, solange das
   Setup-WLAN läuft fünfmal so schnell (200/60, bis 14.09.2026 333/100).
 
@@ -133,6 +141,14 @@ Upload-Hinweis oben.
 Am 03.10.2026 bestätigt: Das Anmeldefenster (Captive Portal) geht auch auf
 einem iPhone 14 Pro mit iOS 27.0.1, getestet mit Gluon 2023.2.6 (26091920sta,
 derselbe Paketcode). Unter Gluon 2025.1 ist der iPhone-Test noch offen.
+
+Am 28.12.2026 die SSH-Sperre, Gluon 2026.1 (26122719bro). In einer x86-VM mit
+echtem Client-Verkehr: ohne Sperre root ohne Passwort über 198.51.100.1, über
+192.168.1.1 und über die Link-Local-Adresse, mit Sperre alle drei zu;
+Setup-Seite, DNS und SSH am Kabel unverändert. Scheitert `ip6tables`, geht das
+WLAN nicht an. Auf einem Genexis Pulse EX400 mit einem zweiten Knoten als
+WLAN-Client: Setup-Seite lädt, Port 22 läuft ins Leere; nach dem Entfernen der
+Regeln meldet sich dropbear sofort (Gegenprobe).
 
 Tastendruck ohne Gerät nachstellen:
 `ACTION=released BUTTON=reset SEEN=1 /sbin/hotplug-call button`.

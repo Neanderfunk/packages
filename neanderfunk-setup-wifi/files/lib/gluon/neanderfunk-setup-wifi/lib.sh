@@ -84,6 +84,21 @@ sw_led() {
 	esac
 }
 
+# SSH aus dem Setup-WLAN sperren: Der dropbear des Setup-Modes laesst root ohne
+# Passwort herein und lauscht auf allen Adressen. Am Kabel soll das so bleiben,
+# ueber das (womoeglich offene) WLAN nicht. Gesperrt wird nach Schnittstelle
+# und nicht nach Adresse, sonst kaeme ein Client ueber 192.168.1.1 oder die
+# Link-Local-Adresse doch heran. Im Setup-Mode laeuft keine Firewall, die die
+# Regeln wieder abraeumt; die Bridge muss es dafuer noch nicht geben.
+# Rueckgabe 1, wenn eine der beiden Regeln nicht steht.
+sw_block_ssh() {
+	local cmd
+	for cmd in iptables ip6tables; do
+		$cmd -w -C INPUT -i br-setupwifi -p tcp --dport 22 -j DROP 2>/dev/null && continue
+		$cmd -w -I INPUT -i br-setupwifi -p tcp --dport 22 -j DROP || return 1
+	done
+}
+
 # --- uci-Konfiguration des Setup-Modes -------------------------------------
 
 sw_delete_wifi_iface() {

@@ -33,6 +33,13 @@ start_service() {
 	[ "$SW_START" = off ] && return 0
 	sw_names
 
+	# Vor dem Start des AP, und ohne die Sperre gar kein AP.
+	if ! sw_block_ssh; then
+		sw_log 'cannot block SSH from the setup WLAN - no setup WLAN'
+		rm -f "$SW_ACTIVE"
+		return 0
+	fi
+
 	if ! sw_prepare_config; then
 		sw_log 'no radio - no setup WLAN'
 		rm -f "$SW_ACTIVE"

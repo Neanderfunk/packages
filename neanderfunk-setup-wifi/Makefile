@@ -11,7 +11,7 @@ include ../neanderfunk.mk
 
 define Package/$(PKG_NAME)
   TITLE:=Setup-WLAN setup.gluon_<MAC> im Config-Mode, ueber die site.conf einstellbar
-  DEPENDS:=+gluon-setup-mode
+  DEPENDS:=+gluon-setup-mode +iptables-zz-legacy +IPV6:ip6tables-zz-legacy
 endef
 
 define Package/$(PKG_NAME)/description
@@ -22,6 +22,7 @@ define Package/$(PKG_NAME)/description
   'button' (kurzer Druck), security 'wpa2' | 'open' (open nur mit
   'button'), key (WPA2: Key plus erstes MAC-Byte), timeout in Sekunden.
   Ohne den Block: beim Boot, WPA2 freifunk_<byte>, aus nach 1200 s.
+  SSH (TCP 22) ist aus diesem WLAN gesperrt, am Kabel nicht.
   Braucht den Firmware-Patch, der den ersten dnsmasq des Config-Mode an
   br-setup bindet.
 endef
