@@ -238,6 +238,10 @@ Grenzen:
   als Heimnetz.
 - In `client` gibt es keine Default-Route: Die Seite ist nur aus dem Netz am
   Kabel erreichbar, nicht aus anderen gerouteten Netzen.
+- Stecken Heimrouter und Rechner an zwei LAN-Ports desselben Knotens (DSA),
+  bekommt der Rechner keine Adresse: Der Knoten ist Client und vergibt keine,
+  und zum Router kommt der Rechner wegen der getrennten Ports nicht durch. Den
+  Rechner dann an den Router stecken oder das Kabel zum Router abziehen.
 - Geräte ohne DSA (swconfig) sehen kein neu gestecktes Kabel, dort hilft nur
   die Nachsuche. Ihre LAN-Ports trennt der Knoten nicht.
 
