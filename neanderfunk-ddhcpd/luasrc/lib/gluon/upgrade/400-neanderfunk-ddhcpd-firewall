@@ -5,10 +5,12 @@
 
 local uci = require('simple-uci').cursor()
 
--- Abstimmung der Knoten untereinander (Multicast ff02::1234 und direkt)
+-- Abstimmung der Knoten untereinander (Multicast ff02::1234 und direkt). Nur
+-- von Link-Local, wie bei respondd: anders redet ddhcpd nicht.
 uci:section('firewall', 'rule', 'mesh_ddhcpd', {
 	name = 'mesh_ddhcpd',
 	src = 'mesh',
+	src_ip = 'fe80::/64',
 	family = 'ipv6',
 	dest_port = '1234',
 	proto = 'udp',
@@ -18,6 +20,7 @@ uci:section('firewall', 'rule', 'mesh_ddhcpd', {
 uci:section('firewall', 'rule', 'mesh_d2d', {
 	name = 'mesh_d2d',
 	src = 'mesh',
+	src_ip = 'fe80::/64',
 	family = 'ipv6',
 	dest_port = '1235',
 	proto = 'udp',

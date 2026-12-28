@@ -39,6 +39,26 @@ Kurzfassung:
 
 Hinter jeder Frage steht, was sie bei uns gefunden hat.
 
+### Wer kommt heran
+
+Für jeden Dienst, jede Seite und jeden Port die Frage einmal je Netz und je
+Betriebsart stellen. *(Bis 28.12.2026 fehlte sie hier. Das offene Setup-WLAN
+lief monatelang, ohne dass jemandem auffiel, dass auch SSH darin offen war.)*
+
+- [ ] **Jede Betriebsart:** Normalbetrieb, Setup-Mode, erster Start ohne
+      Konfiguration. Im Setup-Mode läuft keine Firewall, und root hat kein
+      Passwort.
+- [ ] **Jedes Netz:** Client-WLAN, Mesh, WAN, LAN-Port, Setup-WLAN, und das
+      Internet über die öffentliche IPv6 des Knotens.
+- [ ] **Auch die Dienste der anderen:** Wer ein neues Netz aufspannt, prüft mit
+      `netstat -lntup`, was dort schon lauscht, nicht nur den eigenen Dienst.
+- [ ] Ist eine Firewall-Regel so eng wie möglich? Reden nur Nachbarn
+      miteinander, gehört `src_ip = 'fe80::/64'` hinein.
+- [ ] Sperren nach Schnittstelle, nicht nach Zieladresse, und immer für IPv4
+      und IPv6.
+- [ ] Beide Richtungen messen: Mit Sperre kommt man nicht durch, ohne sie
+      schon. Sonst ist vielleicht nur das Messwerkzeug kaputt.
+
 ### Eingaben von außen
 
 Von außen kommt alles, was nicht der Knoten selbst erzeugt: Antworten von
