@@ -183,6 +183,10 @@ Knoten neu starten, so ap-timer und linkcheck. Vor der Übernahme den Feed danac
 - [ ] Denselben Fehler in den anderen Paketen und auf der anderen Linie
       suchen.
 - [ ] Je Thema ein Commit, mit dem Grund im Text.
+- [ ] `PKG_VERSION` oder `PKG_RELEASE` erhöht, sonst kommt die Änderung per
+      apk nicht am Knoten an.
+- [ ] `apk del` räumt auf, was das Paket in fremde Konfigurationen geschrieben
+      hat, etwa Regeln in `/etc/config/firewall`.
 - [ ] In die README: was geprüft ist, woran und wann, und was nicht.
 - [ ] Neue technische Fallen in
       [gluon-laufzeit-fallen.md](gluon-laufzeit-fallen.md), neue Fragen hier

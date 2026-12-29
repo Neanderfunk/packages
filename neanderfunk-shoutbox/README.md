@@ -147,6 +147,9 @@ Gespeichert wird nur, was von `site.conf` und Vorgabe abweicht. Ein leeres Feld 
 Das Paket richtet dabei alles selbst ein: Benutzer, Rechte, Firewall und Multicast-Filter. Danach läuft die Shoutbox, wenn die `site.conf` sie nicht ausschaltet. WLAN, Mesh und VPN laufen weiter.
 Der Menüeintrag auf der Statusseite braucht Gluon 2026.1. Fehlt der USB-Treiber im Image, für das MeshCore-Modul zusätzlich `kmod-usb-acm` installieren.
 
+Eine neuere Fassung holt `apk upgrade neanderfunk-shoutbox`, immer mit dem Paketnamen. Eigene Einstellungen in `/etc/config/shoutbox` bleiben, die neue Vorgabe liegt dann als `shoutbox.apk-new` daneben.
+`apk del neanderfunk-shoutbox` entfernt das Paket und schließt die Firewall wieder.
+
 **Nach einem Firmware-Update ist ein nachinstalliertes Paket wieder weg** und muss neu installiert werden. `/etc/config/shoutbox` bleibt erhalten.
 
 ## Domainfunk

@@ -430,3 +430,14 @@ lässt `etc/config/` in Ruhe und fällt auf das Original zurück, wenn `sh -n`
 danach scheitert. Ein Paket mit eigenem `define Package/<name>/install` ruft
 am Ende dieses Blocks `$(call NfStripShell,$(1))` auf. Das ersetzt das frühere
 `gluonShellDiet.sh` je Paket.
+
+## Für Paket-Autor*innen: Version bei jeder Änderung erhöhen
+
+Wer etwas an einem Paket ändert, erhöht im selben Commit `PKG_VERSION`, oder
+`PKG_RELEASE`, wenn das Paket eine hat. Das gilt für jede Änderung, die im
+fertigen Paket ankommt, nicht für README und Tests. apk erkennt ein Update nur
+an der höheren Version: Bei gleicher Nummer und anderem Inhalt meldet es nichts
+zu tun, und der Knoten behält die alte Fassung.
+
+Am Knoten immer mit Paketnamen aktualisieren, `apk upgrade <paket>`. Das fasst
+nur dieses eine Paket an, `apk add -u <paket>` auch seine Abhängigkeiten.

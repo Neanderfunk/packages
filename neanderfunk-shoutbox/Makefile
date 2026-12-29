@@ -3,7 +3,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-shoutbox
-PKG_VERSION:=1
+PKG_VERSION:=2
 PKG_LICENSE:=BSD-3-Clause
 
 include $(TOPDIR)/../package/gluon.mk
@@ -50,11 +50,30 @@ killall -HUP ubusd
 /lib/gluon/upgrade/830-neanderfunk-shoutbox
 uci commit firewall
 /etc/init.d/firewall reload >/dev/null 2>&1
+# Im gebauten Paket fehlt das Leerzeichen hinter "rule" (luasrcdiet), daher " *".
 # Vorn einfuegen: Die Kette endet mit DROP. Beim naechsten Start ordnet Gluon sie selbst ein.
-rule=$$(sed -n "s/^rule 'MULTICAST_OUT \(.*\)'/\1/p" /lib/gluon/ebtables/110-mcast-allow-shoutbox)
-ebtables-tiny -D MULTICAST_OUT $$rule 2>/dev/null
-ebtables-tiny -I MULTICAST_OUT $$rule
+rule=$$(sed -n "s/^rule *'MULTICAST_OUT \(.*\)'/\1/p" /lib/gluon/ebtables/110-mcast-allow-shoutbox)
+[ -z "$$rule" ] || {
+	ebtables-tiny -D MULTICAST_OUT $$rule 2>/dev/null
+	ebtables-tiny -I MULTICAST_OUT $$rule
+}
 /etc/init.d/shoutbox restart
+exit 0
+endef
+
+# Beim Entfernen die eigenen Regeln wieder schliessen, sie stehen in /etc/config/firewall.
+# Bei einem Upgrade des Pakets laeuft das nicht.
+define Package/neanderfunk-shoutbox/prerm
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT}" ] || exit 0
+for zone in mesh loc_client; do
+	uci -q delete firewall.$${zone}_shoutbox
+	uci -q delete firewall.$${zone}_shoutbox_domain
+done
+uci commit firewall
+/etc/init.d/firewall reload >/dev/null 2>&1
+rule=$$(sed -n "s/^rule *'MULTICAST_OUT \(.*\)'/\1/p" /lib/gluon/ebtables/110-mcast-allow-shoutbox)
+[ -z "$$rule" ] || ebtables-tiny -D MULTICAST_OUT $$rule 2>/dev/null
 exit 0
 endef
 

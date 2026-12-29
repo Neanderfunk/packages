@@ -264,6 +264,17 @@ Aufgefallen am 23.12.2026 am Mercusys MR80X v2: `config_generate` schreibt die
 LAN-MAC, Gluons `210-interface-mesh` hängte `isolate` in einem zweiten
 Abschnitt an. Behoben per Gluon-Patch.
 
+luasrcdiet ändert den Text von Lua-Dateien
+-------------------------------------------
+
+Alles unter `luasrc/` läuft beim Bau durch luasrcdiet. Leerzeichen, die Lua
+nicht braucht, fallen dabei weg, auch in den Regeldateien unter
+`lib/gluon/ebtables/`: Aus `rule 'MULTICAST_OUT ...'` wird
+`rule'MULTICAST_OUT ...'`. Wer so eine Datei mit `sed` oder `grep` auswertet,
+muss beide Formen treffen, und zum Testen gehören die Dateien aus dem gebauten
+Paket, nicht die aus dem Quelltext. Gefunden am 29.12.2026 an
+`neanderfunk-shoutbox` Version 1.
+
 Siehe auch
 ----------
 
