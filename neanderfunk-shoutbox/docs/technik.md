@@ -67,6 +67,8 @@ Wo das Paket installiert ist, ist die Shoutbox eingeschaltet. Vorgaben für alle
       channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
     },
 
+Das sind die Kanäle des Neanderfunks. Andere Communitys tragen hier eigene ein, siehe [Eigene Kanäle für eure Community](../README.md#eigene-kanäle-für-eure-community).
+
 Was am Knoten in `/etc/config/shoutbox` steht, gewinnt und übersteht Updates. Nach uci kopiert das Paket nichts, eine geänderte `site.conf` wirkt also mit dem nächsten Update.
 
 | `site.conf` | uci (`shoutbox.main`) | Vorgabe | Bedeutung |
@@ -120,6 +122,8 @@ Beispiel für die `site.conf`:
       channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
       companion = { name_prefix = 'DE-NW-FFNEF-', tx = 14 },
     },
+
+`name_prefix` und `region` haben Werte des Neanderfunks als Vorgabe. Andere Communitys sollten beide setzen, sonst heißen ihre Module `DE-NW-FFNEF-…`.
 
 ### Sendeleistung und Boards mit Verstärker
 

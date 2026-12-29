@@ -159,6 +159,28 @@ braucht der Router einen USB-Anschluss, das Modul die Firmware "Companion" für 
 - **Entfernen:** `apk del neanderfunk-shoutbox`. Das schließt auch die Firewall wieder.
 - **Nach einem Firmware-Update ist ein nachinstalliertes Paket weg** und muss neu installiert werden. `/etc/config/shoutbox` bleibt erhalten.
 
+## Eigene Kanäle für eure Community
+
+Beim Neanderfunk sind zwei MeshCore-Kanäle eingestellt:
+
+| Kanal | Scope | Wofür |
+|---|---|---|
+| `#neanderfunk` | `ffnef` | unser eigener Kanal, weitergeleitet nur von Repeatern, die die Region `ffnef` kennen |
+| `#nrw` | `de-nw` | der Kanal für Nordrhein-Westfalen |
+
+**Andere Communitys sollten das anpassen.** Ein Kanal mit `#` hat kein Passwort, sein Name ist der Schlüssel. Wer `#neanderfunk` übernimmt, landet also im selben Kanal wie wir, soweit der Funk
+reicht. Und mit dem Scope `ffnef` leitet bei euch vermutlich kein Repeater weiter. Nehmt einen eigenen Kanalnamen und eine Region, die die Repeater in eurer Gegend kennen. Fragt dazu am besten die Leute, die sie betreiben.
+
+Die Kanäle stehen in der `site.conf`, das Paket selbst bringt keine mit. Anders beim Namen des Moduls und bei der Region: Dort sind `DE-NW-FFNEF-` und `de-nw` die Vorgabe des Pakets und gelten, solange
+ihr nichts anderes eintragt. Ein Beispiel mit erfundenen Namen:
+
+    shoutbox = {
+      channels = { '#musterfunk/musterregion' },
+      companion = { name_prefix = 'MUSTERFUNK-', region = 'musterregion' },
+    },
+
+Auf einem einzelnen Router geht es auch per uci, siehe [Einstellungen](docs/technik.md#einstellungen).
+
 ## Abschalten
 
 Je Zeile eine Möglichkeit, danach `uci commit shoutbox` und `/etc/init.d/shoutbox restart`:
@@ -186,7 +208,7 @@ Alle Einstellungen, auch für die `site.conf`: [docs/technik.md](docs/technik.md
 | MeshCore | Funknetz für kurze Textnachrichten, unabhängig von Freifunk |
 | Companion | MeshCore-Gerät für Menschen, normalerweise mit dem Handy verbunden. Hier steckt es per USB am Router |
 | Repeater | MeshCore-Gerät, das Nachrichten anderer weiterleitet |
-| Scope, Region | Begrenzt, welche Repeater eine Nachricht weiterleiten |
+| Scope, Region | Begrenzt, welche Repeater eine Nachricht weiterleiten. Bei uns zum Beispiel `ffnef` und `de-nw` |
 
 ## Mehr
 
