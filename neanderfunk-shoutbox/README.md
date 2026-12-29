@@ -104,16 +104,15 @@ das MeshCore-Netz in der Gegend.
 Verlassen sollte sich darauf niemand:
 
 - Ohne Internet reicht der Domainfunk nur bis zu den Routern der eigenen Mesh-Wolke.
-- Router und Modul brauchen Strom. Eine Batterie bringt das Paket nicht mit.
+- Router und Modul brauchen Strom. Batterien sind im Paket nicht enthalten ;-)
 - Ob eine Nachricht über MeshCore ankommt, zeigt die Seite nicht. "Gesendet" heißt nur, dass das Modul sie übernommen hat.
 - Niemand ist verpflichtet mitzulesen, und es gibt keinen Vorrang für dringende Nachrichten.
 - Namen sind nicht geprüft. Es gibt keine Verbindung zu Leitstellen oder Behördenfunk.
 
-### Ist das Amateurfunk? Braucht man eine Genehmigung?
+### Womit wird gesendet?
 
-Nein, es ist kein Amateurfunk. In Deutschland braucht man dafür weder ein Rufzeichen noch eine eigene Genehmigung. MeshCore sendet hier auf 869,618 MHz. Den Bereich von 869,4 bis 869,65 MHz hat die Bundesnetzagentur für Geräte geringer Reichweite allgemein
-zugeteilt, mit höchstens 500 mW ERP und 10 % Arbeitszyklus ([Vfg. 91/2025](https://www.bundesnetzagentur.de/allgemeinzuteilungen), Tabelle 2, Nr. 54). Die Vorgaben des Pakets sind darauf ausgelegt. Bei Modulen mit
-eigenem Verstärker begrenzt der Router die Leistung, soweit er das Modell kennt. Für Antenne und Modul bleibt verantwortlich, wer sie betreibt.
+Mit dem MeshCore-Modul auf 869,618 MHz, SF8 und 62,5 kHz Bandbreite. Die Sendeleistung stellt der Router ein und begrenzt sie bei Modulen mit eigenem Verstärker, soweit er das Modell kennt. Die Werte je
+Modul stehen unter [Technik](docs/technik.md#sendeleistung-und-boards-mit-verstärker).
 
 ## Ich komme von Freifunk
 
