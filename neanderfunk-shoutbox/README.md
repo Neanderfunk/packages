@@ -4,7 +4,7 @@ Ein Chat im Browser für die Nachbarschaft. Er läuft auf dem Freifunk-Router un
 MeshCore-Kanälen lesen und schreiben.
 
 **Neu und in Erprobung** (Stand 29.12.2026). Als MeshCore-Modul ist bisher ein Heltec V4 erprobt, der Chat zwischen Routern mit zwei Shoutboxen.
-Diese Beschreibung gilt ab Version 6 des Pakets.
+Diese Beschreibung gilt ab Version 7 des Pakets.
 
 *English: a browser chat on a Freifunk router that works without internet access. It can also use a MeshCore USB companion plugged into the router. It is not a MeshCore bridge, internet gateway or
 repeater. This documentation is in German, the chat page and its help are also in English.*
@@ -103,6 +103,8 @@ nicht geprüft. Eine Direktnachricht an das Modul liest niemand, der Dienst verw
 Ob das Modul den Standort aussendet, wird im Modul eingestellt. Alle Werte stehen unter [MeshCore-Modul einrichten](docs/technik.md#meshcore-modul-einrichten).
 
 Solange das Modul am Router steckt, sollte man es nicht nebenbei für anderes nutzen: Direktnachrichten und Nachrichten aus anderen Kanälen holt der Dienst ab und verwirft sie.
+Wie viele es in den letzten 24 Stunden waren, steht auf der Seite "MeshCore-Status" in der "Statistik für Nerds". Der Kanal "Public" ist dort einzeln gezählt:
+Die Shoutbox zeigt ihn nicht. Wer dort mitreden möchte, braucht ein eigenes MeshCore-Gerät.
 
 ## Ich komme vom Notfunk oder Amateurfunk
 

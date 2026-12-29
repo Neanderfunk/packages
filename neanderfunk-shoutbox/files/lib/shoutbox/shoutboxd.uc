@@ -286,6 +286,9 @@ let drop, connect, sync, pump;
 
 // Nichts Geheimes: keine PIN, keine Namen aus dem Adressbuch, keine fremden Kanaele.
 let info = {}, live = {}, connected = 0, no_stats = false;
+// Der Kanal "Public" hat auf allen Modulen denselben, veroeffentlichten Schluessel.
+const PUBLIC_KEY = hexdec('8b3387e9c5cdea6ac9e5edbaa115cd72');
+let public_idx = -1;
 let heard = {}, names = {};                      // gehoerte Repeater, Namen aus ihren Adverts
 const HEARD_MAX = 60, HEARD_SEC = 6 * 3600, NAMES_MAX = 300;
 
@@ -304,7 +307,7 @@ let hours = [], last_rx = 0, fun = {}, fun_start = mono();
 function hour() {
 	let h = int(mono() / 3600), b = hours[length(hours) - 1];
 	if (!b || b.h != h) {
-		b = { h, ts: now(), rx: 0, hops: 0, flood: 0, far: 0, quiet: 0, msgs: 0, own: 0, ping: 0, pong: 0, test: 0,
+		b = { h, ts: now(), rx: 0, hops: 0, flood: 0, far: 0, quiet: 0, msgs: 0, own: 0, ping: 0, pong: 0, test: 0, dm: 0, open: 0, other: 0,
 			packets: {}, users: {}, writers: {}, channels: {}, repeaters: {} };
 		push(hours, b);
 	}
@@ -329,10 +332,10 @@ function count_message(m) {
 
 function sum_up() {
 	hour();
-	let f = { since: min(24 * 3600, mono() - fun_start), rx: 0, msgs: 0, own: 0, ping: 0, pong: 0, test: 0, far: 0, quiet: 0, bars: [] };
+	let f = { since: min(24 * 3600, mono() - fun_start), rx: 0, msgs: 0, own: 0, ping: 0, pong: 0, test: 0, dm: 0, open: 0, other: 0, far: 0, quiet: 0, bars: [] };
 	let hops = 0, flood = 0, most = 0, top = null, sets = { packets: {}, users: {}, writers: {}, channels: {}, repeaters: {} };
 	for (let b in hours) {
-		for (let k in [ 'rx', 'msgs', 'own', 'ping', 'pong', 'test' ]) f[k] += b[k];
+		for (let k in [ 'rx', 'msgs', 'own', 'ping', 'pong', 'test', 'dm', 'open', 'other' ]) f[k] += b[k];
 		hops += b.hops; flood += b.flood;
 		f.far = max(f.far, b.far); f.quiet = max(f.quiet, b.quiet);
 		if (b.rx && (!top || b.rx > top.rx)) top = b;
@@ -445,7 +448,8 @@ function radio_message(f) {
 	let v3 = ord(f, 0) == R_CHAN3, o = v3 ? 4 : 1;
 	if (length(f) < o + 7 || ord(f, o + 2) != 0) return;
 	let chan = filter(CHANNELS, c => c.on && c.idx == ord(f, o))[0];
-	if (!chan) return;
+	// Kanal liegt auf dem Modul, gehoert aber nicht zur Shoutbox: nur zaehlen, "Public" fuer sich
+	if (!chan) { hour()[ord(f, o) == public_idx ? 'open' : 'other']++; return; }
 	let hops = ord(f, o + 1), raw = clean(cstr(substr(f, o + 7)));
 	if (!length(raw)) return;
 	let m = { node: '', name: '', text: raw, ts: now() };
@@ -584,7 +588,8 @@ sync = function() {
 			if (!f) { syncing = false; return; }
 			let code = ord(f, 0);
 			if (code == R_NOMORE) { syncing = false; return; }
-			// Direktnachrichten an das Board gehen niemanden etwas an und werden verworfen.
+			// Direktnachrichten an das Board gehen niemanden etwas an und werden verworfen, nur gezaehlt.
+			if (code == R_CONTACT || code == R_CONTACT3) hour().dm++;
 			if (code == R_CHAN || code == R_CHAN3) radio_message(f);
 			step();
 		});
@@ -650,6 +655,7 @@ function ready() {
 function setup_channels(count) {
 	let zero = '', free = [], used = 0, look, fill;
 	for (let i = 0; i < 16; i++) zero += '\0';
+	public_idx = -1;
 	look = function(i) {
 		if (i >= count) {
 			info.channels_other = used - length(filter(CHANNELS, c => c.idx >= 0));
@@ -660,6 +666,7 @@ function setup_channels(count) {
 			if (ord(f, 0) == R_CHANINFO && length(f) >= 50) {
 				let key = substr(f, 34, 16);
 				for (let c in CHANNELS) if (c.secret == key && c.idx < 0) c.idx = i;
+				if (key == PUBLIC_KEY && public_idx < 0) public_idx = i;
 				// Platz 0 ist ueblicherweise "Public", belegte Plaetze bleiben, wie sie sind.
 				if (key != zero) used++;
 				else if (i > 0 && cstr(substr(f, 2, 32)) == '') push(free, i);

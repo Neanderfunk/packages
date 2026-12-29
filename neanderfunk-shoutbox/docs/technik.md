@@ -184,6 +184,8 @@ Alle 10 Sekunden fragt der Dienst laufende Werte beim Modul ab, alle 10 Minuten 
   Advert des Repeaters. Bis dahin steht dort der Anfang seines Schlüssels.
 - **Statistik für Nerds:** 24 Stundenfächer im RAM. Kanäle und Repeater sind Mindestzahlen, weil MeshCore sie im Paket auf 1 bis 3 Byte kürzt. Von Personen merkt sich der
   Dienst nur gekürzte Schlüssel und Prüfsummen und gibt nur Anzahlen aus.
+  Gezählt wird auch, was der Dienst verwirft: Direktnachrichten an das Modul, Nachrichten im Kanal "Public" (erkannt am Schlüssel)
+  und Nachrichten aus weiteren Kanälen, die auf dem Modul liegen, aber nicht zur Shoutbox gehören. Absender und Text merkt sich der Dienst nicht.
 - **Grundrauschen und RSSI** liegen bei Modulen mit eigenem Empfangsverstärker höher, die Seite weist darauf hin.
 - Statistikwerte gibt es ab Protokoll 8 der Companion-Firmware, den Zustand des Verstärkers ab 14.
 

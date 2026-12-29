@@ -20,7 +20,7 @@ const status = { time: T, radio: 'ok', node: NODE, device: '/dev/ttyACM0', conne
 	info: { key: '0123456789abcdef'.repeat(4), tx: 14, tx_max: 22, loc_shared: false, loc_set: false, telemetry: 0, manual_add: 1, freq: 869.618, bw: 62.5, sf: 8, cr: 8, proto: 14, contacts_max: 350, channels_max: 40, build: '03-Dec-2026', model: 'Heltec V4', version: 'v1.19.0', repeat: 0, path_mode: 2, channels_other: 1, region: 'de-nw', rx_delay: 0, airtime: 9, used_kb: 4, total_kb: 3169, rx_amp: true, contacts: 0 },
 	live: { battery: 4120, uptime: 93700, errors: 0, queue: 0, noise: -104, rssi: -88, snr: 6.5, tx_air: 21, rx_air: 4100, recv: 4210, sent: 14, sent_flood: 14, sent_direct: 0, recv_flood: 4180, recv_direct: 30, recv_errors: 60 },
 	heard: [heard('Wasserturm', 8, -78, 41), heard('Musterberg', -3.5, -101, 190), heard('Kirchturm Nord', -9.25, -108, 1500)],
-	fun: { since: 86400, rx: 4210, msgs: 58, own: 14, ping: 2, pong: 1, test: 3, far: 9, quiet: 410, bars: [90, 60, 40, 30, 20, 25, 60, 120, 180, 210, 230, 220, 200, 190, 210, 240, 260, 300, 330, 310, 280, 250, 190, 130], packets: 3300, users: 21, writers: 17, channels: 34, repeaters: 48, echo: 3, hops: 4.2, top: { ts: T - 5400, rx: 330 } } };
+	fun: { since: 86400, rx: 4210, msgs: 58, own: 14, ping: 2, pong: 1, test: 3, dm: 1, open: 37, other: 0, far: 9, quiet: 410, bars: [90, 60, 40, 30, 20, 25, 60, 120, 180, 210, 230, 220, 200, 190, 210, 240, 260, 300, 330, 310, 280, 250, 190, 130], packets: 3300, users: 21, writers: 17, channels: 34, repeaters: 48, echo: 3, hops: 4.2, top: { ts: T - 5400, rx: 330 } } };
 
 (async () => {
 	const b = await chromium.launch(process.argv[3] ? { executablePath: process.argv[3] } : {});

@@ -1,6 +1,6 @@
 #!/bin/bash
 # pruefen.sh <ssh-Skript> <FIFO des nachgebildeten Boards> <Board-Log>
-# Fragt Annahme, Grenzen und Funkempfang ab. Braucht rund 40 s.
+# Fragt Annahme, Grenzen und Funkempfang ab. Braucht rund 100 s, die Statistik erneuert sich nur jede Minute.
 SSH=$1; FIFO=$2; LOG=$3; ok=0; bad=0
 A=$($SSH cat /tmp/shoutbox/active); PORT=18080
 $SSH -N -D 127.0.0.1:$PORT & T=$!; trap 'kill $T' EXIT; sleep 1
@@ -46,6 +46,7 @@ echo 'rx Heltec-Nord: Moin zusammen' > $FIFO
 echo 'rx Quartierbox: Erika: Treffen im Hof?' > $FIFO
 echo "rxhex $(printf 'Boese\xff\xfe: \x01\x1b[31mrot \xe2\x80\xaeverdreht\xc3' | xxd -p | tr -d '\n')" > $FIFO
 echo 'fremd Public-Knoten: gehoert nicht hierher' > $FIFO
+echo 'fremd5 Fremder: geheim drei' > $FIFO; echo 'dm geheim eins' > $FIFO; echo 'dm geheim zwei' > $FIFO
 echo "rx Lang: $(printf 'y%.0s' {1..150})" > $FIFO
 sleep 2; M=$(J mesh)
 t "Empfang" '"node": "Heltec-Nord", "name": "", "text": "Moin zusammen"' "$M"
@@ -69,5 +70,8 @@ t "unbekannter Bereich" '"bad"' "$(U '{"area":"mesh7","name":"Bob","text":"x","c
 t "fremder Kanal bleibt draussen" '^0$' "$(grep -c 'gehoert nicht' <<<"$M")"
 for i in $(seq 1 60); do echo "rx N: Nr $i" ; done > $FIFO; sleep 3
 t "hoechstens 50" '^50$' "$(J mesh | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["list"]))')"
+for i in $(seq 40); do F=$(J status | python3 -c 'import json,sys; f=json.load(sys.stdin)["fun"]; print(f.get("dm"), f.get("open"), f.get("other"))'); [ "$F" = "2 1 1" ] && break; sleep 2; done
+t "Verworfenes gezaehlt: 2 direkt, 1 in Public, 1 aus weiterem Kanal" '^2 1 1$' "$F"
+t "Direktnachricht steht nirgends" '^0$' "$(for a in local domain mesh mesh1 status; do J $a; done | grep -c geheim)"
 t "Seite nach allem noch da" "<title>Shoutbox" "$(C http://$A/)"
 echo "$ok ok, $bad Fehler"; [ $bad = 0 ]

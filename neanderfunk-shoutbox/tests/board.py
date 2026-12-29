@@ -103,6 +103,8 @@ while True:
             elif w == b'roh': tx(b'\x88' + struct.pack('bb', -14, -97) + bytes.fromhex(a.decode()))
             elif w == b'rxhex': put(bytes.fromhex(a.decode()))
             elif w == b'fremd': put(a, idx=0)
+            elif w == b'fremd5': put(a, idx=5)
+            elif w == b'dm': queue.append(bytes([16, 242, 0, 0]) + bytes(6) + bytes([2, 0]) + struct.pack('<I', int(time.time())) + a); tx(b'\x83')
             elif w == b'boot': s.sendall(b'ESP-ROM:esp32s3 > boot> \xff\xff>>\r\n')
             elif w == b'modell':
                 # modell <TX im Modul> <FEM 0|1> <Protokoll> <Name>

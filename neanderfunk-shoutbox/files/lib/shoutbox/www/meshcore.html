@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YVL0XEApPZbRWLquxScvK14G9v1/gVtAgLsDl6cg4bY='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GjhQgHcD3bnyh7zd1b6tF4xd2NMzpQrnqikiK+WOXCs='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>MeshCore-Status</title>
@@ -99,6 +99,9 @@ const TEXT = {
 			users: n => n === 1 ? 'Gerät hat sich mit Namen gemeldet' : 'Geräte haben sich mit Namen gemeldet', channels: n => n === 1 ? 'Kanal war zu hören' : 'verschiedene Kanäle waren zu hören',
 			repeaters: n => n === 1 ? 'Repeater war unterwegs beteiligt' : 'Repeater waren unterwegs beteiligt', msgs: (n, own) => `Nachrichten in den Kanälen der Shoutbox, davon ${own} von hier`,
 			writers: 'Namen haben dort geschrieben', pingpong: 'Ping und Pong', open: n => n > 0 ? (n === 1 ? 'ein Ping wartet noch auf sein Pong' : `${n} Pings warten noch auf ihr Pong`) : 'kein Ping blieb ohne Pong',
+			dm: n => `${n === 1 ? 'Direktnachricht' : 'Direktnachrichten'} an dieses Modul verworfen, hier liest sie niemand`,
+			public: n => `${n === 1 ? 'Nachricht' : 'Nachrichten'} im Kanal „Public“. Die Shoutbox zeigt ihn nicht, zum Mitreden brauchst du ein eigenes MeshCore-Gerät`,
+			other: n => n === 1 ? 'Nachricht verworfen, aus einem weiteren Kanal des Moduls, der nicht in der Shoutbox ist' : 'Nachrichten verworfen, aus weiteren Kanälen des Moduls, die nicht in der Shoutbox sind',
 			test: 'Nachrichten mit „Test“', packets: rx => `verschiedene Pakete, ${rx} Mal empfangen`, echo: 'so oft kam das beliebteste Paket hier an', far: a => `Sprünge machte das weitestgereiste Paket, im Schnitt ${a}`,
 			km: n => `bis zum weitesten direkt gehörten Repeater: ${n}`, quiet: 'war die längste Funkstille', top: t => `Pakete in der lebhaftesten Stunde${t ? ', ab ' + t : ''}`,
 		},
@@ -127,6 +130,9 @@ const TEXT = {
 			users: n => n === 1 ? 'device announced itself by name' : 'devices announced themselves by name', channels: n => n === 1 ? 'channel was on the air' : 'different channels were on the air',
 			repeaters: n => n === 1 ? 'repeater took part on the way' : 'repeaters took part on the way', msgs: (n, own) => `messages in the shoutbox channels, ${own} of them from here`,
 			writers: 'names wrote there', pingpong: 'ping and pong', open: n => n > 0 ? (n === 1 ? 'one ping still waits for its pong' : `${n} pings still wait for their pong`) : 'no ping was left without a pong',
+			dm: n => `${n === 1 ? 'direct message' : 'direct messages'} to this module discarded, nobody reads them here`,
+			public: n => `${n === 1 ? 'message' : 'messages'} in the “Public” channel. The shoutbox does not show it, to join in you need a MeshCore device of your own`,
+			other: n => n === 1 ? 'message discarded, from another channel on the module that is not in the shoutbox' : 'messages discarded, from other channels on the module that are not in the shoutbox',
 			test: 'messages saying “test”', packets: rx => `different packets, received ${rx} times`, echo: 'times the most popular packet arrived here', far: a => `hops for the most travelled packet, ${a} on average`,
 			km: n => `to the farthest repeater heard directly: ${n}`, quiet: 'was the longest radio silence', top: t => `packets in the busiest hour${t ? ', from ' + t : ''}`,
 		},
@@ -182,6 +188,7 @@ function drawFun(s, far) {
 	if (!has(f.rx)) return;
 	const facts = [[num(f.users), F.users(f.users)], [num(f.channels), F.channels(f.channels)], [num(f.repeaters), F.repeaters(f.repeaters)],
 		[num(f.msgs), F.msgs(f.msgs, num(f.own))], [num(f.writers), F.writers], [`${num(f.ping)} : ${num(f.pong)}`, `${F.pingpong}, ${F.open(f.ping - f.pong)}`], [num(f.test), F.test],
+		[num(f.open), F.public(f.open)], [num(f.dm), F.dm(f.dm)], [num(f.other), F.other(f.other)],
 		[num(f.packets), F.packets(num(f.rx))]];
 	if (f.echo > 1) facts.push([`${num(f.echo)}×`, F.echo]);
 	if (f.far) facts.push([num(f.far), F.far(num(f.hops, 1))]);
