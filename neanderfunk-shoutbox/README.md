@@ -2,7 +2,7 @@
 
 Shoutbox und Chat im Browser für das Freifunk-WLAN, ohne Internet nutzbar. Eine Seite, mehrere Bereiche:
 
-- **Dieser Router,** Überschrift `@lokal`: bleibt auf diesem Router. Lesen und schreiben können alle, die die Weboberfläche dieses Routers über seine ULA erreichen, also die ganze Freifunk-Domain.
+- **Dieser Router,** Überschrift `@lokal`: bleibt auf diesem Router. Lesen und schreiben können alle, die die Seite dieses Routers über seine ULA erreichen, siehe "Reichweite".
 - **Domainfunk,** Überschrift `@domainfunk`, Reiter mit dem Kurznamen der Domain, z. B. `#21_dias`: geht an alle Shoutboxen derselben Freifunk-Domain, ohne Server.
 - **MeshCore-Kanäle:** gehen über einen MeshCore-USB-Companion nach draußen, je Kanal ein Bereich.
 
@@ -16,7 +16,7 @@ Dazu eine Statusseite für das MeshCore-Modul und eine Hilfe. Der Name des Modul
   Mit `need_module=1` läuft die Seite nur mit Modul.
 - **Antwortet das Modul nicht, startet der Dienst es einmal neu,** über die Steuerleitung am USB. Nach einem Neustart des Routers oder dem Einstecken blieb ein
   Heltec V4 in 3 von 5 Fällen stumm, die Ursache ist offen. Der Neustart half jedes Mal. Erst wenn das Modul wieder geantwortet hat, ist ein weiterer Versuch erlaubt.
-- Lauscht nur auf der ULA des Knotens, Port 8080. Die Firewall lässt nur das ULA-Netz der Domain zu.
+- Die Seite lauscht nur auf der ULA des Knotens, TCP-Port 8869. Die Firewall lässt nur das ULA-Netz der Domain zu.
 - Die Seite zum MeshCore-Status zeigt keine PIN, kein Adressbuch und keine weiteren Kanäle des Moduls, nur deren Anzahl. Die Position steht dort nur, wenn das
   Modul sie auch aussendet. Gehörte Stationen: nur Repeater und Raum-Server mit Namen.
 - Beide Prozesse laufen als Benutzer `shoutbox`, nicht als root. Nachrichten liegen nur in `/tmp/shoutbox` und nie im Log.
@@ -33,6 +33,20 @@ Dazu eine Statusseite für das MeshCore-Modul und eine Hilfe. Der Name des Modul
   wenn der Router neu startet, bevor der Dienst das Modul wieder erreicht. Dann im Modul selbst löschen. Was andere MeshCore-Geräte schon gehört haben, bleibt dort stehen.
 - Name, Funkwerte und Region des Moduls stellt der Dienst ein, siehe "MeshCore-Modul einrichten".
 - Die Uhr des Moduls wird nur gestellt, wenn der Router selbst Zeit per NTP hat.
+
+## Reichweite
+
+Zwei Ports, damit sich beides getrennt behandeln lässt:
+
+| Port | Wofür | Gedachte Reichweite |
+|---|---|---|
+| TCP 8869 | die Seite, damit auch Lesen und Senden in den MeshCore-Kanälen | die eigene Mesh-Wolke |
+| UDP 8080 | Domainfunk zwischen den Shoutboxen | die ganze Domain, auch über die Supernodes |
+
+**Der Router selbst begrenzt die Seite nur auf die Domain,** nicht auf die Wolke. Das macht der Supernode, indem er TCP 8869 zwischen den Tunneln verwirft. Ohne diese Regel erreicht die ganze Domain die Seite.
+Wer den Port am Knoten ändert, umgeht die Regel. Wählt batman-adv zwischen zwei Routern derselben Wolke den Weg über einen Tunnel, ist die Seite dort ebenfalls zu.
+
+Bis Paketversion 2 lag auch die Seite auf Port 8080.
 
 ## Größe
 
@@ -71,7 +85,7 @@ Was am Knoten in `/etc/config/shoutbox` steht, gewinnt und übersteht Updates. N
 | `need_module` | `need_module` | aus | an: Seite nur mit MeshCore-Modul |
 | `gap` | `gap` | 60 | Sekunden zwischen zwei MeshCore-Nachrichten, mindestens 30 |
 | `keep` | `keep` | 50 | Nachrichten je Bereich |
-| `port` | `port` | 8080 | Port der Seite |
+| `port` | `port` | 8869 | TCP-Port der Seite. In der `site.conf` nicht ändern, siehe "Reichweite" |
 | – | `device` | leer | festes Gerät, sonst das erste passende `ttyACM*` oder `ttyUSB*` |
 
 Auf einem Knoten ausschalten:
@@ -98,6 +112,7 @@ jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein
 | `name_prefix` | `DE-NW-FFNEF-` | – |
 | `owner` | `Freifunk Meshcore Companion` | `set owner.info`, nur wenn die Firmware es kennt. Companion 1.19 kennt es nicht |
 | `freq`, `bw`, `sf`, `cr` | 869.618, 62.5, 8, 8 | `set radio` |
+| – | aus | Repeat. Ist es im Modul eingeschaltet, schaltet der Dienst es aus |
 | `tx` | 16 | `set tx`, begrenzt auf den Höchstwert des Moduls und bei Boards mit Verstärker weiter, siehe unten |
 | `dutycycle` | 10 | `set dutycycle` |
 | `path_hash_mode` | 2 | `set path.hash.mode`, ab Protokoll 10 |
@@ -213,7 +228,7 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
     tests/deploy.sh <ssh-Skript>                         # ohne Paketbau auf ein Testgerät spielen
     tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial (meldet sich als FTDI, also `device` eintragen)
     tests/conf.sh <ssh-Skript> <USB-Gerät>               # Vorgaben, site.conf, uci und USB-Schalter, 20 Prüfungen, rund 1,5 min
-    tests/einrichten.sh <ssh-Skript> <Board-Log>         # leeres Modul einrichten (board.py mit LEER=1), 13 Prüfungen, rund 1 min
+    tests/einrichten.sh <ssh-Skript> <Board-Log> <Steuer-FIFO>    # leeres Modul einrichten (board.py mit LEER=1), 15 Prüfungen, rund 1 min
     tests/verstaerker.sh <ssh-Skript> <Board-Log> <Steuer-FIFO>   # Sendeleistung je Board, gleicher Aufbau, 24 Prüfungen, rund 2 min
     tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
     tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min

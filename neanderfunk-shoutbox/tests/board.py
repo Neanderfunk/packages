@@ -5,15 +5,15 @@ Spricht das serielle Protokoll der Firmware (examples/companion_radio) ueber
 einen Unix-Socket, an dem in QEMU ein usb-serial haengt. Steuerung ueber
 stdin-FIFO: "rx <Knoten: Text>" legt eine Nachricht in den ersten Kanal, "rx2" in den zweiten, "rxhex <hex>"
 rohe Bytes, "boot" schickt Starttext, "stumm"/"laut" stellt Antworten ab und an,
-"roh <hex>" meldet ein empfangenes Funkpaket, "modell ..." gibt sich als anderes Board aus.
+"repeat" schaltet das Weiterleiten ein, "roh <hex>" meldet ein empfangenes Funkpaket, "modell ..." gibt sich als anderes Board aus.
 """
 import hashlib, os, select, socket, struct, sys, time
 
 sock_path, fifo, name = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else 'WIR-Test')
-# LEER=1: frisch geflashtes Modul. PROTO: Protokollversion der Firmware
+# LEER=1: frisch geflashtes Modul, in dem Repeat eingeschaltet ist. PROTO: Protokollversion der Firmware
 leer, proto = os.environ.get('LEER') == '1', int(os.environ.get('PROTO', 14))
 c_ = dict(name=name.encode(), freq=869525 if leer else 869618, bw=250000 if leer else 62500, sf=11 if leer else 8, cr=5 if leer else 8,
-    tx=10, rx=0, af=1000, mode=0, region=b'' if leer else b'de', cad=b'on' if leer else b'off')
+    tx=10, rx=0, af=1000, mode=0, region=b'' if leer else b'de', rep=1 if leer else 0, cad=b'on' if leer else b'off')
 # Fuer tests/verstaerker.sh umstellbar: Modell und ob es radio.fem.txgain kennt
 model, fem = b'Heltec V4 TFT', False
 chans = {0: (b'Public', bytes.fromhex('8b3387e9c5cdea6ac9e5edbaa115cd72'))}
@@ -37,7 +37,7 @@ def handle(f):
     if c != 10: log('cmd', c, len(f))
     if c == 1:
         tx(bytes([5, 1, c_['tx'] & 255, 22]) + bytes(32) + struct.pack('<ii', *pos) + bytes([0, 1, 0, 1]) + struct.pack('<II', c_['freq'], c_['bw']) + bytes([c_['sf'], c_['cr']]) + c_['name'])
-    elif c == 22: tx(bytes([13, proto, 175, 40]) + bytes(4) + b'28 Dec 2026\0' + model.ljust(40, b'\0') + b'v1.19.0'.ljust(20, b'\0') + bytes([0, c_['mode']]))
+    elif c == 22: tx(bytes([13, proto, 175, 40]) + bytes(4) + b'28 Dec 2026\0' + model.ljust(40, b'\0') + b'v1.19.0'.ljust(20, b'\0') + bytes([c_['rep'], c_['mode']]))
     elif c == 5: tx(b'\x09' + struct.pack('<I', clock))
     elif c == 6:
         t = struct.unpack('<I', f[1:5])[0]
@@ -49,7 +49,7 @@ def handle(f):
     elif c == 43: tx(bytes([23]) + struct.pack('<II', c_['rx'], c_['af']))
     elif c == 8: c_['name'] = f[1:32]; log('FLASH name', c_['name'].decode()); tx(b'\0')
     elif c == 11:
-        c_['freq'], c_['bw'], c_['sf'], c_['cr'] = struct.unpack('<IIBB', f[1:11]); log('FLASH funk', c_['freq'], c_['bw'], c_['sf'], c_['cr']); tx(b'\0')
+        c_['freq'], c_['bw'], c_['sf'], c_['cr'] = struct.unpack('<IIBB', f[1:11]); c_['rep'] = f[11] if len(f) > 11 else 0; log('FLASH funk', c_['freq'], c_['bw'], c_['sf'], c_['cr'], 'repeat', c_['rep']); tx(b'\0')
     elif c == 12: c_['tx'] = struct.unpack('b', f[1:2])[0]; log('FLASH tx', c_['tx']); tx(b'\0')
     elif c == 21: c_['rx'], c_['af'] = struct.unpack('<II', f[1:9]); log('FLASH tuning', c_['rx'], c_['af']); tx(b'\0')
     elif c == 61: c_['mode'] = f[2]; log('FLASH hashmode', c_['mode']); tx(b'\0')
@@ -107,5 +107,6 @@ while True:
             elif w == b'modell':
                 # modell <TX im Modul> <FEM 0|1> <Protokoll> <Name>
                 t, m, v, model = a.split(b' ', 3); c_['tx'], fem, proto = int(t), m == b'1', int(v); log('modell', model.decode())
+            elif w == b'repeat': c_['rep'] = 1
             elif w == b'stumm': mute = True
             elif w == b'laut': mute = False

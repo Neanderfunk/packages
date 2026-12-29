@@ -8,7 +8,7 @@ local site = require 'gluon.site'
 
 local MAIN = {
 	enabled = true, send = true, domain = true, usb = true, need_module = false,
-	gap = 60, keep = 50, port = 8080, device = '',
+	gap = 60, keep = 50, port = 8869, device = '',
 }
 
 -- Abschnitt companion: So richtet der Dienst ein angestecktes Modul ein

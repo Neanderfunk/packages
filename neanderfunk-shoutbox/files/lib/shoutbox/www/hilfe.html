@@ -51,7 +51,7 @@ dd{margin:0}
 	<h2>Die Bereiche</h2>
 	<dl>
 		<dt>Dieser Router</dt>
-		<dd>Die Nachricht bleibt auf diesem Router. Lesen können sie alle, die seine Seite öffnen können. Das ist die ganze Freifunk-Domain, also auch Leute an anderen Routern. Eine Domain ist ein Teil des Freifunk-Netzes, meist eine Stadt oder Gegend.</dd>
+		<dd>Die Nachricht bleibt auf diesem Router. Lesen können sie alle, die seine Seite öffnen können. Das sind auch Leute an anderen Routern, die mit diesem zusammenhängen, und je nach Einstellung der Supernodes die ganze Freifunk-Domain. Eine Domain ist ein Teil des Freifunk-Netzes, meist eine Stadt oder Gegend.</dd>
 		<dt>Domainfunk <span data-v="domain"></span></dt>
 		<dd>Die Nachricht geht an alle Shoutboxen in derselben Freifunk-Domain, über alle Verbindungen zwischen den Routern, ob WLAN, Kabel oder Tunnel, und ohne Server. Reißt die Verbindung ab,
 			läuft der Chat auf beiden Seiten weiter und gleicht sich danach ab. Je nach Einstellung der Supernodes reicht er nur so weit, wie sich die Router direkt erreichen. Neben deinem Namen steht dort der Name des Routers.</dd>
@@ -59,6 +59,15 @@ dd{margin:0}
 		<dd>Die Nachricht geht über das MeshCore-Modul am Router in den gewählten offenen Kanal. Andere MeshCore-Geräte
 			leiten weiter, so kommt eine Nachricht auch über mehrere Orte. Neben deinem Namen steht dort der Name des MeshCore-Moduls<span data-v="node"></span>.</dd>
 	</dl>
+
+	<h2>Was die Shoutbox nicht ist</h2>
+	<ul>
+		<li><strong>Keine Brücke zwischen MeshCore-Netzen.</strong> Durch das Freifunk-Netz laufen keine MeshCore-Pakete. Zwei Module an zwei Routern hören sich nur per Funk.</li>
+		<li><strong>Kein Internet-Gateway.</strong> Kein MQTT, kein zentraler Server, keine Verbindung zur MeshCore-App.</li>
+		<li><strong>Kein Repeater.</strong> Der Router stellt das Weiterleiten im Modul ab, solange er es einrichten darf.</li>
+		<li><strong>Nichts läuft von selbst hinüber.</strong> In einen MeshCore-Kanal kommt nur, was jemand dort eintippt.</li>
+		<li><strong>Kein Ersatz für ein eigenes MeshCore-Gerät.</strong> Mehrere Leute teilen sich hier ein Modul.</li>
+	</ul>
 
 	<h2>Was andere sehen</h2>
 	<ul>
@@ -115,7 +124,7 @@ dd{margin:0}
 	<h2>The areas</h2>
 	<dl>
 		<dt>This router</dt>
-		<dd>The message stays on this router. Anyone who can open its page can read it. That is the whole Freifunk domain, including people on other routers. A domain is a part of the Freifunk network, usually a town or an area.</dd>
+		<dd>The message stays on this router. Anyone who can open its page can read it. That includes people on other routers linked to this one and, depending on the supernodes, the whole Freifunk domain. A domain is a part of the Freifunk network, usually a town or an area.</dd>
 		<dt>Domain chat <span data-v="domain"></span></dt>
 		<dd>The message goes to all shoutboxes in the same Freifunk domain, over any link between the routers, be it Wi-Fi, cable or tunnel, and without a server. If the connection breaks,
 			the chat continues on both sides and catches up afterwards. Depending on the supernodes, it only reaches as far as the routers can reach each other directly. The name of the router is shown next to your name.</dd>
@@ -123,6 +132,15 @@ dd{margin:0}
 		<dd>The message goes through the MeshCore module on the router to the open channel you chose. Other MeshCore devices
 			pass messages on, so they can travel across several towns. Next to your name, others see the name of the MeshCore module<span data-v="node"></span>.</dd>
 	</dl>
+
+	<h2>What the shoutbox is not</h2>
+	<ul>
+		<li><strong>Not a bridge between MeshCore networks.</strong> No MeshCore packets travel through the Freifunk network. Two modules on two routers only hear each other by radio.</li>
+		<li><strong>Not an internet gateway.</strong> No MQTT, no central server, no link to the MeshCore app.</li>
+		<li><strong>Not a repeater.</strong> The router turns off relaying in the module, as long as it is allowed to set it up.</li>
+		<li><strong>Nothing crosses over by itself.</strong> Only what someone types into a MeshCore channel goes there.</li>
+		<li><strong>Not a replacement for your own MeshCore device.</strong> Several people share one module here.</li>
+	</ul>
 
 	<h2>What others can see</h2>
 	<ul>

@@ -18,7 +18,8 @@ config shoutbox 'main'
 	#option gap '60'
 	# Nachrichten je Bereich
 	#option keep '50'
-	#option port '8080'
+	# TCP-Port der Seite. Der Domainfunk zwischen den Routern bleibt auf UDP 8080
+	#option port '8869'
 	# festes Geraet. Leer: das erste, das sich als MeshCore-Companion meldet
 	#option device '/dev/ttyACM0'
 

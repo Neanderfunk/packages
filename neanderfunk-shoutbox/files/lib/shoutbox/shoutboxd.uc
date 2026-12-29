@@ -808,9 +808,10 @@ function provision(self, cb) {
 	let freq = int(want.freq * 1000 + 0.5), bw = int(want.bw * 1000 + 0.5), sf = int(want.sf), cr = int(want.cr);
 	if (!(freq >= 863000 && freq <= 870000 && bw >= 7000 && bw <= 500000 && sf >= 5 && sf <= 12 && cr >= 5 && cr <= 8))
 		bad('Funkwerte', `${want.freq},${want.bw},${want.sf},${want.cr}`);
-	else if (!near(rd32(self, 48), freq, 1) || !near(rd32(self, 52), bw, 10) || ord(self, 56) != sf || ord(self, 57) != cr)
-		set(chr(CMD_SET_RADIO) + le32(freq) + le32(bw) + chr(sf, cr), `Funkwerte ${freq / 1000.0} MHz, ${bw / 1000.0} kHz, SF${sf}, CR${cr}`,
-			() => { info.freq = freq / 1000.0; info.bw = bw / 1000.0; info.sf = sf; info.cr = cr; });
+	else if (!near(rd32(self, 48), freq, 1) || !near(rd32(self, 52), bw, 10) || ord(self, 56) != sf || ord(self, 57) != cr || info.repeat)
+		// Ohne das Byte fuer Repeat am Ende schaltet die Firmware das Weiterleiten aus.
+		set(chr(CMD_SET_RADIO) + le32(freq) + le32(bw) + chr(sf, cr), `Funkwerte ${freq / 1000.0} MHz, ${bw / 1000.0} kHz, SF${sf}, CR${cr}${info.repeat ? ', Repeat aus' : ''}`,
+			() => { info.freq = freq / 1000.0; info.bw = bw / 1000.0; info.sf = sf; info.cr = cr; if (info.repeat) info.repeat = 0; });
 
 	push(steps, go => tx_limit(limit => {
 		let tx = min(int(want.tx), ord(self, 3)), text = '';

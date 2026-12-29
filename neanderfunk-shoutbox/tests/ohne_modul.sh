@@ -5,7 +5,7 @@ t() { if grep -qE -- "$2" <<< "$3"; then ok=$((ok+1)); echo "ok   $1"; else bad=
 post() { sh $1 "ubus call shoutbox post '{\"area\":\"$2\",\"name\":\"Anna\",\"text\":\"$3\",\"client\":\"$RANDOM\"}'" | tr -d '\n\t'; }
 st() { sh $A 'cat /tmp/shoutbox/state.json 2>/dev/null'; }
 sh $A 'uci set shoutbox.main.need_module=1; uci set shoutbox.main.device=/dev/gibtesnicht; /etc/init.d/shoutbox restart; sleep 3'
-t "mit Modul-Pflicht: ohne Modul keine Seite" '^$' "$(sh $A 'ls /tmp/shoutbox/active 2>/dev/null; netstat -lnt | grep 8080')"
+t "mit Modul-Pflicht: ohne Modul keine Seite" '^$' "$(sh $A 'ls /tmp/shoutbox/active 2>/dev/null; netstat -lnt | grep 8869')"
 sh $A 'uci set shoutbox.main.need_module=0; /etc/init.d/shoutbox restart; sleep 4'
 t "ohne Pflicht: Seite an" '"active": true' "$(st)"
 t "Menueeintrag bleibt beim zweiten start" '^\[fd' "$(sh $A '/etc/init.d/shoutbox start; sleep 3; cat /tmp/shoutbox/active')"
