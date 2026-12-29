@@ -4,7 +4,7 @@ Spalten nach Ort, je Bild eine Aussage. Durchgezogen: Nachricht geht diesen Weg.
 import os
 from xml.sax.saxutils import escape as e
 # Erst auf True setzen, wenn die Regel auf allen Supernodes liegt
-SPERRE_AKTIV = False
+SPERRE_AKTIV = True
 STAND = '29.12.2026'
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/bilder/'
 BLAU, PINK, ORANGE, GRUEN, ROT, TEXT, GRAU = '#2b6cb0', '#c2185b', '#c05621', '#2f855a', '#c53030', '#1a202c', '#4a5568'
@@ -66,7 +66,7 @@ b.text(30, 455, 'Erreichen sich A und B nicht per Funk, auch nicht über Repeate
 b.fertig('keine-bruecke.svg', 'Zwei Freifunk-Router mit je einem MeshCore-Modul. Durch das Freifunk-Netz läuft zwischen ihnen nur der Domainfunk, keine MeshCore-Nachricht. Die Module hören sich nur per MeshCore-Funk, direkt oder über Repeater.')
 
 b = Bild(1120, 675, 'Wer erreicht was?', 'Eine Mesh-Wolke sind Router, die sich vor Ort per WLAN oder Kabel erreichen. Für sie ist die Seite gedacht.')
-if SPERRE_AKTIV: b.text(30, 98, 'So ist es in der Standardeinstellung.', 15, GRAU, True); b.text(30, 119, 'Mit Bastelei lässt sich die Sperre umgehen.', 14, GRAU)
+if SPERRE_AKTIV: b.text(30, 98, 'So ist es beim Neanderfunk eingestellt, seit dem 29.12.2026.', 15, GRAU, True); b.text(30, 119, 'Andere Communitys brauchen die Sperre auf ihren eigenen Supernodes. Mit Bastelei lässt sie sich umgehen.', 14, GRAU)
 else:
     b.text(30, 98, f'So ist es geplant. Stand {STAND}: Die Sperre an den Supernodes ist noch nicht eingeschaltet.', 15, ROT, True)
     b.text(30, 119, 'Bis dahin kann auch Cem die Seite von Router 1 öffnen und dort in die MeshCore-Kanäle schreiben.', 14, ROT)

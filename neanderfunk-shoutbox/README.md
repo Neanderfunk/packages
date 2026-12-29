@@ -40,12 +40,12 @@ Alle Namen und Nachrichten in den Bildern sind erfunden.
 
 ## Wer kann das lesen und benutzen?
 
-![Anna und Ben sind in derselben Mesh-Wolke wie Router 1 und können dessen Seite öffnen, dort auch MeshCore lesen und schreiben. Cem ist in einer anderen Wolke derselben Domain. Die Supernodes lassen den Domainfunk durch und sollen die Seite sperren. Aus anderen Domains und aus dem Internet ist nichts erreichbar.](docs/bilder/reichweite.svg)
+![Anna und Ben sind in derselben Mesh-Wolke wie Router 1 und können dessen Seite öffnen, dort auch MeshCore lesen und schreiben. Cem ist in einer anderen Wolke derselben Domain. Die Supernodes lassen den Domainfunk durch und sperren die Seite. Aus anderen Domains und aus dem Internet ist nichts erreichbar.](docs/bilder/reichweite.svg)
 
 - **Aus dem Internet ist die Seite nicht erreichbar.** Sie hat nur eine Adresse, die es außerhalb des Freifunk-Netzes nicht gibt.
 - **Der Router selbst begrenzt die Seite auf die Freifunk-Domain,** nicht auf die Router vor Ort. Eine Domain kann eine ganze Stadt sein, ihre Teile hängen über Tunnel durchs Internet zusammen.
-- **Die engere Grenze ziehen die Supernodes.** Beim Neanderfunk ist diese Sperre gebaut, aber noch nicht eingeschaltet (Stand 29.12.2026). Bis dahin kann die ganze Domain die Seite öffnen und
-  darüber in die MeshCore-Kanäle schreiben.
+- **Die engere Grenze ziehen die Supernodes.** Beim Neanderfunk ist diese Sperre seit dem 29.12.2026 auf allen Supernodes eingeschaltet. Im Labor ist sie getestet, mit echten Routern in verschiedenen
+  Wolken noch nicht. Ohne sie könnte die ganze Domain die Seite öffnen und darüber in die MeshCore-Kanäle schreiben.
 - **Andere Communitys brauchen die Sperre auf ihren eigenen Supernodes,** siehe [Anleitung](docs/supernode.md).
 - **Die Sperre gilt für unsere Standardeinstellung.** Wer es darauf anlegt, kommt an ihr vorbei.
 - **Vor Ort kann sie zu viel sperren:** Läuft der Weg zwischen zwei benachbarten Routern gerade über den Tunnel, ist die Seite auch dort nicht erreichbar.
@@ -60,8 +60,8 @@ Nein. Das Modul am Router ist ein ganz normaler Companion, den sich mehrere Leut
 
 ![Zwei Freifunk-Router mit je einem MeshCore-Modul. Durch das Freifunk-Netz läuft zwischen ihnen nur der Domainfunk, keine MeshCore-Nachricht. Die Module hören sich nur per MeshCore-Funk, direkt oder über Repeater.](docs/bilder/keine-bruecke.svg)
 
-Die Seite zeigt aber an, was das Modul in seinen eingestellten Kanälen empfängt. Lesen und dort schreiben können alle, die die Seite öffnen können. Gedacht ist das für die Router vor Ort. Solange die Sperre an
-den Supernodes nicht eingeschaltet ist, geht es aus der ganzen Domain.
+Die Seite zeigt aber an, was das Modul in seinen eingestellten Kanälen empfängt. Lesen und dort schreiben können alle, die die Seite öffnen können. Gedacht ist das für die Router vor Ort, dafür sorgt die Sperre
+an den Supernodes. In einer Community ohne diese Sperre geht es aus der ganzen Domain.
 
 ### Schadet das unserem Netz?
 

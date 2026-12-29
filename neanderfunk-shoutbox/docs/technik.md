@@ -36,8 +36,8 @@ Zwei Ports, damit sich beides getrennt behandeln lässt:
 | TCP 8869 | die Seite, damit auch Lesen und Senden in den MeshCore-Kanälen | die eigene Mesh-Wolke |
 | UDP 8080 | Domainfunk zwischen den Shoutboxen | die ganze Domain, auch über die Supernodes |
 
-**Der Router selbst begrenzt die Seite nur auf die Domain,** nicht auf die Wolke. Das soll der Supernode machen, indem er TCP 8869 zwischen den Tunneln verwirft.
-Beim Neanderfunk ist diese Regel noch nicht eingeschaltet (Stand 29.12.2026). Ohne sie erreicht die ganze Domain die Seite. Regeln und Beispiele: [Supernodes](supernode.md).
+**Der Router selbst begrenzt die Seite nur auf die Domain,** nicht auf die Wolke. Das macht der Supernode, indem er TCP 8869 zwischen den Tunneln verwirft.
+Beim Neanderfunk ist diese Regel seit dem 29.12.2026 auf allen Supernodes geladen. Ohne sie erreicht die ganze Domain die Seite. Regeln und Beispiele: [Supernodes](supernode.md).
 Wer den Port am Knoten ändert, umgeht die Regel. Wählt batman-adv zwischen zwei Routern derselben Wolke den Weg über einen Tunnel, ist die Seite dort ebenfalls zu.
 
 Bis Paketversion 2 lag auch die Seite auf Port 8080.
