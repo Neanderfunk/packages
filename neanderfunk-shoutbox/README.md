@@ -46,6 +46,7 @@ Alle Namen und Nachrichten in den Bildern sind erfunden.
 - **Der Router selbst begrenzt die Seite auf die Freifunk-Domain,** nicht auf die Router vor Ort. Eine Domain kann eine ganze Stadt sein, ihre Teile hängen über Tunnel durchs Internet zusammen.
 - **Die engere Grenze ziehen die Supernodes.** Beim Neanderfunk ist diese Sperre gebaut, aber noch nicht eingeschaltet (Stand 29.12.2026). Bis dahin kann die ganze Domain die Seite öffnen und
   darüber in die MeshCore-Kanäle schreiben.
+- **Andere Communitys brauchen die Sperre auf ihren eigenen Supernodes,** siehe [Anleitung](docs/supernode.md).
 - **Die Sperre gilt für unsere Standardeinstellung.** Wer es darauf anlegt, kommt an ihr vorbei.
 - **Vor Ort kann sie zu viel sperren:** Läuft der Weg zwischen zwei benachbarten Routern gerade über den Tunnel, ist die Seite auch dort nicht erreichbar.
 
@@ -190,4 +191,5 @@ Alle Einstellungen, auch für die `site.conf`: [docs/technik.md](docs/technik.md
 ## Mehr
 
 - [Technik](docs/technik.md): Verhalten, Reichweite, Speicherbedarf, Einstellungen, Sendeleistung je Modul, Protokoll des Domainfunks, Umgang mit Text von außen, Tests
+- [Einstellungen auf den Supernodes](docs/supernode.md): für Communitys, die das Paket anbieten, mit Beispielen für nftables und `tc`
 - Fragen, Hinweise, Bedenken: projekt@neanderfunk.de
