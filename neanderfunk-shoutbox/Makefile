@@ -29,6 +29,13 @@ define Package/neanderfunk-shoutbox/description
   (kmod-usb-acm und andere) bringt die Geraeteauswahl der Firmware mit.
 endef
 
+# ubusd ueberspringt ACL-Dateien, die die Gruppe schreiben darf. Genau so liegen sie nach einem
+# git checkout mit umask 002, und der Dienst startet dann nicht ("Unable to add ubus object").
+define Package/neanderfunk-shoutbox/install
+	$(call NfInstall,$(1))
+	chmod 0644 $(1)/usr/share/acl.d/shoutbox_acl.json
+endef
+
 # Eigenes postinst, deshalb nicht BuildPackageGluon (setzt mit check_site.lua sein eigenes).
 # Der zweite Teil laeuft nur beim Nachinstallieren am laufenden Knoten: OpenWrt hat den
 # Dienst da schon gestartet, aber ubusd kennt seine Rechte noch nicht, und Firewall und
