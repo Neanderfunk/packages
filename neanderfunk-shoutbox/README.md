@@ -4,7 +4,7 @@ Ein Chat im Browser für die Nachbarschaft. Er läuft auf dem Freifunk-Router un
 MeshCore-Kanälen lesen und schreiben.
 
 **Neu und in Erprobung** (Stand 29.12.2026). Als MeshCore-Modul ist bisher ein Heltec V4 erprobt, der Chat zwischen Routern mit zwei Shoutboxen.
-Diese Beschreibung gilt ab Version 5 des Pakets.
+Diese Beschreibung gilt ab Version 6 des Pakets.
 
 *English: a browser chat on a Freifunk router that works without internet access. It can also use a MeshCore USB companion plugged into the router. It is not a MeshCore bridge, internet gateway or
 repeater. This documentation is in German, the chat page and its help are also in English.*
@@ -56,7 +56,7 @@ Alle Namen und Nachrichten in den Bildern sind erfunden.
 
 ### Ist das eine MeshCore-Internet-Bridge?
 
-Nein. Das Modul am Router ist ein ganz normaler Companion, den sich mehrere Leute über eine Webseite teilen. Freifunk ist nur der Weg vom Handy zum Modul.
+Nein. Das Modul am Router ist ein ganz normaler Companion, den sich mehrere Leute über eine Webseite teilen. Freifunk ist nur der Weg für die letzte Meile, vom Handy zum Modul.
 
 ![Zwei Freifunk-Router mit je einem MeshCore-Modul. Durch das Freifunk-Netz läuft zwischen ihnen nur der Domainfunk, keine MeshCore-Nachricht. Die Module hören sich nur per MeshCore-Funk, direkt oder über Repeater.](docs/bilder/keine-bruecke.svg)
 
@@ -179,8 +179,8 @@ Region dort ein, auf der Kommandozeile des Repeaters (Firmware ab 1.10):
 **Andere Communitys sollten das anpassen.** Ein Kanal mit `#` hat kein Passwort, sein Name ist der Schlüssel. Wer `#neanderfunk` übernimmt, landet also im selben Kanal wie wir, soweit der Funk
 reicht. Und mit dem Scope `ffnef` leitet bei euch vermutlich kein Repeater weiter. Nehmt einen eigenen Kanalnamen und eine Region, die die Repeater in eurer Gegend kennen. Fragt dazu am besten die Leute, die sie betreiben.
 
-Die Kanäle stehen in der `site.conf`, das Paket selbst bringt keine mit. Anders beim Namen des Moduls und bei der Region: Dort sind `DE-NW-FFNEF-` und `de-nw` die Vorgabe des Pakets und gelten, solange
-ihr nichts anderes eintragt. Ein Beispiel mit erfundenen Namen:
+Kanäle, Namensanfang und Region der Module stehen in der `site.conf`. Das Paket selbst bringt keine Kanäle mit. Ohne eigene Angabe heißen die Module `DE-FF-` und die letzten vier Stellen der Knoten-ID,
+und die Region im Modul bleibt, wie sie ist. Außerhalb Deutschlands passt `DE-` nicht, tragt dort auf jeden Fall einen eigenen Namensanfang ein. Ein Beispiel mit erfundenen Namen:
 
     shoutbox = {
       channels = { '#musterfunk/musterregion/10' },

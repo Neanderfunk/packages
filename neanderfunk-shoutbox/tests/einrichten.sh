@@ -13,9 +13,11 @@ lauf() {
 ID=$($SSH 'tr -d ":\n" < /lib/gluon/core/sysconfig/primary_mac | tail -c 4')
 $SSH 'cp /etc/config/shoutbox /tmp/shoutbox.vorher; uci -q delete shoutbox.companion; uci set shoutbox.companion=companion'
 lauf :
-t "Name" "name DE-NW-FFNEF-$ID;" "$F"; t "Funkwerte" 'funk 869618 62500 8 8 repeat 0;' "$F"; t "Sendeleistung, Heltec V4 begrenzt" 'tx 14;' "$F"; t "Duty Cycle 10 %, RX Delay 0" 'tuning 0 9000;' "$F"
-t "Path Hash Mode" 'hashmode 2;' "$F"; t "Region mit Schluessel" 'region de-nw schluessel ok;' "$F"; t "CAD aus" 'cad off;' "$F"
-t "Name steht auf der Seite" "\"node\": \"DE-NW-FFNEF-$ID\"" "$($SSH 'cat /tmp/shoutbox/state.json')"
+t "Name" "name DE-FF-$ID;" "$F"; t "Funkwerte" 'funk 869618 62500 8 8 repeat 0;' "$F"; t "Sendeleistung, Heltec V4 begrenzt" 'tx 14;' "$F"; t "Duty Cycle 10 %, RX Delay 0" 'tuning 0 9000;' "$F"
+t "Path Hash Mode" 'hashmode 2;' "$F"; t "CAD aus" 'cad off;' "$F"; t "ohne Region: die im Modul bleibt" '^0$' "$(grep -o region <<< "$F" | wc -l)"
+t "Name steht auf der Seite" "\"node\": \"DE-FF-$ID\"" "$($SSH 'cat /tmp/shoutbox/state.json')"
+lauf 'uci set $C.name_prefix="DE-NW-FFNEF-"; uci set $C.region=de-nw'
+t "eigener Namensanfang und Region, sonst nichts" "^name DE-NW-FFNEF-$ID;region de-nw schluessel ok;$" "$F"
 lauf :;                                                   t "zweiter Start: nichts geschrieben" '^$' "$F"
 echo repeat > "$CTL"; lauf :;                                t "Repeat im Modul an: wird ausgeschaltet" '^funk 869618 62500 8 8 repeat 0;$' "$F"
 t "Repeat aus auf der Statusseite" '"repeat": 0' "$($SSH 'cat /tmp/shoutbox/status.json')"

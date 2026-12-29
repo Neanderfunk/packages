@@ -31,7 +31,7 @@ config companion 'companion'
 	#option provision '0'
 	# leer: name_prefix und die letzten vier Stellen der Knoten-ID
 	#option name ''
-	#option name_prefix 'DE-NW-FFNEF-'
+	#option name_prefix 'DE-FF-'
 	#option owner 'Freifunk Meshcore Companion'
 	# MHz, kHz, Spreading Factor, Coding Rate: im ganzen MeshCore-Netz gleich
 	#option freq '869.618'
@@ -45,4 +45,5 @@ config companion 'companion'
 	#option path_hash_mode '2'
 	#option cad '0'
 	#option rxdelay '0'
-	#option region 'de-nw'
+	# leer: Region im Modul bleibt, wie sie ist
+	#option region ''

@@ -15,7 +15,7 @@ local MAIN = {
 local COMPANION = {
 	provision = true,
 	name = '',                  -- leer: name_prefix und die letzten vier Stellen der Knoten-ID
-	name_prefix = 'DE-NW-FFNEF-',
+	name_prefix = 'DE-FF-',
 	owner = 'Freifunk Meshcore Companion',
 	freq = 869.618, bw = 62.5, sf = 8, cr = 8,
 	tx = 16,
@@ -23,7 +23,7 @@ local COMPANION = {
 	path_hash_mode = 2,
 	cad = false,
 	rxdelay = 0,
-	region = 'de-nw',
+	region = '',                -- leer: Region im Modul bleibt, wie sie ist
 }
 
 local function convert(v, default)

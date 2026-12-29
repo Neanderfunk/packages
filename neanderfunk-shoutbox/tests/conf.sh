@@ -19,6 +19,8 @@ $SSH 'cat > /tmp/shoutbox.orig' < "$(dirname "$0")/../files/etc/config/shoutbox"
 C='{channels={"#eins/de-nw/10","#zwei"},gap=45}'
 r=$(lauf nil :);                     t "ohne Abschnitt: an" 'aktiv=/tmp/shoutbox/active dienst=1' "$r"; t "Firewall offen" 'auf=4$' "$r"; t "ohne Abschnitt: keine Kanaele" 'SB_CHANNEL=$' "$r"; t "ohne Kanaele: USB zu" 'offen=0' "$r"
 r=$(lauf "$C" :);                    t "Kanaele aus der site.conf" 'SB_CHANNEL=#eins/de-nw/10 #zwei$' "$r"; t "Abstand aus der site.conf" 'SB_GAP=45' "$r"; t "fremder USB-Wandler bleibt zu" 'offen=0' "$r"
+r=$(lauf '{companion={name_prefix="MUSTER-",region="musterregion"}}' :); t "Namensanfang aus der site.conf" 'SB_COMPANION=.*"name": *"MUSTER-[0-9a-f]{4}"' "$r"; t "Region aus der site.conf" 'SB_COMPANION=.*"region": *"musterregion"' "$r"
+r=$(lauf nil :);                     t "ohne Angabe: DE-FF-, keine Region" 'SB_COMPANION=.*"name": *"DE-FF-[0-9a-f]{4}"' "$r"; t "Region leer" 'SB_COMPANION=.*"region": *""' "$r"
 D="uci set shoutbox.main.device=$DEV"
 r=$(lauf "$C" "$D");                 t "Geraet fest eingetragen: offen" 'offen=[1-9]' "$r"; t "Kanaele da" '"name": "#eins"' "$r"
 r=$(lauf "$C" "$D; uci set shoutbox.main.usb=0"); t "usb=0: USB zu" 'offen=0' "$r"; t "usb=0: Shoutbox an" 'aktiv=/tmp/shoutbox/active dienst=1' "$r"

@@ -107,7 +107,7 @@ jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein
 |---|---|---|
 | `provision` | an | – |
 | `name` (nur uci) | `name_prefix` und die letzten vier Stellen der Knoten-ID | `set name` |
-| `name_prefix` | `DE-NW-FFNEF-` | – |
+| `name_prefix` | `DE-FF-` | – |
 | `owner` | `Freifunk Meshcore Companion` | `set owner.info`, nur wenn die Firmware es kennt. Companion 1.19 kennt es nicht |
 | `freq`, `bw`, `sf`, `cr` | 869.618, 62.5, 8, 8 | `set radio` |
 | – | aus | Repeat. Ist es im Modul eingeschaltet, schaltet der Dienst es aus |
@@ -116,16 +116,16 @@ jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein
 | `path_hash_mode` | 2 | `set path.hash.mode`, ab Protokoll 10 |
 | `cad` | aus | `set cad`, ab Companion 1.19 |
 | `rxdelay` | 0 | `set rxdelay` |
-| `region` | `de-nw` | Default-Region des Companions. `region put` und `region home` gibt es nur im Repeater |
+| `region` | leer | Default-Region des Companions. Leer bleibt die im Modul, wie sie ist. `region put` und `region home` gibt es nur im Repeater |
 
 Beispiel für die `site.conf`:
 
     shoutbox = {
       channels = { '#neanderfunk/ffnef/10', '#nrw/de-nw' },
-      companion = { name_prefix = 'DE-NW-FFNEF-', tx = 14 },
+      companion = { name_prefix = 'DE-NW-FFNEF-', region = 'de-nw' },
     },
 
-`name_prefix` und `region` haben Werte des Neanderfunks als Vorgabe. Andere Communitys sollten beide setzen, sonst heißen ihre Module `DE-NW-FFNEF-…`.
+Das sind die Werte des Neanderfunks. Andere Communitys tragen eigene ein. Ohne Eintrag heißen die Module `DE-FF-…`, und ihre Region bleibt unverändert.
 
 ### Sendeleistung und Boards mit Verstärker
 

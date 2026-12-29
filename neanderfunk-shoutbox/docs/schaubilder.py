@@ -10,7 +10,7 @@ SPERRE_AKTIV = True
 STAND = '29.12.2026'
 OUT = HIER + '/bilder/'
 
-b = Bild(1120, 470, 'Was mit einer Nachricht passiert', 'Freifunk ist nur der Weg vom Handy zum Router. Nach MeshCore geht nur, was jemand in einen MeshCore-Kanal schreibt.')
+b = Bild(1120, 470, 'Was mit einer Nachricht passiert', 'Freifunk ist nur die letzte Meile, vom Handy zum Router. Nach MeshCore geht nur, was in einem MeshCore-Kanal steht.')
 for x, w, n, f in ((30, 210, 'Bei dir', BLAU), (320, 280, 'Dein Freifunk-Router', PINK), (680, 410, 'Wohin die Nachricht geht', GRAU)): b.spalte(x, 100, w, 300, n, f)
 b.box(45, 205, 180, 104, 'Handy, Laptop', ['im WLAN „Freifunk“,', 'nur mit dem Browser,', 'ohne App und Konto'], BLAU)
 b.box(335, 146, 250, 66, '@lokal', ['für alle auf dieser Seite'], PINK)
