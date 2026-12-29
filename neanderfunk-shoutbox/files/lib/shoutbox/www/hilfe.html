@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Czwh8Hho5IRvdhvPEIvI5HqzsJaprpyfm3PDECfd5w='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nJS5age/UTEr0F5G1KcMT1YuopS1ahflJsyYDU6e/fU='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoutbox: Hilfe</title>
 <link rel="icon" href="data:,">
@@ -28,6 +28,7 @@ a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .node b{font-size:1.1rem;unicode-bidi:isolate}
 @media (max-width:700px){.node small{display:none}}
 .warn{background:var(--warn);border-radius:9px;padding:.6rem .8rem}
+.addr{overflow-wrap:anywhere}
 dt{font-weight:600;margin-top:.6rem}
 dd{margin:0}
 </style>
@@ -47,6 +48,12 @@ dd{margin:0}
 		<li>Nachricht schreiben und senden.</li>
 		<li>„Antworten“ setzt @Name vor deinen Text. Wer so heißt, sieht die Nachricht farbig hervorgehoben.</li>
 	</ul>
+
+	<h2>Lesezeichen setzen</h2>
+	<p>Setz dir ein Lesezeichen auf die Shoutbox, am besten für den Router bei dir zu Hause. Dann musst du sie nicht suchen, wenn das Internet einmal ausfällt.
+		Die Adresse dieses Routers: <a class="addr" href="./">oben im Browser</a></p>
+	<p>Sie bleibt auch nach Updates gleich. Sie öffnet sich nur im Freifunk-Netz, an diesem Router oder an anderen, die mit ihm zusammenhängen.
+		An einem anderen Ort hat die Shoutbox eine andere Adresse. Du findest sie dort auf der Statusseite des Routers.</p>
 
 	<h2>Die Bereiche</h2>
 	<dl>
@@ -121,6 +128,12 @@ dd{margin:0}
 		<li>“Reply” puts @name in front of your text. Whoever uses that name sees the message highlighted.</li>
 	</ul>
 
+	<h2>Set a bookmark</h2>
+	<p>Bookmark the shoutbox, ideally the one on your router at home. Then you do not have to search for it when the internet is down.
+		The address of this router: <a class="addr" href="./">at the top of your browser</a></p>
+	<p>It stays the same after updates. It only opens inside the Freifunk network, at this router or at others linked to it.
+		In another place the shoutbox has a different address. You find it there on the status page of the router.</p>
+
 	<h2>The areas</h2>
 	<dl>
 		<dt>This router</dt>
@@ -185,6 +198,8 @@ const lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en';
 document.documentElement.lang = lang;
 if (lang === 'en') document.title = 'Shoutbox: Help';
 document.querySelectorAll('main').forEach(e => e.hidden = e.lang !== lang);
+// Zum Merken: die Adresse der Shoutbox auf diesem Router
+document.querySelectorAll('.addr').forEach(e => { e.href = e.textContent = location.origin + '/'; });
 // Kanal, Abstand und Name des Moduls, wie sie auf diesem Router eingestellt sind
 fetch('data/state.json', { cache: 'no-cache' }).then(r => r.json()).then(s => {
 	const v = { channels: s.channels.map(c => c.name).join(', '), gap: s.gap, domain: s.domain, node: s.node ? ` („${s.node}“)` : '' };
