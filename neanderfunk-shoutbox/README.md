@@ -167,6 +167,13 @@ Beim Neanderfunk sind zwei MeshCore-Kanäle eingestellt:
 | `#neanderfunk` | `ffnef` | unser eigener Kanal, weitergeleitet nur von Repeatern, die die Region `ffnef` kennen |
 | `#nrw` | `de-nw` | der Kanal für Nordrhein-Westfalen |
 
+**Der Scope `ffnef` ist Absicht:** So bleibt `#neanderfunk` im MeshCore-Netz eher lokal. Wer im Neanderland einen MeshCore-Repeater betreibt und den Kanal in der eigenen Gegend weitertragen möchte, trägt die
+Region dort ein, auf der Kommandozeile des Repeaters (Firmware ab 1.10):
+
+    region put ffnef
+    region allowf ffnef
+    region save
+
 **Andere Communitys sollten das anpassen.** Ein Kanal mit `#` hat kein Passwort, sein Name ist der Schlüssel. Wer `#neanderfunk` übernimmt, landet also im selben Kanal wie wir, soweit der Funk
 reicht. Und mit dem Scope `ffnef` leitet bei euch vermutlich kein Repeater weiter. Nehmt einen eigenen Kanalnamen und eine Region, die die Repeater in eurer Gegend kennen. Fragt dazu am besten die Leute, die sie betreiben.
 
