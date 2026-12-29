@@ -17,13 +17,14 @@ os.execute([[
 local uci = require('simple-uci').cursor()
 local site = require 'gluon.site'
 
-local enabled = uci:get_bool('shoutbox', 'main', 'enabled')
+local conf = require('neanderfunk.shoutbox').get()
+local enabled = conf.enabled
 
 for _, zone in ipairs({'mesh', 'loc_client'}) do
 	local name = zone .. '_shoutbox'
 	uci:delete('firewall', name)
 	uci:delete('firewall', name .. '_domain')
-	if enabled and uci:get('shoutbox', 'main', 'domain') ~= '0' then
+	if enabled and conf.domain then
 		uci:section('firewall', 'rule', name .. '_domain', {
 			name = name .. '_domain',
 			src = zone,
@@ -39,7 +40,7 @@ for _, zone in ipairs({'mesh', 'loc_client'}) do
 			name = name,
 			src = zone,
 			src_ip = site.prefix6(),
-			dest_port = uci:get('shoutbox', 'main', 'port') or '8080',
+			dest_port = tostring(conf.port),
 			proto = 'tcp',
 			family = 'ipv6',
 			target = 'ACCEPT',

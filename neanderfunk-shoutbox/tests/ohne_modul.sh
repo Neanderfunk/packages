@@ -15,7 +15,7 @@ t "MeshCore-Kanal abgelehnt" '"e": *"(bad|radio)"' "$(post $A mesh "funk $S")"
 for i in $(seq 25); do grep -q '"peers": 1' <<< "$(st)" && break; sleep 1; done
 t "Domainfunk schreiben" '"ok": *true' "$(post $A domain "weit $S")"; sleep 1
 t "kommt bei B an" "weit $S" "$(sh $B 'cat /tmp/shoutbox/domain.json')"
-sh $A 'uci -q delete shoutbox.main.device; sleep 1; /etc/init.d/shoutbox restart; for i in $(seq 15); do sleep 1; grep -q "neanderfunk" /tmp/shoutbox/state.json && break; done'
+sh $A 'uci revert shoutbox.main.device; sleep 1; /etc/init.d/shoutbox restart; for i in $(seq 15); do sleep 1; grep -q "neanderfunk" /tmp/shoutbox/state.json && break; done'
 t "Modul da: Kanaele erscheinen" '"name": "#neanderfunk"' "$(st)"
 sh $A 'uci revert shoutbox; /etc/init.d/shoutbox restart'
 echo "$ok ok, $bad Fehler"; [ $bad = 0 ]

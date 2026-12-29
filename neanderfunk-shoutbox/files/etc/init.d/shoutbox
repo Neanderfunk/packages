@@ -28,30 +28,22 @@ node_name() {
 }
 
 start_service() {
-	local domain need_module enabled channel send gap keep port device addr tty dev lat lon hlat hlon olat olon
+	local domain need_module usb enabled channel send gap keep port device addr tty dev lat lon hlat hlon olat olon
 
-	config_load shoutbox
-	config_get_bool enabled main enabled 0
+	# uci vor site.conf vor Vorgabe, siehe neanderfunk/shoutbox.lua
+	eval "$(lua -e 'require("neanderfunk.shoutbox").shell()')"
 	[ "$enabled" = 1 ] || return 0
-	config_get channel main channel
-	config_get_bool send main send 1
-	config_get gap main gap 60
-	config_get_bool domain main domain 1
-	config_get_bool need_module main need_module 0
-	config_get keep main keep 50
-	config_get port main port 8080
-	config_get device main device
+
+	if [ "$usb" = 1 ] && [ "$(uci -q get update-location-gps.settings.enabled)" = 1 ]; then
+		say "ohne MeshCore: update-location-gps liest dieselbe Schnittstelle"
+		usb=0
+	fi
 
 	# Mit need_module=1 laeuft ohne Board nichts. hotplug.d/tty startet nach, sobald eins steckt.
 	for dev in ${device:-/dev/ttyACM* /dev/ttyUSB*}; do
-		[ -c "$dev" ] && tty=1
+		[ "$usb" = 1 ] && [ -c "$dev" ] && tty=1
 	done
 	[ -n "$tty" ] || [ "$need_module" = 0 ] || return 0
-
-	if [ "$(uci -q get update-location-gps.settings.enabled)" = 1 ]; then
-		say "nicht gestartet: update-location-gps liest dieselbe Schnittstelle"
-		return 1
-	fi
 
 	addr=$(node_ula)
 	case "$addr" in
@@ -91,7 +83,7 @@ start_service() {
 	procd_open_instance radio
 	procd_set_param command ucode "$DAEMON"
 	procd_set_param env SB_OUT="$OUT" SB_CHANNEL="$channel" SB_SEND="$send" SB_GAP="$gap" \
-		SB_KEEP="$keep" SB_DEVICE="$device" SB_ADDR="[$addr]:$port" \
+		SB_KEEP="$keep" SB_DEVICE="$device" SB_USB="$usb" SB_ADDR="[$addr]:$port" \
 		SB_LAT="$lat" SB_LON="$lon" \
 		SB_HIDE_LAT="$hlat" SB_HIDE_LON="$hlon" SB_OLD_LAT="$olat" SB_OLD_LON="$olon" SB_HOST="$(node_name)" SB_DOMAIN="$(uci -q get gluon.core.domain)" \
 		SB_NEED_MODULE="$need_module" SB_ULA="$([ "$domain" = 1 ] && echo "$addr")"

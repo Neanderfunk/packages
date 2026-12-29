@@ -1,7 +1,6 @@
 #!/bin/sh
-# Board eingesteckt: Dienst starten, falls er eingeschaltet ist und noch nicht laeuft.
+# Board eingesteckt: Dienst starten, falls er noch nicht laeuft. Ob er eingeschaltet ist, prueft das Startskript.
 # Abziehen und Wiederkommen im laufenden Betrieb bemerkt shoutboxd selbst.
 [ "$ACTION" = add ] || exit 0
-[ "$(uci -q get shoutbox.main.enabled)" = 1 ] || exit 0
 /etc/init.d/shoutbox enabled || exit 0
 /etc/init.d/shoutbox running || /etc/init.d/shoutbox start

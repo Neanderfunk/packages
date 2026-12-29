@@ -25,6 +25,7 @@ const GAP = max(30, +(env.SB_GAP || 60));        // Sekunden zwischen zwei Sendu
 const SEND = env.SB_SEND != '0';
 const KEEP = min(200, max(10, +(env.SB_KEEP || 50)));
 const DEVICE = env.SB_DEVICE || '';
+const USB = env.SB_USB != '0';                   // 0: USB-Anschluss nicht anfassen
 const ADDR = env.SB_ADDR || '';
 const ULA = env.SB_ULA || '';                   // leer: kein gemeinsamer Bereich der Domain
 // Kurzname der Domain, z. B. 21_dias. So heisst der Bereich auf der Seite.
@@ -257,7 +258,7 @@ const FRAME_MAX = 300;
 let dev = null;      // { path, fh, watch, buf }
 let job = null;      // laufender Befehl { expect, cb, timer }
 let jobs = [];
-let syncing = false, misses = 0, bad_until = {}, was_reset = {};
+let syncing = false, misses = 0, bad_until = {}, strange = {}, was_reset = {};
 
 function le32(n) { return chr(n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255); }
 function rd32(s, i) { return ord(s, i) | (ord(s, i + 1) << 8) | (ord(s, i + 2) << 16) | (ord(s, i + 3) << 24); }
@@ -541,7 +542,11 @@ drop = function(why) {
 function not_ours(why) {
 	let p = dev?.path;
 	drop(why);
-	if (p) bad_until[p] = mono() + 60;
+	if (!p) return;
+	// Kein MeshCore-Modul, etwa ein Adapter fuer etwas anderes: immer seltener fragen,
+	// nach 1, 10 und 60 Minuten. Abziehen und Einstecken faengt von vorn an.
+	strange[p] = (strange[p] || 0) + 1;
+	bad_until[p] = mono() + (strange[p] > 2 ? 3600 : strange[p] > 1 ? 600 : 60);
 }
 
 // Nach einem Neustart des Routers antwortet das Modul manchmal nicht mehr, obwohl
@@ -763,12 +768,25 @@ function hello(tries) {
 	});
 }
 
+// USB-Hersteller, deren Chips auf MeshCore-Boards sitzen: Espressif, Adafruit und Nordic
+// (nRF52), Seeed, Raspberry Pi, dazu die Wandler CP210x und CH34x/CH910x. Alles andere
+// bleibt unberuehrt, vor allem LTE-Modems, die auch als ttyUSB oder ttyACM erscheinen.
+const VENDORS = [ '303a', '239a', '1915', '2886', '2e8a', '10c4', '1a86' ];
+
+function maybe_board(path) {
+	let base = `/sys/class/tty/${replace(path, /^.*\//, '')}/device/`;
+	let id = fs.readfile(base + '../idVendor') || fs.readfile(base + '../../idVendor');
+	return lc(trim(id || '')) in VENDORS;
+}
+
 connect = function() {
-	if (dev) return;
+	// Ohne Kanaele gibt es fuer das Modul nichts zu tun
+	if (dev || !USB || !length(CHANNELS)) return;
 	let t = mono();
+	for (let p in keys(strange)) if (!fs.access(p)) { delete strange[p]; delete bad_until[p]; }
 	let list = DEVICE ? [ DEVICE ] : [ ...(fs.glob('/dev/ttyACM*') || []), ...(fs.glob('/dev/ttyUSB*') || []) ];
 	for (let path in list) {
-		if ((bad_until[path] || 0) > t || !fs.access(path)) continue;
+		if ((bad_until[path] || 0) > t || !fs.access(path) || (!DEVICE && !maybe_board(path))) continue;
 		let fh = fs.open(path, 'r+');
 		if (!fh) { bad_until[path] = t + 60; log(`${path}: ${fs.error()}`); continue; }
 		if (!set_raw(fh, 115200)) { fh.close(); bad_until[path] = t + 60; log(`${path}: nicht einstellbar`); continue; }
@@ -820,7 +838,7 @@ pump = function() {
 
 uloop.init();
 
-if (!length(CHANNELS) || length(filter(CHANNELS, c => !match(c.name, /^#[A-Za-z0-9._-]{1,30}$/) || !match(c.scope, /^[A-Za-z0-9-]{0,29}$/)))) {
+if (length(filter(CHANNELS, c => !match(c.name, /^#[A-Za-z0-9._-]{1,30}$/) || !match(c.scope, /^[A-Za-z0-9-]{0,29}$/)))) {
 	log('kein gueltiger Kanal eingestellt (shoutbox.main.channel, "#kanal" oder "#kanal/scope")');
 	exit(1);
 }

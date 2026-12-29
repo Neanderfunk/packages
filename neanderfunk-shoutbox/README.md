@@ -8,11 +8,11 @@ Shoutbox und Chat im Browser für das Freifunk-WLAN, ohne Internet nutzbar. Eine
 
 Dazu eine Statusseite für das MeshCore-Modul und eine Hilfe. Der Name des Moduls steht auf allen Seiten im Kopf.
 
-**Stand 29.12.2026: neu und noch in Erprobung, ab Werk ausgeschaltet.** Als MeshCore-Modul am Router ist bisher nur ein Heltec V4 erprobt, der Domainfunk mit zwei Shoutboxen.
+**Stand 29.12.2026: neu und noch in Erprobung.** Als MeshCore-Modul am Router ist bisher nur ein Heltec V4 erprobt, der Domainfunk mit zwei Shoutboxen.
 
 ## Verhalten
 
-- Läuft, sobald sie eingeschaltet ist, auch ohne MeshCore-Modul. Antwortet ein Modul (USB-Companion), kommen die MeshCore-Kanäle dazu, Einstecken genügt. Fehlt es 10 Minuten, verschwinden sie wieder.
+- Läuft auch ohne MeshCore-Modul. Antwortet ein Modul (USB-Companion), kommen die MeshCore-Kanäle dazu, Einstecken genügt. Fehlt es 10 Minuten, verschwinden sie wieder.
   Mit `need_module=1` läuft die Seite nur mit Modul.
 - **Antwortet das Modul nicht, startet der Dienst es einmal neu,** über die Steuerleitung am USB. Nach einem Neustart des Routers oder dem Einstecken blieb ein
   Heltec V4 in 3 von 5 Fällen stumm, die Ursache ist offen. Der Neustart half jedes Mal. Erst wenn das Modul wieder geantwortet hat, ist ein weiterer Versuch erlaubt.
@@ -50,28 +50,51 @@ Dazu kommt `ucode-mod-socket` (54 KiB installiert, im Image rund 18 KiB, gemesse
 Nach dem Schließen der Browser geht der Wert zurück. Mit Modul kommt die Statistik über 24 Stunden dazu. Nachgebaut mit vollen Listen (`SET_MAX`, 1000 Einträge
 je Stunde und Liste, auf Geräten mit weniger als 256 MB RAM 200) sind das 5 MB auf dem EX400 und 9 MB auf dem MR80X v2, bei 200 Einträgen 2 und 3 MB. Nicht gemessen: viele WLAN-Clients gleichzeitig, viele andere Shoutboxen.
 
-## Einschalten
+## Einstellungen
 
-    uci set shoutbox.main.enabled=1
+Wo das Paket installiert ist, ist die Shoutbox eingeschaltet. Vorgaben für alle Knoten stehen in der `site.conf` oder in der Domain, alles freiwillig:
+
+    shoutbox = {
+      enabled = true,
+      channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
+    },
+
+Was am Knoten in `/etc/config/shoutbox` steht, gewinnt und übersteht Updates. Nach uci kopiert das Paket nichts, eine geänderte `site.conf` wirkt also mit dem nächsten Update.
+
+| `site.conf` | uci (`shoutbox.main`) | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `enabled` | `enabled` | an | Shoutbox auf diesem Knoten ein oder aus |
+| `channels` | `channel` (Liste) | keine | `#kanal` oder `#kanal/scope`. Jeder Kanal ist ein eigener Bereich der Seite. Wer den Namen kennt, liest und schreibt mit. Ohne Kanäle bleibt das MeshCore-Modul ungenutzt |
+| `usb` | `usb` | an | aus: Der Dienst fasst den USB-Anschluss nicht an, dann ohne MeshCore |
+| `send` | `send` | an | aus: nach draußen nur lesen |
+| `domain` | `domain` | an | Domainfunk ein oder aus |
+| `need_module` | `need_module` | aus | an: Seite nur mit MeshCore-Modul |
+| `gap` | `gap` | 60 | Sekunden zwischen zwei MeshCore-Nachrichten, mindestens 30 |
+| `keep` | `keep` | 50 | Nachrichten je Bereich |
+| `port` | `port` | 8080 | Port der Seite |
+| – | `device` | leer | festes Gerät, sonst das erste passende `ttyACM*` oder `ttyUSB*` |
+
+Auf einem Knoten ausschalten:
+
+    uci set shoutbox.main.enabled=0
     uci commit shoutbox
-    gluon-reconfigure        # Firewall-Regel
-    /etc/init.d/firewall reload
-    /etc/init.d/shoutbox enable
     /etc/init.d/shoutbox restart
 
-| Option | Vorgabe | Bedeutung |
-|---|---|---|
-| `enabled` | 0 | ein oder aus |
-| `channel` (Liste) | `#neanderfunk/ffnef`, `#nrw/de-nw` | `#kanal` oder `#kanal/scope`. Jeder Kanal ist ein eigener Bereich der Seite. Wer den Namen kennt, liest und schreibt mit |
-| `send` | 1 | 0: nach draußen nur lesen |
-| `domain` | 1 | Domainfunk ein oder aus |
-| `need_module` | 0 | 1: Seite nur mit MeshCore-Modul. 0: auch ohne, dann nur "Dieser Router" und Domainfunk |
-| `gap` | 60 | Sekunden zwischen zwei MeshCore-Nachrichten, mindestens 30 |
-| `keep` | 50 | Nachrichten je Bereich |
-| `port` | 8080 | Port der Seite |
-| `device` | leer | festes Gerät, sonst das erste passende `ttyACM*` oder `ttyUSB*` |
+Nur den USB-Anschluss freigeben: dasselbe mit `shoutbox.main.usb=0`. Nach dem Einschalten auf einem Knoten, auf dem die `site.conf` sie ausschaltet, zusätzlich `gluon-reconfigure` und
+`/etc/init.d/firewall reload`, damit der Port offen ist.
 
-Nicht zusammen mit eingeschaltetem `update-location-gps`, beide lesen dieselbe Schnittstelle.
+**Welche USB-Geräte der Dienst anspricht:** nur solche, deren Hersteller zu MeshCore-Boards passt (Espressif, Adafruit, Nordic, Seeed, Raspberry Pi, CP210x, CH34x). LTE-Modems und
+FTDI-Wandler bleiben unberührt. Ein Board mit anderem Chip in `device` eintragen. Ist `update-location-gps` eingeschaltet, gehört der Anschluss dem GPS-Empfänger, und die Shoutbox läuft ohne MeshCore.
+
+## Nachinstallieren mit apk
+
+    apk update
+    apk add neanderfunk-shoutbox
+
+Das Paket richtet dabei alles selbst ein: Benutzer, Rechte, Firewall und Multicast-Filter. Danach läuft die Shoutbox, wenn die `site.conf` sie nicht ausschaltet. WLAN, Mesh und VPN laufen weiter.
+Der Menüeintrag auf der Statusseite braucht Gluon 2026.1. Fehlt der USB-Treiber im Image, für das MeshCore-Modul zusätzlich `kmod-usb-acm` installieren.
+
+**Nach einem Firmware-Update ist ein nachinstalliertes Paket wieder weg** und muss neu installiert werden. `/etc/config/shoutbox` bleibt erhalten.
 
 ## Domainfunk
 
@@ -132,7 +155,8 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
 ## Testen
 
     tests/deploy.sh <ssh-Skript>                         # ohne Paketbau auf ein Testgerät spielen
-    tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial
+    tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial (meldet sich als FTDI, also `device` eintragen)
+    tests/conf.sh <ssh-Skript> <USB-Gerät>               # Vorgaben, site.conf, uci und USB-Schalter, 20 Prüfungen, rund 1,5 min
     tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
     tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min
     tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min

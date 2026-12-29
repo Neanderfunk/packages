@@ -1,19 +1,23 @@
 config shoutbox 'main'
-	option enabled '0'
+	# Leer gelassen gilt die site.conf (Abschnitt shoutbox), sonst die Vorgabe des Pakets.
+	# Hier nur eintragen, was an diesem Knoten anders sein soll, danach /etc/init.d/shoutbox restart.
+	# 0: Shoutbox auf diesem Knoten aus
+	#option enabled '0'
 	# '#kanal' oder '#kanal/scope'. Jeder Kanal wird ein eigener Bereich der Seite.
 	# Wer den Namen kennt, liest und schreibt mit.
-	list channel '#neanderfunk/ffnef'
-	list channel '#nrw/de-nw'
+	#list channel '#kanal/scope'
 	# 0: nach draussen nur lesen
-	option send '1'
-	# 1: dazu ein Bereich, den sich alle Shoutboxen dieser Freifunk-Domain teilen
-	option domain '1'
-	# 1: Seite nur mit angeschlossenem MeshCore-Modul. 0: auch ohne, dann ohne MeshCore-Kanaele
-	option need_module '0'
+	#option send '0'
+	# 0: kein gemeinsamer Bereich mit den anderen Shoutboxen dieser Freifunk-Domain
+	#option domain '0'
+	# 0: USB-Anschluss nicht anfassen, z. B. weil dort etwas anderes steckt. Dann ohne MeshCore
+	#option usb '0'
+	# 1: Seite nur mit angeschlossenem MeshCore-Modul
+	#option need_module '1'
 	# Sekunden zwischen zwei Funknachrichten, fuer alle zusammen (mindestens 30)
-	option gap '60'
+	#option gap '60'
 	# Nachrichten je Bereich
-	option keep '50'
-	option port '8080'
-	# leer: das erste Geraet, das sich als MeshCore-Companion meldet
-	option device ''
+	#option keep '50'
+	#option port '8080'
+	# festes Geraet. Leer: das erste, das sich als MeshCore-Companion meldet
+	#option device '/dev/ttyACM0'

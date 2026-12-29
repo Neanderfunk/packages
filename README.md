@@ -301,7 +301,8 @@ Verbindung zum Supernode. Die Namen stehen je Domain in
 Chat im Browser, ohne Internet nutzbar: ein Bereich auf diesem Knoten, einer
 für alle Shoutboxen der Domain (Domainfunk, ohne Server). Mit einem
 MeshCore-Modul (USB-Companion) am Knoten kommen MeshCore-Kanäle dazu. Neu und
-noch in Erprobung, ab Werk aus. Siehe [README](neanderfunk-shoutbox/README.md).
+noch in Erprobung. Eingeschaltet, wo das Paket installiert ist, abschaltbar per
+site.conf (`shoutbox`) oder uci. Siehe [README](neanderfunk-shoutbox/README.md).
 
 ### Domains
 
