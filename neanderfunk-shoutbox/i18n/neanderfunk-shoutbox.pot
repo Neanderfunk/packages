@@ -37,7 +37,7 @@ msgstr ""
 msgid "TX power"
 msgstr ""
 
-msgid "Setting of the radio chip. Modules with their own amplifier transmit stronger, a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted."
+msgid "Setting of the radio chip. Known modules with their own amplifier, such as the Heltec V4, are limited automatically. 500 mW (27 dBm) ERP are permitted."
 msgstr ""
 
 msgid "Spreading factor"

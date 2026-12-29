@@ -92,8 +92,8 @@ local function list(key, title, description, first, last, label)
 end
 
 list('tx', translate('TX power'), translate(
-	'Setting of the radio chip. Modules with their own amplifier transmit stronger, '
-	.. 'a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted.'), 10, 22,
+	'Setting of the radio chip. Known modules with their own amplifier, such as the Heltec V4, '
+	.. 'are limited automatically. 500 mW (27 dBm) ERP are permitted.'), 10, 22,
 	function(v) return v .. ' dBm' end)
 
 m = f:section(Section, translate('Radio parameters'), translate(

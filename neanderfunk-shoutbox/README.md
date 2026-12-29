@@ -98,7 +98,7 @@ jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein
 | `name_prefix` | `DE-NW-FFNEF-` | – |
 | `owner` | `Freifunk Meshcore Companion` | `set owner.info`, nur wenn die Firmware es kennt. Companion 1.19 kennt es nicht |
 | `freq`, `bw`, `sf`, `cr` | 869.618, 62.5, 8, 8 | `set radio` |
-| `tx` | 16 | `set tx`, begrenzt auf den Höchstwert des Moduls |
+| `tx` | 16 | `set tx`, begrenzt auf den Höchstwert des Moduls und bei Boards mit Verstärker weiter, siehe unten |
 | `dutycycle` | 10 | `set dutycycle` |
 | `path_hash_mode` | 2 | `set path.hash.mode`, ab Protokoll 10 |
 | `cad` | aus | `set cad`, ab Companion 1.19 |
@@ -112,8 +112,29 @@ Beispiel für die `site.conf`:
       companion = { name_prefix = 'DE-NW-FFNEF-', tx = 14 },
     },
 
-**Sendeleistung:** `tx` gilt für den Funkchip. Module mit eigenem Verstärker senden stärker, beim Heltec V4 werden laut MeshCore aus 10 dBm 22 dBm.
-Erlaubt sind bei 869,4 bis 869,65 MHz 500 mW ERP (27 dBm) und 10 % Duty Cycle.
+### Sendeleistung und Boards mit Verstärker
+
+`tx` gilt für den Funkchip. Erlaubt sind bei 869,4 bis 869,65 MHz 500 mW ERP (27 dBm) und 10 % Duty Cycle. Boards mit eigenem Verstärker senden stärker, als `tx` sagt.
+Der Router erkennt sie am Modellnamen und stellt höchstens den Wert ein, bei dem am Antennenanschluss rund 26 dBm ankommen. Ein kleinerer Wert in `tx` bleibt, wie er ist.
+
+| Board | Höchstens | Grundlage |
+|---|---|---|
+| Heltec V4, V4.3, V4 R8 | 14 | Messungen in [MeshCore #1708](https://github.com/meshcore-dev/MeshCore/issues/1708): V4 bei 14 rund 24 dBm, bei 17 rund 27 dBm. V4 R8 nach der Meshtastic-Tabelle 26 dBm, V4.3 mit dem gleichen Verstärker ebenso angenommen |
+| Heltec T096, Tracker V2 | 13 | Meshtastic-Tabelle |
+| Heltec Tower V2 | 16 | Meshtastic-Tabelle |
+| Meshnology W12 | 10 | MeshCore: 5 ergibt 22 dBm, 13 ergibt 28 dBm. Dazwischen geschätzt |
+| Station G2 | 6 | MeshCore: 7 ergibt rund 27 dBm |
+| Station G3 | 9 | Tabelle des Herstellers, höchste Stufe der Steckbrücken |
+| LilyGo T-Beam 1W | 12 | Nur ein Messpunkt des Herstellers, 32,5 dBm bei voller Leistung. Vorsichtig geschätzt |
+| RAK 3401 (1 W) | 17 | Tabellen von RAK und Meshtastic |
+| Ikoka mit E22 30 dBm, Meshadventurer | 16 | MeshCore: 20 ergibt 30 dBm |
+| Ikoka mit E22 33 dBm | 1 | MeshCore: 9 ergibt 33 dBm, mehr zerstört das Modul |
+| Seeed Wio Tracker L1 1W | 8 | Datenblatt. Über 12 rät der Hersteller ab, über 15 droht ein Schaden am Modul |
+
+Der Wio Tracker L1 mit und ohne 1-Watt-Verstärker meldet denselben Namen. Unterscheiden lassen sie sich ab Companion 1.19. Mit älterer Firmware gilt die Grenze für beide.
+
+**Nicht erkannt** werden Selbstbauten mit Verstärker, etwa ein ProMicro mit E22-900M30S, und Boards, die hier fehlen. Bei ihnen `tx` selbst passend setzen.
+Mit einer Antenne über etwa 3 dBi Gewinn kann die Grenze auch mit diesen Werten überschritten sein, dann `tx` entsprechend verringern.
 
 **Im Config-Mode** gibt es dafür die Seite "Shoutbox": Shoutbox ein und aus, USB-Anschluss ein und aus, Name, Owner Info, Sendeleistung, Spreizung und Kodierung.
 Gespeichert wird nur, was von `site.conf` und Vorgabe abweicht. Ein leeres Feld stellt auf die Vorgabe zurück.
@@ -190,6 +211,7 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
     tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial (meldet sich als FTDI, also `device` eintragen)
     tests/conf.sh <ssh-Skript> <USB-Gerät>               # Vorgaben, site.conf, uci und USB-Schalter, 20 Prüfungen, rund 1,5 min
     tests/einrichten.sh <ssh-Skript> <Board-Log>         # leeres Modul einrichten (board.py mit LEER=1), 13 Prüfungen, rund 1 min
+    tests/verstaerker.sh <ssh-Skript> <Board-Log> <Steuer-FIFO>   # Sendeleistung je Board, gleicher Aufbau, 24 Prüfungen, rund 2 min
     tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
     tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min
     tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min

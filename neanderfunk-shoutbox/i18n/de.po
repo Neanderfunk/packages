@@ -43,8 +43,8 @@ msgstr "Kommt nur ins Modul, wenn dessen Firmware es kennt. Die Companion-Firmwa
 msgid "TX power"
 msgstr "Sendeleistung"
 
-msgid "Setting of the radio chip. Modules with their own amplifier transmit stronger, a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted."
-msgstr "Einstellung des Funkchips. Module mit eigenem Verstärker senden stärker, ein Heltec V4 um etwa 12 dB. Erlaubt sind 500 mW (27 dBm) ERP."
+msgid "Setting of the radio chip. Known modules with their own amplifier, such as the Heltec V4, are limited automatically. 500 mW (27 dBm) ERP are permitted."
+msgstr "Einstellung des Funkchips. Bekannte Module mit eigenem Verstärker, etwa der Heltec V4, werden automatisch begrenzt. Erlaubt sind 500 mW (27 dBm) ERP."
 
 msgid "Spreading factor"
 msgstr "Spreizung (Spreading Factor)"

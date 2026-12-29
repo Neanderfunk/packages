@@ -742,17 +742,51 @@ function sync_position(self, cb) {
 let want = {};
 try { want = json(env.SB_COMPANION || '{}'); } catch (e) { log('Einstellungen fuer das Modul unlesbar'); }
 
+// Boards mit eigenem Sendeverstaerker: hoechster Wert fuer "set tx", bei dem am Antennenanschluss
+// rund 26 dBm ankommen. Erlaubt sind 27 dBm ERP. Woher die Werte stammen, steht im README.
+const TX_LIMIT = [
+	[ /^Heltec V4/, 14 ],
+	[ /^Heltec T096/, 13 ],
+	[ /^Heltec Tracker V2/, 13 ],
+	[ /^Heltec Tower V2/, 16 ],
+	[ /^Meshnology W12/, 10 ],
+	[ /^Station G2/, 6 ],
+	[ /^Station G3/, 9 ],
+	[ /^LilyGo T-Beam 1W/, 12 ],
+	[ /^RAK 3401/, 17 ],
+	[ /^Meshadventurer/, 16 ],
+	[ /E22[ -]30dBm/, 16 ],
+	[ /E22[ -]33dBm/, 1 ],
+];
+
+// Den Wio Tracker L1 gibt es mit und ohne 1-Watt-Verstaerker, beide melden denselben Namen.
+// Nur der mit Verstaerker kennt radio.fem.txgain. Laesst sich das nicht fragen, gilt die Grenze.
+const WIO_L1 = /^Seeed Wio Tracker L1/, WIO_L1_LIMIT = 8;
+
+function tx_limit(cb) {
+	let model = info.model || '';
+	for (let entry in TX_LIMIT)
+		if (match(model, entry[0])) return cb(entry[1]);
+	if (!match(model, WIO_L1)) return cb(null);
+	if (info.proto < 14) return cb(WIO_L1_LIMIT);
+	cmd(chr(CMD_CLI) + 'get radio.fem.txgain', [ R_CLI, R_ERR ], f => {
+		if (!f) return drop('keine Antwort beim Einrichten');
+		cb(ord(f, 0) != R_CLI || match(substr(f, 1), /^> ?(on|off)/) ? WIO_L1_LIMIT : null);
+	});
+}
+
 function provision(self, cb) {
 	if (!want.provision || length(self) < 58) return cb();
 	let steps = [], next;
 	let near = (a, b, d) => a - b <= d && b - a <= d;
 	let bad = (what, value) => log(`${what} "${value}" ungueltig, bleibt im Modul wie es ist`);
-	let set = (frame, text, done) => push(steps, go => cmd(frame, [ R_OK, R_ERR ], f => {
+	let send = (frame, text, done, go) => cmd(frame, [ R_OK, R_ERR ], f => {
 		if (!f) return drop('keine Antwort beim Einrichten');
 		if (ord(f, 0) == R_OK) { log(`eingerichtet: ${text}`); done && done(); }
 		else log(`nicht angenommen: ${text}`);
 		go();
-	}));
+	});
+	let set = (frame, text, done) => push(steps, go => send(frame, text, done, go));
 	// Wert lesen, dann entscheiden. Kennt die Firmware ihn nicht, geht es einfach weiter.
 	let compare = (frame, code, decide) => push(steps, go => cmd(frame, [ code, R_ERR ], f => {
 		if (!f) return drop('keine Antwort beim Einrichten');
@@ -778,9 +812,13 @@ function provision(self, cb) {
 		set(chr(CMD_SET_RADIO) + le32(freq) + le32(bw) + chr(sf, cr), `Funkwerte ${freq / 1000.0} MHz, ${bw / 1000.0} kHz, SF${sf}, CR${cr}`,
 			() => { info.freq = freq / 1000.0; info.bw = bw / 1000.0; info.sf = sf; info.cr = cr; });
 
-	let tx = min(int(want.tx), ord(self, 3));
-	if (!(tx >= -9 && tx <= 30)) bad('Sendeleistung', want.tx);
-	else if (tx != s8(ord(self, 2))) set(chr(CMD_SET_TX, tx & 255), `Sendeleistung ${tx} dBm`, () => { info.tx = tx; });
+	push(steps, go => tx_limit(limit => {
+		let tx = min(int(want.tx), ord(self, 3)), text = '';
+		if (!(tx >= -9 && tx <= 30)) { bad('Sendeleistung', want.tx); return go(); }
+		if (limit != null && tx > limit) { tx = limit; text = `, begrenzt wegen Verstaerker im ${info.model}`; }
+		if (tx == s8(ord(self, 2))) return go();
+		send(chr(CMD_SET_TX, tx & 255), `Sendeleistung ${tx} dBm${text}`, () => { info.tx = tx; }, go);
+	}));
 
 	// Duty Cycle und Airtime Factor sind dasselbe: 10 % = Faktor 9
 	let duty = +want.dutycycle, rx = int(want.rxdelay * 1000 + 0.5);

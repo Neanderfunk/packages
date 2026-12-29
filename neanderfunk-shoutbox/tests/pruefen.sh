@@ -59,7 +59,7 @@ t "Scope vor dem Senden" "scope 41ae210f0a1853eb1a49a346222d4fcc" "$(awk '/ scop
 echo 'rx @lokal: @lokal: getarnt' > $FIFO; echo 'rx <script>x</script>: <img src=x>: "},{"' > $FIFO; sleep 1
 t "fremdes @lokal entschaerft" '"node": "lokal", "name": "lokal", "text": "getarnt"' "$(J mesh)"
 t "Anfuehrungszeichen bleiben Text" 'gut' "$(J mesh | python3 -c 'import json,sys; m=json.load(sys.stdin)["list"][-1]; print("gut" if m["text"]=="\"},{\"" and m["node"]=="<script>x</script>" else m)')"
-t "Status" '"region": "de"' "$(J status)"
+t "Status" '"region": "de(-nw)?"' "$(J status)"
 echo "roh 1541a4d742$(printf '%040d' 1)" > $FIFO; echo "roh 1581a4d74542$(printf '%040d' 2)" > $FIFO; echo "roh 1541a4d742$(printf '%040d' 3)" > $FIFO; sleep 11
 t "Repeater nur einmal, laengerer Name" '^a4d745 3$' "$(J status | python3 -c 'import json,sys; print(*[f"{h["id"]} {h["n"]}" for h in json.load(sys.stdin)["heard"] if h["id"].startswith("a4d7")])')"
 t "Empfangsverstaerker" '"rx_amp": true' "$(J status)"

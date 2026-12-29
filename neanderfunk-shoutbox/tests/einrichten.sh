@@ -13,13 +13,13 @@ lauf() {
 ID=$($SSH 'tr -d ":\n" < /lib/gluon/core/sysconfig/primary_mac | tail -c 4')
 $SSH 'cp /etc/config/shoutbox /tmp/shoutbox.vorher; uci -q delete shoutbox.companion; uci set shoutbox.companion=companion'
 lauf :
-t "Name" "name DE-NW-FFNEF-$ID;" "$F"; t "Funkwerte" 'funk 869618 62500 8 8;' "$F"; t "Sendeleistung" 'tx 16;' "$F"; t "Duty Cycle 10 %, RX Delay 0" 'tuning 0 9000;' "$F"
+t "Name" "name DE-NW-FFNEF-$ID;" "$F"; t "Funkwerte" 'funk 869618 62500 8 8;' "$F"; t "Sendeleistung, Heltec V4 begrenzt" 'tx 14;' "$F"; t "Duty Cycle 10 %, RX Delay 0" 'tuning 0 9000;' "$F"
 t "Path Hash Mode" 'hashmode 2;' "$F"; t "Region mit Schluessel" 'region de-nw schluessel ok;' "$F"; t "CAD aus" 'cad off;' "$F"
 t "Name steht auf der Seite" "\"node\": \"DE-NW-FFNEF-$ID\"" "$($SSH 'cat /tmp/shoutbox/state.json')"
 lauf :;                                                   t "zweiter Start: nichts geschrieben" '^$' "$F"
 lauf 'uci set $C.name="Testhaus Süd"; uci set $C.tx=12; uci set $C.sf=9'
 t "nur Geaendertes" '^name Testhaus Süd;funk 869618 62500 9 8;tx 12;$' "$F"
-lauf 'uci set $C.tx=30';                                  t "TX begrenzt auf das Modul" '^tx 22;$' "$F"
+lauf 'uci set $C.tx=30';                                  t "TX 30: bleibt begrenzt" '^tx 14;$' "$F"
 lauf 'uci set $C.name="a:b"; uci set $C.sf=99; uci set $C.region="x y"; uci set $C.dutycycle=0'; t "Unsinn: nichts geschrieben" '^$' "$F"
 lauf 'uci set $C.name="x"; uci set $C.provision=0; uci set $C.tx=11'; t "provision=0: nichts geschrieben" '^$' "$F"
 $SSH 'cp /tmp/shoutbox.vorher /etc/config/shoutbox; /etc/init.d/shoutbox restart'

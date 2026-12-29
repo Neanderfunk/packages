@@ -43,8 +43,8 @@ msgstr "Transmis seulement si le firmware du module le permet. Le firmware compa
 msgid "TX power"
 msgstr "Puissance d'émission"
 
-msgid "Setting of the radio chip. Modules with their own amplifier transmit stronger, a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted."
-msgstr "Réglage de la puce radio. Un module avec amplificateur émet plus fort, un Heltec V4 d'environ 12 dB. 500 mW (27 dBm) ERP sont autorisés."
+msgid "Setting of the radio chip. Known modules with their own amplifier, such as the Heltec V4, are limited automatically. 500 mW (27 dBm) ERP are permitted."
+msgstr "Réglage de la puce radio. Les modules connus avec amplificateur, comme le Heltec V4, sont limités automatiquement. 500 mW (27 dBm) ERP sont autorisés."
 
 msgid "Spreading factor"
 msgstr "Étalement (Spreading Factor)"
