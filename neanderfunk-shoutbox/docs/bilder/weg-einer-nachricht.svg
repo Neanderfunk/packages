@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Weg einer Nachricht: Das Handy erreicht im Freifunk-WLAN den Router. @lokal bleibt dort, @domainfunk geht zu Shoutboxen anderer Freifunk-Router, @meshcore geht über USB an ein MeshCore-Modul und von dort per Funk ins MeshCore-Netz.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="470" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Was mit einer Nachricht passiert</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Freifunk ist nur der Weg vom Handy zum Router. Nach MeshCore geht nur, was jemand in einen MeshCore-Kanal schreibt.</text>
+<rect x="30" y="100" width="210" height="300" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h194a8 8 0 0 1 8 8v26z" fill="#2b6cb0"/>
+<text x="135.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Bei dir</text>
+<rect x="320" y="100" width="280" height="300" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M320 134v-26a8 8 0 0 1 8-8h264a8 8 0 0 1 8 8v26z" fill="#c2185b"/>
+<text x="460.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Dein Freifunk-Router</text>
+<rect x="680" y="100" width="410" height="300" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M680 134v-26a8 8 0 0 1 8-8h394a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="885.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Wohin die Nachricht geht</text>
+<rect x="45" y="205" width="180" height="104" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="205" width="6" height="104" fill="#2b6cb0"/>
+<text x="61" y="229" font-size="16" fill="#1a202c" font-weight="700">Handy, Laptop</text>
+<text x="61" y="250" font-size="14" fill="#4a5568">im WLAN „Freifunk“,</text>
+<text x="61" y="268" font-size="14" fill="#4a5568">nur mit dem Browser,</text>
+<text x="61" y="286" font-size="14" fill="#4a5568">ohne App und Konto</text>
+<rect x="335" y="146" width="250" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="335" y="146" width="6" height="66" fill="#c2185b"/>
+<text x="351" y="170" font-size="16" fill="#1a202c" font-weight="700">@lokal</text>
+<text x="351" y="191" font-size="14" fill="#4a5568">für alle auf dieser Seite</text>
+<rect x="335" y="226" width="250" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="335" y="226" width="6" height="66" fill="#2f855a"/>
+<text x="351" y="250" font-size="16" fill="#1a202c" font-weight="700">@domainfunk</text>
+<text x="351" y="271" font-size="14" fill="#4a5568">für die ganze Domain</text>
+<rect x="335" y="306" width="250" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="335" y="306" width="6" height="66" fill="#c05621"/>
+<text x="351" y="330" font-size="16" fill="#1a202c" font-weight="700">@meshcore</text>
+<text x="351" y="351" font-size="14" fill="#4a5568">ein Bereich je Kanal</text>
+<text x="700" y="184" font-size="15" fill="#4a5568">nirgendwohin, sie bleibt auf dem Router</text>
+<rect x="695" y="226" width="380" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="695" y="226" width="6" height="66" fill="#2f855a"/>
+<text x="711" y="250" font-size="16" fill="#1a202c" font-weight="700">Shoutboxen anderer Router</text>
+<text x="711" y="271" font-size="14" fill="#4a5568">in derselben Domain, ohne Chat-Server</text>
+<rect x="695" y="306" width="178" height="84" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="695" y="306" width="6" height="84" fill="#c05621"/>
+<text x="711" y="330" font-size="16" fill="#1a202c" font-weight="700">MeshCore-Modul</text>
+<text x="711" y="351" font-size="14" fill="#4a5568">ein normaler</text>
+<text x="711" y="369" font-size="14" fill="#4a5568">USB-Companion</text>
+<rect x="945" y="306" width="130" height="84" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="945" y="306" width="6" height="84" fill="#c05621"/>
+<text x="961" y="330" font-size="16" fill="#1a202c" font-weight="700">MeshCore</text>
+<text x="961" y="351" font-size="14" fill="#4a5568">Geräte in der</text>
+<text x="961" y="369" font-size="14" fill="#4a5568">Umgebung</text>
+<line x1="228" y1="257" x2="332" y2="257" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="258.8" y="245.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="280.0" y="261.5" font-size="13.5" fill="#1a202c" text-anchor="middle">WLAN</text>
+<line x1="588" y1="259" x2="692" y2="259" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="618.8" y="247.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="640.0" y="263.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Netz</text>
+<line x1="588" y1="339" x2="692" y2="339" stroke="#c05621" stroke-width="2.5" marker-end="url(#pc05621)" marker-start="url(#pc05621)"/>
+<rect x="622.6" y="327.0" width="34.8" height="23" rx="4" fill="#fff" stroke="#c05621" stroke-width=".8"/>
+<text x="640.0" y="343.5" font-size="13.5" fill="#c05621" text-anchor="middle">USB</text>
+<line x1="876" y1="348" x2="942" y2="348" stroke="#c05621" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#pc05621)" marker-start="url(#pc05621)"/>
+<rect x="887.8" y="313" width="42.4" height="23" rx="4" fill="#fff" stroke="#c05621" stroke-width=".8"/>
+<text x="909" y="329.5" font-size="13.5" fill="#c05621" text-anchor="middle">Funk</text>
+<text x="30" y="437" font-size="14" fill="#4a5568">Durchgezogen: WLAN, Kabel, Freifunk-Netz.  Gestrichelt: MeshCore-Funk.  Ohne Modul gibt es nur die beiden oberen Bereiche.</text>
+</svg>

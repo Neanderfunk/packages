@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 675" width="1120" height="675" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Wer erreicht was: Anna und Ben sind in derselben Mesh-Wolke wie Router 1 und können dessen Seite öffnen, dort auch MeshCore lesen und schreiben. Cem ist in einer anderen Wolke derselben Domain. Die Supernodes lassen den Domainfunk durch und sperren die Seite. Aus anderen Domains und aus dem Internet ist nichts erreichbar. Geplant, Stand 29.12.2026 ist die Sperre noch nicht eingeschaltet.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="675" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Wer erreicht was?</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Eine Mesh-Wolke sind Router, die sich vor Ort per WLAN oder Kabel erreichen. Für sie ist die Seite gedacht.</text>
+<text x="30" y="98" font-size="15" fill="#c53030" font-weight="700">So ist es geplant. Stand 29.12.2026: Die Sperre an den Supernodes ist noch nicht eingeschaltet.</text>
+<text x="30" y="119" font-size="14" fill="#c53030">Bis dahin kann auch Cem die Seite von Router 1 öffnen und dort in die MeshCore-Kanäle schreiben.</text>
+<g transform="translate(0 38)">
+<rect x="30" y="100" width="470" height="330" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h454a8 8 0 0 1 8 8v26z" fill="#c2185b"/>
+<text x="265.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Deine Mesh-Wolke</text>
+<rect x="530" y="100" width="200" height="330" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M530 134v-26a8 8 0 0 1 8-8h184a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="630.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Supernodes</text>
+<rect x="760" y="100" width="330" height="330" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M760 134v-26a8 8 0 0 1 8-8h314a8 8 0 0 1 8 8v26z" fill="#2b6cb0"/>
+<text x="925.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Andere Wolke, gleiche Domain</text>
+<rect x="300" y="146" width="185" height="104" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="300" y="146" width="6" height="104" fill="#c2185b"/>
+<text x="316" y="170" font-size="16" fill="#1a202c" font-weight="700">Router 1</text>
+<text x="316" y="191" font-size="14" fill="#4a5568">mit Shoutbox und</text>
+<text x="316" y="209" font-size="14" fill="#4a5568">MeshCore-Modul</text>
+<text x="316" y="227" font-size="14" fill="#4a5568">Seite auf TCP 8869</text>
+<rect x="300" y="350" width="185" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="300" y="350" width="6" height="66" fill="#c2185b"/>
+<text x="316" y="374" font-size="16" fill="#1a202c" font-weight="700">Router 2</text>
+<text x="316" y="395" font-size="14" fill="#4a5568">ohne Shoutbox</text>
+<rect x="45" y="165" width="130" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="165" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="189" font-size="16" fill="#1a202c" font-weight="700">Anna</text>
+<text x="61" y="210" font-size="14" fill="#4a5568">an Router 1</text>
+<rect x="45" y="350" width="130" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="350" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="374" font-size="16" fill="#1a202c" font-weight="700">Ben</text>
+<text x="61" y="395" font-size="14" fill="#4a5568">an Router 2</text>
+<rect x="775" y="146" width="175" height="86" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="775" y="146" width="6" height="86" fill="#2b6cb0"/>
+<text x="791" y="170" font-size="16" fill="#1a202c" font-weight="700">Router 3</text>
+<text x="791" y="191" font-size="14" fill="#4a5568">mit eigener</text>
+<text x="791" y="209" font-size="14" fill="#4a5568">Shoutbox</text>
+<rect x="970" y="300" width="105" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="970" y="300" width="6" height="66" fill="#2b6cb0"/>
+<text x="986" y="324" font-size="16" fill="#1a202c" font-weight="700">Cem</text>
+<text x="986" y="345" font-size="14" fill="#4a5568">an Router 3</text>
+<line x1="178" y1="198" x2="297" y2="198" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="212.5" y="186.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="237.5" y="202.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Seite</text>
+<line x1="178" y1="383" x2="297" y2="383" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<line x1="392" y1="347" x2="392" y2="253" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="367.0" y="288.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="392.0" y="304.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Seite</text>
+<text x="545" y="157" font-size="13" fill="#4a5568">verbinden die Wolken</text>
+<text x="545" y="174" font-size="13" fill="#4a5568">über das Internet</text>
+<line x1="488" y1="212" x2="772" y2="212" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="548.0" y="200.0" width="164.0" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="630.0" y="216.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Domainfunk, UDP 8080</text>
+<line x1="1022" y1="297" x2="953" y2="222" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="978.4" y="246" width="103.19999999999999" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="1030" y="262.5" font-size="13.5" fill="#2f855a" text-anchor="middle">eigene Seite</text>
+<line x1="967" y1="333" x2="660" y2="333" stroke="#c53030" stroke-width="2.5" marker-end="url(#pc53030)"/>
+<circle cx="630" cy="333" r="15" fill="#fff" stroke="#c53030" stroke-width="2.5"/><path d="M623 326l14 14m0-14l-14 14" stroke="#c53030" stroke-width="3"/>
+<rect x="740.6" y="321" width="148.79999999999998" height="23" rx="4" fill="#fff" stroke="#c53030" stroke-width=".8"/>
+<text x="815" y="337.5" font-size="13.5" fill="#c53030" text-anchor="middle">Seite von Router 1</text>
+<text x="630" y="368" font-size="14" fill="#c53030" font-weight="700" text-anchor="middle">Seite gesperrt</text>
+<text x="630" y="387" font-size="13" fill="#c53030" text-anchor="middle">(TCP 8869)</text>
+<rect x="30" y="442" width="1060" height="172" rx="6" fill="#fff" stroke="#cbd5e0"/>
+<text x="45" y="468" font-size="15" fill="#1a202c" font-weight="700">Wer</text>
+<text x="330" y="468" font-size="15" fill="#1a202c" font-weight="700">Seite von Router 1</text>
+<text x="560" y="468" font-size="15" fill="#1a202c" font-weight="700">MeshCore über Router 1</text>
+<text x="830" y="468" font-size="15" fill="#1a202c" font-weight="700">Domainfunk</text>
+<path d="M30 477h1060" stroke="#e2e8f0"/>
+<text x="45" y="498" font-size="14.5" fill="#1a202c">Anna und Ben, eigene Wolke</text>
+<text x="330" y="498" font-size="14.5" fill="#2f855a" font-weight="700">ja</text>
+<text x="560" y="498" font-size="14.5" fill="#2f855a" font-weight="700">lesen und schreiben</text>
+<text x="830" y="498" font-size="14.5" fill="#2f855a" font-weight="700">ja</text>
+<path d="M30 507h1060" stroke="#e2e8f0"/>
+<text x="45" y="528" font-size="14.5" fill="#1a202c">Cem, andere Wolke</text>
+<text x="330" y="528" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="560" y="528" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="830" y="528" font-size="14.5" fill="#2f855a" font-weight="700">ja, über Router 3</text>
+<path d="M30 537h1060" stroke="#e2e8f0"/>
+<text x="45" y="558" font-size="14.5" fill="#1a202c">Andere Freifunk-Domain</text>
+<text x="330" y="558" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="560" y="558" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="830" y="558" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<path d="M30 567h1060" stroke="#e2e8f0"/>
+<text x="45" y="588" font-size="14.5" fill="#1a202c">Aus dem Internet</text>
+<text x="330" y="588" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="560" y="588" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+<text x="830" y="588" font-size="14.5" fill="#c53030" font-weight="700">nein</text>
+</g>
+</svg>
