@@ -1,0 +1,37 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: BSD-3-Clause
+// Nimmt eine Nachricht an und reicht sie per ubus an shoutboxd weiter.
+'use strict';
+
+import * as fs from 'fs';
+import * as ubus from 'ubus';
+
+const env = getenv();
+
+function answer(status, data) {
+	print(`Status: ${status}\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n`, sprintf('%J', data), '\n');
+	exit(0);
+}
+
+if (env.REQUEST_METHOD != 'POST') answer('405 Method Not Allowed', { e: 'bad' });
+
+// Nur Aufrufe von unserer eigenen Seite. Fremde Webseiten koennten sonst den
+// Browser eines Besuchers hier schreiben lassen.
+// uhttpd lauscht nur auf der ULA, SERVER_ADDR ist also immer diese.
+const host = lc(env.HTTP_HOST || '');
+if (host != lc(`[${env.SERVER_ADDR}]:${env.SERVER_PORT}`) || lc(env.HTTP_ORIGIN || '') != `http://${host}`)
+	answer('403 Forbidden', { e: 'bad' });
+
+const len = +(env.CONTENT_LENGTH || 0);
+if (!(len > 0 && len <= 4096)) answer('413 Payload Too Large', { e: 'long' });
+
+let d;
+try { d = json(fs.stdin.read(len)); } catch (e) {}
+if (type(d) != 'object') answer('400 Bad Request', { e: 'bad' });
+
+const str = v => type(v) == 'string' ? replace(v, /\0/g, '') : '';
+const bus = ubus.connect(null, 5);
+const r = bus?.call('shoutbox', 'post', {
+	area: str(d.area), name: str(d.name), text: str(d.text), client: env.REMOTE_ADDR || '',
+});
+answer(r ? '200 OK' : '503 Service Unavailable', r || { e: 'off' });

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Czwh8Hho5IRvdhvPEIvI5HqzsJaprpyfm3PDECfd5w='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoutbox: Hilfe</title>
+<link rel="icon" href="data:,">
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<style>
+:root{color-scheme:light;--bg:#f7f1f4;--card:#fff;--text:#211b24;--muted:#5d5560;--link:#c4005c;--line:#d9c8d1;--warn:#fff2cc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16121a;--card:#211b24;--text:#ece6ea;--muted:#b9adb5;--link:#ff6fb1;--line:#463a4c;--warn:#40330f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:.5rem;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:.75rem 1rem 1.25rem;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+main+main{margin-top:.5rem}
+h1{font-size:1.3rem;margin:.6rem 0}
+h2{font-size:1.05rem;margin:1.5rem 0 .3rem}
+p,ul,dl{margin:.4rem 0}
+ul{padding-left:1.2rem}
+li{margin:.25rem 0}
+a{color:var(--link)}
+.back{display:inline-block;padding:.5rem 0}
+a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.node{display:inline-block;margin:0;padding:.2rem .7rem;border-radius:9px;background:#0069a3;color:#fff;overflow-wrap:anywhere}
+.node[hidden]{display:none}
+.node b{font-size:1.1rem;unicode-bidi:isolate}
+@media (max-width:700px){.node small{display:none}}
+.warn{background:var(--warn);border-radius:9px;padding:.6rem .8rem}
+dt{font-weight:600;margin-top:.6rem}
+dd{margin:0}
+</style>
+</head>
+<body>
+<main lang="de">
+	<a class="back" href="./">Zurück zur Shoutbox</a>
+	<h1>Hilfe zur Shoutbox</h1>
+	<p class="node" hidden><small>MeshCore-Modul </small><b></b></p>
+	<p>Hier kannst du ohne Anmeldung kurze Nachrichten schreiben. Das geht auch, wenn das Internet ausgefallen ist.</p>
+	<p class="warn"><strong>Kein Notruf.</strong> Im Notfall 112 anrufen. Ob hier gerade jemand mitliest, weiß niemand.</p>
+
+	<h2>So geht es</h2>
+	<ul>
+		<li>Bereich wählen: „Dieser Router“, den Domainfunk <span data-v="domain"></span> oder einen MeshCore-Kanal. Die Überschrift zeigt, wo du gerade bist.</li>
+		<li>Einen Namen mit 2 bis 20 Zeichen eintragen. Dein Browser merkt ihn sich.</li>
+		<li>Nachricht schreiben und senden.</li>
+		<li>„Antworten“ setzt @Name vor deinen Text. Wer so heißt, sieht die Nachricht farbig hervorgehoben.</li>
+	</ul>
+
+	<h2>Die Bereiche</h2>
+	<dl>
+		<dt>Dieser Router</dt>
+		<dd>Die Nachricht bleibt auf diesem Router. Lesen können sie alle, die seine Seite öffnen können. Das ist die ganze Freifunk-Domain, also auch Leute an anderen Routern. Eine Domain ist ein Teil des Freifunk-Netzes, meist eine Stadt oder Gegend.</dd>
+		<dt>Domainfunk <span data-v="domain"></span></dt>
+		<dd>Die Nachricht geht an alle Shoutboxen in derselben Freifunk-Domain, über alle Verbindungen zwischen den Routern, ob WLAN, Kabel oder Tunnel, und ohne Server. Reißt die Verbindung ab,
+			läuft der Chat auf beiden Seiten weiter und gleicht sich danach ab. Je nach Einstellung der Supernodes reicht er nur so weit, wie sich die Router direkt erreichen. Neben deinem Namen steht dort der Name des Routers.</dd>
+		<dt>MeshCore-Kanäle: <span data-v="channels">mit # am Anfang</span></dt>
+		<dd>Die Nachricht geht über das MeshCore-Modul am Router in den gewählten offenen Kanal. Andere MeshCore-Geräte
+			leiten weiter, so kommt eine Nachricht auch über mehrere Orte. Neben deinem Namen steht dort der Name des MeshCore-Moduls<span data-v="node"></span>.</dd>
+	</dl>
+
+	<h2>Was andere sehen</h2>
+	<ul>
+		<li>Alles hier ist öffentlich. Schreib nichts, was nicht alle wissen dürfen, also keine Adressen, Telefonnummern oder Passwörter.</li>
+		<li>Namen prüft niemand. Hinter einem Namen kann auch jemand anderes stecken.</li>
+		<li>Der Router behält in jedem Bereich nur die letzten Nachrichten. Nach einem Neustart sind sie dort weg, im Domainfunk holt er sie von den anderen wieder.</li>
+		<li>Was über MeshCore ging, lässt sich nicht zurückholen. Andere Geräte können es gespeichert haben.</li>
+	</ul>
+
+	<h2>Warum muss ich warten?</h2>
+	<ul>
+		<li>Über MeshCore geht nur wenig. Alle zusammen können nur alle <span data-v="gap">60</span> Sekunden eine Nachricht in die MeshCore-Kanäle senden. Deine wartet so lange.</li>
+		<li>Nach jeder Nachricht sind 3 Sekunden Pause, und mehr als 5 pro Minute nimmt der Router von einem Gerät nicht an.</li>
+		<li>Über MeshCore passt weniger Text. Umlaute zählen doppelt, Emojis meist vierfach. Unten steht, wie viel noch geht.</li>
+	</ul>
+
+	<h2>Was die Hinweise bedeuten</h2>
+	<dl>
+		<dt>wartet aufs Senden</dt><dd>Die Nachricht ist angenommen und geht raus, sobald sie an der Reihe ist.</dd>
+		<dt>gesendet</dt><dd>Das MeshCore-Modul hat sie übernommen. Ob sie jemand empfangen hat, zeigt das nicht.</dd>
+		<dt>nicht gesendet</dt><dd>Es hat nicht geklappt, zum Beispiel weil das MeshCore-Modul getrennt wurde. Bitte noch einmal schreiben.</dd>
+		<dt>direkt, 2× weitergeleitet</dt><dd>So viele Geräte haben die Nachricht auf dem Weg hierher weitergegeben.</dd>
+		<dt>MeshCore-Modul getrennt</dt><dd>Über MeshCore geht gerade nichts. „Dieser Router“ und der Domainfunk laufen noch rund 10 Minuten weiter, dann schaltet sich die Shoutbox ab, bis das Modul wieder steckt.</dd>
+	</dl>
+
+	<h2>Neu bei MeshCore?</h2>
+	<p>MeshCore verschickt kurze Textnachrichten per Funk von Gerät zu Gerät, ohne Internet und Mobilfunk. Diese Seiten sind auf Englisch und brauchen Internet:</p>
+	<ul>
+		<li><a href="https://meshcore.io/" target="_blank" rel="noopener noreferrer">meshcore.io</a>: was MeshCore ist, Apps und passende Geräte</li>
+		<li><a href="https://docs.meshcore.io/faq/" target="_blank" rel="noopener noreferrer">Häufige Fragen</a></li>
+		<li><a href="https://map.meshcore.io/" target="_blank" rel="noopener noreferrer">Karte</a>: wo es schon Geräte gibt</li>
+	</ul>
+	<h2>Mit eigenem MeshCore-Gerät mitmachen</h2>
+	<p>Mit so einem Gerät und der MeshCore-App auf dem Handy bist du auch ohne diesen Router dabei. Füge in der App die Hashtag-Kanäle
+		<strong data-v="channels">dieses Routers</strong> hinzu. Dein Gerät braucht dieselben MeshCore-Einstellungen wie die anderen in der Gegend.</p>
+
+	<p><a class="back" href="./">Zurück zur Shoutbox</a></p>
+</main>
+<main lang="en">
+	<a class="back" href="./">Back to the shoutbox</a>
+	<h1>Shoutbox help</h1>
+	<p class="node" hidden><small>MeshCore module </small><b></b></p>
+	<p>You can write short messages here without signing up. It also works when the internet is down.</p>
+	<p class="warn"><strong>Not an emergency service.</strong> In an emergency, call 112. Nobody knows whether anyone is reading here right now.</p>
+
+	<h2>How it works</h2>
+	<ul>
+		<li>Choose an area: “This router”, the domain chat <span data-v="domain"></span> or a MeshCore channel. The heading shows where you are.</li>
+		<li>Enter a name with 2 to 20 characters. Your browser remembers it.</li>
+		<li>Write a message and send it.</li>
+		<li>“Reply” puts @name in front of your text. Whoever uses that name sees the message highlighted.</li>
+	</ul>
+
+	<h2>The areas</h2>
+	<dl>
+		<dt>This router</dt>
+		<dd>The message stays on this router. Anyone who can open its page can read it. That is the whole Freifunk domain, including people on other routers. A domain is a part of the Freifunk network, usually a town or an area.</dd>
+		<dt>Domain chat <span data-v="domain"></span></dt>
+		<dd>The message goes to all shoutboxes in the same Freifunk domain, over any link between the routers, be it Wi-Fi, cable or tunnel, and without a server. If the connection breaks,
+			the chat continues on both sides and catches up afterwards. Depending on the supernodes, it only reaches as far as the routers can reach each other directly. The name of the router is shown next to your name.</dd>
+		<dt>MeshCore channels: <span data-v="channels">starting with #</span></dt>
+		<dd>The message goes through the MeshCore module on the router to the open channel you chose. Other MeshCore devices
+			pass messages on, so they can travel across several towns. Next to your name, others see the name of the MeshCore module<span data-v="node"></span>.</dd>
+	</dl>
+
+	<h2>What others can see</h2>
+	<ul>
+		<li>Everything here is public. Do not write anything that not everyone may know, so no addresses, phone numbers or passwords.</li>
+		<li>Nobody checks names. Someone else may be behind a name.</li>
+		<li>The router keeps only the latest messages in each area. After a restart they are gone from it.</li>
+		<li>Messages sent via MeshCore cannot be taken back. Other devices may have stored them.</li>
+	</ul>
+
+	<h2>Why do I have to wait?</h2>
+	<ul>
+		<li>MeshCore can carry very little. Everyone together can send only one message to the MeshCore channels every <span data-v="gap">60</span> seconds. Yours waits until then.</li>
+		<li>There is a 3 second pause after each message, and the router accepts no more than 5 per minute from one device.</li>
+		<li>Messages via MeshCore are shorter. Accented letters count double, most emojis count as four. The number at the bottom shows how much is left.</li>
+	</ul>
+
+	<h2>What the notes mean</h2>
+	<dl>
+		<dt>waiting to be sent</dt><dd>The message was accepted and goes out when it is its turn.</dd>
+		<dt>sent</dt><dd>The MeshCore module has taken it. This does not tell you whether anyone received it.</dd>
+		<dt>not sent</dt><dd>It did not work, for example because the MeshCore module was disconnected. Please write it again.</dd>
+		<dt>direct, relayed 2×</dt><dd>How many devices passed the message on before it got here.</dd>
+		<dt>MeshCore module disconnected</dt><dd>Nothing goes out via MeshCore right now. “This router” and the domain chat keep working for about 10 minutes, then the shoutbox switches off until the module is back.</dd>
+	</dl>
+
+	<h2>New to MeshCore?</h2>
+	<p>MeshCore sends short text messages by radio from device to device, without the internet or mobile networks. These pages need the internet:</p>
+	<ul>
+		<li><a href="https://meshcore.io/" target="_blank" rel="noopener noreferrer">meshcore.io</a>: what MeshCore is, apps and suitable devices</li>
+		<li><a href="https://docs.meshcore.io/faq/" target="_blank" rel="noopener noreferrer">Frequently asked questions</a></li>
+		<li><a href="https://map.meshcore.io/" target="_blank" rel="noopener noreferrer">Map</a>: where devices already exist</li>
+	</ul>
+	<h2>Join with your own MeshCore device</h2>
+	<p>With such a device and the MeshCore app on your phone you can take part without this router. In the app, add the hashtag channels
+		<strong data-v="channels">of this router</strong>. Your device needs the same MeshCore settings as the others in your area.</p>
+
+	<p><a class="back" href="./">Back to the shoutbox</a></p>
+</main>
+<script>
+'use strict';
+const lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en';
+document.documentElement.lang = lang;
+if (lang === 'en') document.title = 'Shoutbox: Help';
+document.querySelectorAll('main').forEach(e => e.hidden = e.lang !== lang);
+// Kanal, Abstand und Name des Moduls, wie sie auf diesem Router eingestellt sind
+fetch('data/state.json', { cache: 'no-cache' }).then(r => r.json()).then(s => {
+	const v = { channels: s.channels.map(c => c.name).join(', '), gap: s.gap, domain: s.domain, node: s.node ? ` („${s.node}“)` : '' };
+	if (lang === 'en' && s.node) v.node = ` (“${s.node}”)`;
+	document.querySelectorAll('.node').forEach(e => { e.hidden = !s.node; e.querySelector('b').textContent = s.node; });
+	document.querySelectorAll('[data-v]').forEach(e => { if (v[e.dataset.v]) e.textContent = v[e.dataset.v]; });
+}).catch(() => {});
+</script>
+</body>
+</html>

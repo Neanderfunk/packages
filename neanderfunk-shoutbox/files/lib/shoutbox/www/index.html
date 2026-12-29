@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VzdBVIwSCs64YhxNsgaubn+44Wd1yc+fqLnXOrdfDhg='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoutbox</title>
+<link rel="icon" href="data:,">
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<style>
+:root{color-scheme:light;--bg:#f7f1f4;--card:#fff;--soft:#f2e8ee;--text:#211b24;--muted:#5d5560;--main:#dc0067;--link:#c4005c;--air:#0069a3;--airtext:#0069a3;--line:#d9c8d1;--mine:#fbe3ee;--ping:#fff2cc;--err:#a81f33}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16121a;--card:#211b24;--soft:#2c2430;--text:#ece6ea;--muted:#b9adb5;--main:#dc0067;--link:#ff6fb1;--air:#0077b6;--airtext:#6ec1f0;--line:#463a4c;--mine:#3d1c30;--ping:#40330f;--err:#ff9eb3}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:flex;justify-content:center;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{width:100%;max-width:720px;display:flex;flex-direction:column;gap:.5rem;padding:.5rem}
+header,form,#feed{background:var(--card);border:1px solid var(--line);border-radius:12px}
+header{padding:.5rem .75rem .4rem}
+h1{font-size:1.15rem;margin:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.2rem}
+a{color:var(--link)}
+/* seitlich schiebbar wie im Chat der Quartierbox; der Innenabstand laesst Platz fuer den Fokusrahmen */
+.tabs{display:flex;gap:.4rem;overflow-x:auto;overflow-y:hidden;margin:0 -5px;padding:5px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.tabs{scrollbar-width:thin}.tabs::-webkit-scrollbar{display:block;height:6px}}
+.tabs button{flex:1 0 auto;white-space:nowrap}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:.4rem .8rem;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,#feed:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.tabs button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.tabs button.air[aria-pressed=true]{background:var(--air);border-color:var(--air)}
+.new{display:inline-block;min-width:1.5em;margin-left:.35rem;padding:0 .4em;border-radius:99px;background:#fab314;color:#211b24;font-size:.8rem}
+/* Name des MeshCore-Moduls: darunter geht hier alles nach draussen */
+#node{max-width:100%;padding:.2rem .7rem;border-radius:9px;background:var(--air);color:#fff;text-decoration:none;overflow-wrap:anywhere;unicode-bidi:isolate}
+#node b{font-size:1.1rem}
+@media (max-width:700px){#node small{display:none}}
+nav{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.92rem}
+#where{color:var(--link)}
+#where.air{color:var(--airtext)}
+#why{margin:.35rem 0 0;font-size:.9rem;font-weight:600;color:var(--err)}
+#why:empty{display:none}
+#feed{flex:1;min-height:0;overflow-y:auto;padding:.6rem}
+#feed ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem;min-height:100%}
+.msg{align-self:flex-start;max-width:94%;background:var(--soft);border-radius:10px;padding:.45rem .7rem;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:var(--mine)}
+.msg.ping{background:var(--ping)}
+.msg.queued{outline:1px dashed var(--muted)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:0 .6rem;font-size:.82rem;color:var(--muted)}
+/* Namen und Texte kommen von aussen: Schreibrichtung und gestapelte Zeichen bleiben in ihrem Feld */
+.msg{overflow:hidden}
+.head b,.from,.body{unicode-bidi:isolate;overflow:hidden}
+.here{border:1px solid var(--muted);border-radius:6px;padding:0 .3rem}
+.head b{color:var(--link);font-size:.9rem}
+.head button{min-height:28px;padding:0 .5rem;font-size:.8rem;margin-left:auto}
+.empty{margin:auto;color:var(--muted);text-align:center}
+form{padding:.6rem .7rem;padding-bottom:max(.6rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+form.air{border-top:4px solid var(--air)}
+.row{display:flex;align-items:center;gap:.5rem}
+label{font-size:.88rem;color:var(--muted)}
+input{font:inherit;min-height:44px;min-width:0;padding:.4rem .6rem;border-radius:8px;border:1px solid var(--muted);background:var(--bg);color:var(--text)}
+#name{width:8rem;flex:0 1 14rem}
+label{flex:none}
+#count{margin-left:auto;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#count.over{color:var(--err);font-weight:700}
+#text{flex:1;width:0}
+#send{background:var(--main);border-color:var(--main);color:#fff;white-space:nowrap}
+form.air #send{background:var(--air);border-color:var(--air)}
+@media (max-width:520px){.write{flex-wrap:wrap}.write #text{flex:1 0 100%}.write #send{flex:1}}
+#note{margin:0;font-size:.9rem}
+#note:empty{display:none}
+#note.err{color:var(--err);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div id="app">
+	<header>
+		<div class="top"><h1 id="where"></h1><a id="node" href="meshcore.html" hidden><small>MeshCore-</small><small data-t="module"></small> <b></b></a><nav><a href="hilfe.html" data-t="help"></a><a href="meshcore.html" data-t="mc"></a><a id="back" href="#" data-t="back"></a></nav></div>
+		<div class="tabs" id="tabs" role="group" data-l="areas"></div>
+		<p id="why" role="status"></p>
+	</header>
+	<main id="feed" tabindex="0" data-l="messages"><ol id="list" role="log" aria-live="polite" aria-relevant="additions"></ol></main>
+	<form id="form" autocomplete="off">
+		<div class="row">
+			<label for="name" data-t="name"></label>
+			<input id="name" maxlength="20" autocapitalize="words" spellcheck="false">
+			<span id="count"></span>
+		</div>
+		<div class="row write">
+			<label for="text" class="sr" data-t="text"></label>
+			<input id="text" enterkeyhint="send">
+			<button id="send" type="submit"></button>
+		</div>
+		<p id="note" role="status"></p>
+	</form>
+</div>
+<script>
+'use strict';
+const TEXT = {
+	de: {
+		back: 'Router-Status-Seite', module: 'Modul', mc: 'MeshCore-Status', help: 'Hilfe', areas: 'Bereich', messages: 'Nachrichten', name: 'Dein Name', text: 'Nachricht',
+		tabLocal: 'Dieser Router', sendDomain: 'Per Domainfunk senden', alone: 'Zurzeit ist keine andere Shoutbox in dieser Domain zu sehen.',
+		sendLocal: 'Auf diesem Router senden', sendMesh: 'Per MeshCore senden',
+		empty: 'Noch keine Nachrichten.', me: 'Du', here: '@lokal', reply: 'Antworten', replyTo: n => `${n} antworten`,
+		queued: 'wartet aufs Senden', sent: 'gesendet', failed: 'nicht gesendet',
+		hops: n => n ? `${n}× weitergeleitet` : 'direkt', newMsgs: n => `${n} neue`,
+		left: n => `noch ${n}`, over: n => `${n} zu viel`,
+		off: 'Die Shoutbox ist gerade aus: Am Router steckt kein MeshCore-Modul.', lost: 'MeshCore-Modul getrennt. In die MeshCore-Kanäle geht gerade nichts.',
+		readonly: 'Hier kann man nur lesen.', net: 'Keine Verbindung zum Router.',
+		soon: 'Wird gleich gesendet.', inSec: s => `Wird in etwa ${s} Sekunden gesendet.`,
+		e: { name: 'Bitte einen Namen mit 2 bis 20 Zeichen eingeben.', empty: 'Bitte erst etwas schreiben.', long: 'Die Nachricht ist zu lang.',
+			wait: s => `Bitte noch ${s} Sekunden warten.`, dup: 'Das hast du gerade schon geschrieben.', busy: 'Gerade ist zu viel los, bitte gleich noch einmal.',
+			full: s => `Die Warteschlange ist voll. Der nächste Platz wird in etwa ${s} Sekunden frei.`, queued: s => `Deine letzte Nachricht wartet noch, etwa ${s} Sekunden.`,
+			radio: 'Das MeshCore-Modul ist gerade nicht verbunden.', bad: 'Das hat nicht geklappt.' },
+	},
+	en: {
+		back: 'Router status page', module: 'module', mc: 'MeshCore status', help: 'Help', areas: 'Area', messages: 'Messages', name: 'Your name', text: 'Message',
+		tabLocal: 'This router', sendDomain: 'Send to the domain', alone: 'No other shoutbox is visible in this domain right now.',
+		sendLocal: 'Send on this router', sendMesh: 'Send via MeshCore',
+		empty: 'No messages yet.', me: 'You', here: '@local', reply: 'Reply', replyTo: n => `Reply to ${n}`,
+		queued: 'waiting to be sent', sent: 'sent', failed: 'not sent',
+		hops: n => n ? `relayed ${n}×` : 'direct', newMsgs: n => `${n} new`,
+		left: n => `${n} left`, over: n => `${n} too many`,
+		off: 'The shoutbox is off: no MeshCore module is connected to this router.', lost: 'MeshCore module disconnected. Nothing goes out to the MeshCore channels right now.',
+		readonly: 'This area is read-only.', net: 'No connection to the router.',
+		soon: 'Will be sent shortly.', inSec: s => `Will be sent in about ${s} seconds.`,
+		e: { name: 'Please enter a name with 2 to 20 characters.', empty: 'Please write something first.', long: 'The message is too long.',
+			wait: s => `Please wait ${s} more seconds.`, dup: 'You just wrote that.', busy: 'Too much going on, please try again shortly.',
+			full: s => `The queue is full. The next slot opens in about ${s} seconds.`, queued: s => `Your last message is still waiting, about ${s} seconds.`,
+			radio: 'The MeshCore module is not connected right now.', bad: 'That did not work.' },
+	},
+};
+const lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en', T = TEXT[lang];
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const bytes = s => new TextEncoder().encode(s).length;
+
+document.documentElement.lang = lang;
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t]);
+document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', T[e.dataset.l]));
+// Statusseite desselben Knotens: gleiche Adresse, Port 80
+$('back').href = 'http://' + location.hostname + '/';
+
+// Bereiche: 'local' und je MeshCore-Kanal einer, wie sie der Router in state.json nennt
+let area = 'local', areas = [], state = null, online = true, busy = false;
+const data = {}, drafts = {}, isAir = a => a !== 'local' && a !== 'domain';
+const channel = a => state && (state.channels.find(c => c.area === a) || {}).name || '';
+
+$('name').value = store.get('name');
+// Angefangenes ueberlebt den Abstecher zur Hilfe, nur in diesem Tab.
+try {
+	const d = JSON.parse(sessionStorage.getItem('draft'));
+	if (d) { Object.assign(drafts, d.drafts); area = d.area || 'local'; $('text').value = drafts[area] || ''; }
+} catch (e) {}
+addEventListener('pagehide', () => {
+	drafts[area] = $('text').value;
+	try { sessionStorage.setItem('draft', JSON.stringify({ area, drafts })); } catch (e) {}
+});
+
+function myName() { return $('name').value.replace(/[:@]/g, '').replace(/\s+/g, ' ').trim(); }
+
+// Nur bei Aenderung, sonst liest ein Screenreader alles noch einmal vor.
+function put(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
+
+function note(text, err) {
+	$('note').textContent = text || '';
+	$('note').className = err ? 'err' : '';
+}
+
+// Warum hier gerade nicht geschrieben werden kann, sonst ''
+function blocked() {
+	if (!online) return T.net;
+	if (!state) return ' ';
+	if (!state.active) return T.off;
+	if (isAir(area) && !state.send) return T.readonly;
+	if (isAir(area) && state.radio !== 'ok') return T.lost;
+	return '';
+}
+
+function tabs() {
+	const list = [{ area: 'local', name: T.tabLocal }, ...(state.domain ? [{ area: 'domain', name: state.domain }] : []), ...state.channels], ids = list.map(c => c.area);
+	if (ids.join() === areas.join()) return;
+	areas = ids;
+	for (const a of ids) data[a] = data[a] || { rev: 0, list: [], seen: 0 };
+	$('tabs').replaceChildren(...list.map(c => {
+		const b = document.createElement('button'), name = document.createElement('span'), badge = document.createElement('span');
+		b.type = 'button';
+		b.id = 'tab-' + c.area;
+		b.className = isAir(c.area) ? 'air' : '';
+		b.onclick = () => show(c.area);
+		name.textContent = c.name;
+		badge.className = 'new';
+		badge.hidden = true;
+		b.append(name, ' ', badge);
+		return b;
+	}));
+	if (!ids.includes(area)) show('local');
+	reveal();
+}
+
+// Gewaehlten Bereich in die sichtbare Leiste schieben
+function reveal() {
+	const b = $('tab-' + area);
+	if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function controls() {
+	const why = blocked(), air = isAir(area);
+	for (const a of areas) {
+		const n = data[a].list.filter(m => m.id > data[a].seen).length, badge = $('tab-' + a).querySelector('.new');
+		$('tab-' + a).setAttribute('aria-pressed', a === area);
+		badge.hidden = a === area || !n;
+		badge.textContent = n ? T.newMsgs(n) : '';
+	}
+	put('why', why.trim());
+	$('node').hidden = !state.node;
+	document.querySelector('nav [data-t=mc]').hidden = !state.node;
+	$('node').querySelector('b').textContent = state.node;
+	document.title = state.node ? `Shoutbox: ${state.node}` : 'Shoutbox';
+	put('where', air ? '@meshcore' : area === 'domain' ? '@domainfunk' : T.here);
+	$('where').className = air ? 'air' : '';
+	$('form').className = air ? 'air' : '';
+	$('send').textContent = air ? T.sendMesh : area === 'domain' ? T.sendDomain : T.sendLocal;
+	$('send').disabled = !!why || busy;
+	$('text').disabled = !!why;
+	// "Wird gesendet" gilt nur, solange noch etwas wartet.
+	if (!$('note').className && !busy && !areas.some(a => data[a].list.some(m => m.state === 'queued'))) note('');
+	count();
+}
+
+function count() {
+	if (!state) return;
+	const t = $('text').value.trim(), air = isAir(area);
+	const left = air ? state.bytes - bytes(myName() + ': ' + t) : state.chars - [...t].length;
+	$('count').textContent = left < 0 ? T.over(-left) : T.left(left);
+	$('count').className = left < 0 ? 'over' : '';
+}
+
+function when(ts) {
+	if (!ts) return '';
+	const d = new Date(ts * 1000), o = { hour: '2-digit', minute: '2-digit' };
+	if (d.toDateString() !== new Date().toDateString()) { o.day = '2-digit'; o.month = '2-digit'; }
+	return d.toLocaleString(navigator.language || lang, o);
+}
+
+function info(m) {
+	const p = [];
+	if (m.state) p.push(T[m.state]);
+	else if (m.own) p.push(T.sent);
+	if (m.hops !== undefined) p.push(T.hops(m.hops));
+	p.push(when(m.ts));
+	return p.filter(Boolean).join(' · ');
+}
+
+// "@Name" als ganzes Wort, Namen duerfen Leerzeichen enthalten
+function mentions(text, me) {
+	const t = text.toLowerCase(), i = me ? t.indexOf('@' + me) : -1;
+	return i >= 0 && !/[\p{L}\p{N}_]/u.test(t.charAt(i + me.length + 1));
+}
+
+// Alles, was sich an einem Eintrag noch aendern kann: Zustand und, nach
+// einem Namenswechsel, was mir gehoert oder mich anspricht.
+function dress(li, m) {
+	const me = myName().toLowerCase(), name = m.name || m.node || '?';
+	// Im MeshCore-Kanal kann mein Name auch jemand anderem gehoeren, daher nur Nachrichten von diesem Router.
+	const mine = !!me && name.toLowerCase() === me && (area === 'local' || !!m.own);
+	li.className = 'msg' + (mine ? ' mine' : mentions(m.text, me) ? ' ping' : '') + (m.state === 'queued' ? ' queued' : '');
+	const set = (sel, t) => { const e = li.querySelector(sel); if (e.textContent !== t) e.textContent = t; };
+	set('b', mine ? `${name} (${T.me})` : name);
+	set('.meta', info(m));
+	li.querySelector('button').hidden = mine;
+	if (m.own && li.querySelector('.from')) li.querySelector('.from').hidden = mine;
+}
+
+function build(m) {
+	const li = document.createElement('li'), head = document.createElement('div'), text = document.createElement('div');
+	const meta = document.createElement('span'), b = document.createElement('button'), name = m.name || m.node || '?';
+	li.id = 'm' + m.id;
+	head.className = 'head';
+	meta.className = 'meta';
+	head.append(document.createElement('b'));
+	// Im MeshCore-Kanal: von welchem Modul, oder hier an diesem Router geschrieben
+	if (m.name && m.node) { const n = document.createElement('span'); n.className = 'from'; n.textContent = m.own ? T.here : m.node; if (m.own) n.className += ' here'; head.append(n); }
+	b.type = 'button';
+	b.textContent = T.reply;
+	b.setAttribute('aria-label', T.replyTo(name));
+	b.onclick = () => {
+		const t = `@${name} `;
+		if (!$('text').value.startsWith(t)) $('text').value = t + $('text').value;
+		$('text').focus();
+		count();
+	};
+	head.append(meta, b);
+	text.className = 'body';
+	text.textContent = m.text;
+	li.append(head, text);
+	dress(li, m);
+	return li;
+}
+
+const newest = msgs => msgs.reduce((n, m) => Math.max(n, m.id), 0);
+
+// Nur Neues anhaengen, damit Screenreader nicht alles noch einmal vorlesen.
+function render(fresh) {
+	if (!data[area]) return;
+	const list = $('list'), feed = $('feed'), msgs = data[area].list;
+	const bottom = fresh || feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+	if (fresh) list.replaceChildren();
+	const ids = new Set(msgs.map(m => 'm' + m.id));
+	for (const li of [...list.children]) if (!ids.has(li.id)) li.remove();
+	// Nachgeholtes aus der Domain kann auch mitten in die Liste gehoeren.
+	msgs.forEach((m, i) => {
+		let li = $('m' + m.id);
+		if (li) dress(li, m); else li = build(m);
+		if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+	});
+	if (!msgs.length) {
+		const li = document.createElement('li');
+		li.className = 'empty';
+		li.textContent = T.empty;
+		list.append(li);
+	}
+	data[area].seen = newest(msgs);
+	if (bottom) feed.scrollTop = feed.scrollHeight;
+	controls();
+}
+
+function show(a) {
+	if (a === area) return;
+	drafts[area] = $('text').value;
+	area = a;
+	$('text').value = drafts[a] || '';
+	note('');
+	render(true);
+	reveal();
+}
+
+async function load(file) {
+	const r = await fetch('data/' + file, { cache: 'no-cache' });
+	if (!r.ok) throw new Error(r.status);
+	return r.json();
+}
+
+let polling = false;
+async function poll() {
+	if (polling || document.hidden) return;
+	polling = true;
+	try {
+		const s = await load('state.json'), first = !state || state.run !== s.run;
+		if (first) for (const a in data) data[a] = { rev: 0, list: [], seen: 0 };
+		state = s;
+		tabs();
+		for (const a of areas) {
+			if (data[a].rev === s.revs[a]) continue;
+			const d = await load(a + '.json');
+			data[a].rev = d.rev;
+			data[a].list = d.list;
+			// Was beim Oeffnen schon da ist, zaehlt nicht als neu.
+			if (first) data[a].seen = newest(d.list);
+			if (a === area) render(first);
+		}
+		online = true;
+	} catch (e) {
+		online = false;
+	}
+	polling = false;
+	if (state) controls();
+	else put('why', T.net);
+}
+
+$('text').oninput = () => { count(); if ($('note').className) note(''); };
+$('name').oninput = () => { store.set('name', $('name').value.trim()); count(); };
+$('name').onchange = () => render(false);
+
+$('form').onsubmit = async ev => {
+	ev.preventDefault();
+	const text = $('text').value.trim(), name = myName(), to = area;
+	if (busy || blocked()) return;
+	if ([...name].length < 2) { note(T.e.name, true); $('name').focus(); return; }
+	if (!text) { note(T.e.empty, true); $('text').focus(); return; }
+	busy = true;
+	controls();
+	let d;
+	try {
+		const r = await fetch('cgi-bin/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: to, name, text }) });
+		d = await r.json();
+	} catch (e) { d = { net: 1 }; }
+	busy = false;
+	if (d.ok) {
+		if (area === to) $('text').value = ''; else drafts[to] = '';
+		note(isAir(to) ? (d.wait > 1 ? T.inSec(d.wait) : T.soon) : to === 'domain' && !state.peers ? T.alone : '');
+		await poll();
+		$('feed').scrollTop = $('feed').scrollHeight;
+	} else {
+		const e = T.e[d.e];
+		note(d.net ? T.net : d.e === 'off' ? T.off : d.e === 'readonly' ? T.readonly : typeof e === 'function' ? e(d.wait) : e || T.e.bad, true);
+	}
+	controls();
+	$('text').focus();
+};
+
+document.addEventListener('visibilitychange', poll);
+poll();
+setInterval(poll, 4000);
+</script>
+</body>
+</html>

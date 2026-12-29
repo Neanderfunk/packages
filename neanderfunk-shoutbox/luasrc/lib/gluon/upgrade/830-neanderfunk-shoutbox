@@ -1,0 +1,50 @@
+#!/usr/bin/lua
+
+-- Benutzer anlegen. Ein Sysupgrade behaelt /etc/passwd und /etc/group des alten
+-- Images, darin fehlt er. USERID im Makefile wirkt nur bei frischen Images.
+os.execute([[
+	. /lib/functions.sh
+	group_exists shoutbox || group_add shoutbox 818
+	user_exists shoutbox || user_add shoutbox 818 818
+	group_exists dialout || group_add dialout 20
+	group_add_user dialout shoutbox
+]])
+
+-- Ports der Shoutbox in der Firewall oeffnen: TCP fuer die Seite, UDP fuer den Austausch
+-- mit anderen Shoutboxen (fest 8080, siehe domain.uc), nur fuer Absender aus dem
+-- ULA-Netz der Domain. Der Dienst selbst lauscht nur auf der ULA des Knotens.
+
+local uci = require('simple-uci').cursor()
+local site = require 'gluon.site'
+
+local enabled = uci:get_bool('shoutbox', 'main', 'enabled')
+
+for _, zone in ipairs({'mesh', 'loc_client'}) do
+	local name = zone .. '_shoutbox'
+	uci:delete('firewall', name)
+	uci:delete('firewall', name .. '_domain')
+	if enabled and uci:get('shoutbox', 'main', 'domain') ~= '0' then
+		uci:section('firewall', 'rule', name .. '_domain', {
+			name = name .. '_domain',
+			src = zone,
+			src_ip = site.prefix6(),
+			dest_port = '8080',
+			proto = 'udp',
+			family = 'ipv6',
+			target = 'ACCEPT',
+		})
+	end
+	if enabled then
+		uci:section('firewall', 'rule', name, {
+			name = name,
+			src = zone,
+			src_ip = site.prefix6(),
+			dest_port = uci:get('shoutbox', 'main', 'port') or '8080',
+			proto = 'tcp',
+			family = 'ipv6',
+			target = 'ACCEPT',
+		})
+	end
+end
+
+uci:save('firewall')

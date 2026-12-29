@@ -1,0 +1,9 @@
+{
+	"user": "shoutbox",
+	"access": {
+		"shoutbox": {
+			"methods": [ "post" ]
+		}
+	},
+	"publish": [ "shoutbox" ]
+}

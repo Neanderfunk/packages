@@ -28,6 +28,7 @@ Paket braucht, steht in seinem README. Dieser Branch gehört zu Gluon 2026.1.
 | Netzdienste und Daten | [neanderfunk-respondd](#neanderfunk-respondd) | zusätzliche respondd-Daten für Statusseite und Karte |
 |  | [neanderfunk-ddhcpd](#neanderfunk-ddhcpd) | verteilter DHCP-Server auf den Knoten |
 |  | [neanderfunk-local-dns](#neanderfunk-local-dns) | feste DNS-Namen der Domain, auch ohne Supernode |
+|  | [neanderfunk-shoutbox](#neanderfunk-shoutbox) | Chat im Browser auf dem Knoten, in der Domain und über MeshCore |
 | Domains | [neanderfunk-domainhelper](#neanderfunk-domainhelper) | Knoten in der Domain halten, aus der ihr Netz kommt |
 |  | [neanderfunk-domain-from-legacy](#neanderfunk-domain-from-legacy) | alte Domain beim Umstieg auf Multi-Domain erkennen |
 |  | [neanderfunk-nodeplacer](#neanderfunk-nodeplacer) | einzelne Knoten per signiertem Manifest verschieben |
@@ -294,6 +295,13 @@ Der dnsmasq des Knotens beantwortet feste Namen der Domain selbst, auch ohne
 Verbindung zum Supernode. Die Namen stehen je Domain in
 `neanderfunk_local_dns`, ohne den Schlüssel tut das Paket nichts. Siehe
 [README](neanderfunk-local-dns/README.md).
+
+#### neanderfunk-shoutbox
+
+Chat im Browser, ohne Internet nutzbar: ein Bereich auf diesem Knoten, einer
+für alle Shoutboxen der Domain (Domainfunk, ohne Server). Mit einem
+MeshCore-Modul (USB-Companion) am Knoten kommen MeshCore-Kanäle dazu. Neu und
+noch in Erprobung, ab Werk aus. Siehe [README](neanderfunk-shoutbox/README.md).
 
 ### Domains
 

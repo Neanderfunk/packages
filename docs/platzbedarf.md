@@ -33,6 +33,7 @@ Pakets, Abschnitt „Platzbedarf“.
 | [neanderfunk-respondd](../neanderfunk-respondd/README.md) | 11 bis 12 KB | ≈ 15 KB im respondd | je Abfrage |
 | [neanderfunk-setup-mode](../neanderfunk-setup-mode/README.md) | 17 KB | – | nur Config-Mode |
 | [neanderfunk-setup-wifi](../neanderfunk-setup-wifi/README.md) | 2,5 KB | – | Setup-Mode, Knopfdruck |
+| [neanderfunk-shoutbox](../neanderfunk-shoutbox/README.md) | 35 KB, dazu `ucode-mod-socket` 18 KB | aus: 0, an: 0,5 bis 1,1 MB, mit MeshCore-Modul mehr | – |
 | [neanderfunk-ssid-changer](../neanderfunk-ssid-changer/README.md) | 3 KB | 20 KB `/tmp` | je Minute Lua ≈ 0,4 MB *(geschätzt)* |
 | [neanderfunk-status-page](../neanderfunk-status-page/README.md) | 2,5 KB | je Gateway 4 KB `/tmp` | je Aufruf der Statusseite |
 | [neanderfunk-txpowerfix](../neanderfunk-txpowerfix/README.md) | 1 KB | – | Upgrade-Skript |

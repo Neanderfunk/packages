@@ -1,0 +1,19 @@
+config shoutbox 'main'
+	option enabled '0'
+	# '#kanal' oder '#kanal/scope'. Jeder Kanal wird ein eigener Bereich der Seite.
+	# Wer den Namen kennt, liest und schreibt mit.
+	list channel '#neanderfunk/ffnef'
+	list channel '#nrw/de-nw'
+	# 0: nach draussen nur lesen
+	option send '1'
+	# 1: dazu ein Bereich, den sich alle Shoutboxen dieser Freifunk-Domain teilen
+	option domain '1'
+	# 1: Seite nur mit angeschlossenem MeshCore-Modul. 0: auch ohne, dann ohne MeshCore-Kanaele
+	option need_module '0'
+	# Sekunden zwischen zwei Funknachrichten, fuer alle zusammen (mindestens 30)
+	option gap '60'
+	# Nachrichten je Bereich
+	option keep '50'
+	option port '8080'
+	# leer: das erste Geraet, das sich als MeshCore-Companion meldet
+	option device ''

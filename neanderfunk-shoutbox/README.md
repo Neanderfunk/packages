@@ -1,0 +1,140 @@
+# neanderfunk-shoutbox
+
+Shoutbox und Chat im Browser für das Freifunk-WLAN, ohne Internet nutzbar. Eine Seite, mehrere Bereiche:
+
+- **Dieser Router,** Überschrift `@lokal`: bleibt auf diesem Router. Lesen und schreiben können alle, die die Weboberfläche dieses Routers über seine ULA erreichen, also die ganze Freifunk-Domain.
+- **Domainfunk,** Überschrift `@domainfunk`, Reiter mit dem Kurznamen der Domain, z. B. `#21_dias`: geht an alle Shoutboxen derselben Freifunk-Domain, ohne Server.
+- **MeshCore-Kanäle:** gehen über einen MeshCore-USB-Companion nach draußen, je Kanal ein Bereich.
+
+Dazu eine Statusseite für das MeshCore-Modul und eine Hilfe. Der Name des Moduls steht auf allen Seiten im Kopf.
+
+**Stand 29.12.2026: neu und noch in Erprobung, ab Werk ausgeschaltet.** Als MeshCore-Modul am Router ist bisher nur ein Heltec V4 erprobt, der Domainfunk mit zwei Shoutboxen.
+
+## Verhalten
+
+- Läuft, sobald sie eingeschaltet ist, auch ohne MeshCore-Modul. Antwortet ein Modul (USB-Companion), kommen die MeshCore-Kanäle dazu, Einstecken genügt. Fehlt es 10 Minuten, verschwinden sie wieder.
+  Mit `need_module=1` läuft die Seite nur mit Modul.
+- **Antwortet das Modul nicht, startet der Dienst es einmal neu,** über die Steuerleitung am USB. Nach einem Neustart des Routers oder dem Einstecken blieb ein
+  Heltec V4 in 3 von 5 Fällen stumm, die Ursache ist offen. Der Neustart half jedes Mal. Erst wenn das Modul wieder geantwortet hat, ist ein weiterer Versuch erlaubt.
+- Lauscht nur auf der ULA des Knotens, Port 8080. Die Firewall lässt nur das ULA-Netz der Domain zu.
+- Die Seite zum MeshCore-Status zeigt keine PIN, kein Adressbuch und keine weiteren Kanäle des Moduls, nur deren Anzahl. Die Position steht dort nur, wenn das
+  Modul sie auch aussendet. Gehörte Stationen: nur Repeater und Raum-Server mit Namen.
+- Beide Prozesse laufen als Benutzer `shoutbox`, nicht als root. Nachrichten liegen nur in `/tmp/shoutbox` und nie im Log.
+- Freie Namen ohne Prüfung. Je Gerät 3 s Abstand und 5 Nachrichten je Minute, lokal 40 je Minute für alle. Über MeshCore gilt ein gemeinsamer Abstand
+  (60 s), mit höchstens 5 Wartenden, einer je Gerät.
+- Fehlende Kanäle kommen auf freie Plätze des Moduls. Ist keiner frei, fehlt der Bereich auf der Seite, ohne den ersten Kanal startet nichts. Belegte Plätze und "Public" (Platz 0) bleiben unberührt.
+- Mit Scope leiten nur Repeater weiter, die diese Region kennen. Ohne Angabe gilt der Default Scope des Moduls.
+- **Länge über MeshCore:** 160 Byte einschließlich `Modulname: Nick: `, für Nick und Text zusammen höchstens 150. Ein kurzer Modulname schafft Platz. Umlaute zählen doppelt.
+- Direktnachrichten an das Modul und Nachrichten anderer Kanäle holt der Dienst ab und verwirft sie. Das Modul also nicht nebenbei für anderes nutzen.
+- Das Modul bekommt den Standort des Routers, wenn er dort eingetragen und freigegeben ist. Gerundet auf 5 Nachkommastellen, ein Komma
+  gilt als Punkt. Bei anderen unbrauchbaren Werten bleibt die Position des Moduls, wie sie ist.
+- **Freigabe zurückgenommen oder Standort gelöscht:** Der Dienst löscht die Position auch im Modul, sobald es angeschlossen ist. Er löscht nur, was mit dem
+  Standort des Routers übereinstimmt, eine selbst im Modul eingetragene Position bleibt. Nicht erkannt wird ein am Router gelöschter oder geänderter Standort,
+  wenn der Router neu startet, bevor der Dienst das Modul wieder erreicht. Dann im Modul selbst löschen. Was andere MeshCore-Geräte schon gehört haben, bleibt dort stehen.
+- Region, Funkwerte und Name des Moduls ändert der Dienst nicht. Das Modul muss dafür vorher eingerichtet sein.
+- Die Uhr des Moduls wird nur gestellt, wenn der Router selbst Zeit per NTP hat.
+
+## Größe
+
+Gemessen am 29.12.2026 mit den Quelldateien: 15 Dateien, rund 100 KiB, im Image (squashfs, xz) rund 35 KiB.
+Dazu kommt `ucode-mod-socket` (54 KiB installiert, im Image rund 18 KiB, gemessen auf MIPS), das im normalen Image fehlt. Der USB-Treiber `kmod-usb-acm` ist keine Abhängigkeit: Er steckt schon in den Images, die USB-Pakete bekommen, und wird ohne USB nicht gebraucht.
+
+**RAM,** gemessen am 29.12.2026 ohne Modul. Eigener Speicher (RssAnon) von Dienst und eigenem uhttpd zusammen, in Klammern mit geteilten Seiten (VmRSS):
+
+| Zustand | EX400 (32 Bit) | MR80X v2 (64 Bit) |
+|---|---|---|
+| frisch gestartet | 0,5 MB (2,6 MB) | 0,7 MB (2,7 MB) |
+| beide Bereiche voll, je 50 Nachrichten zu 160 Zeichen | 0,7 MB (2,8 MB) | 0,9 MB (3,0 MB) |
+| dazu 30 Browser gleichzeitig | 0,9 MB (3,0 MB) | 1,1 MB (3,2 MB) |
+
+Nach dem Schließen der Browser geht der Wert zurück. Mit Modul kommt die Statistik über 24 Stunden dazu. Nachgebaut mit vollen Listen (`SET_MAX`, 1000 Einträge
+je Stunde und Liste, auf Geräten mit weniger als 256 MB RAM 200) sind das 5 MB auf dem EX400 und 9 MB auf dem MR80X v2, bei 200 Einträgen 2 und 3 MB. Nicht gemessen: viele WLAN-Clients gleichzeitig, viele andere Shoutboxen.
+
+## Einschalten
+
+    uci set shoutbox.main.enabled=1
+    uci commit shoutbox
+    gluon-reconfigure        # Firewall-Regel
+    /etc/init.d/firewall reload
+    /etc/init.d/shoutbox enable
+    /etc/init.d/shoutbox restart
+
+| Option | Vorgabe | Bedeutung |
+|---|---|---|
+| `enabled` | 0 | ein oder aus |
+| `channel` (Liste) | `#neanderfunk/ffnef`, `#nrw/de-nw` | `#kanal` oder `#kanal/scope`. Jeder Kanal ist ein eigener Bereich der Seite. Wer den Namen kennt, liest und schreibt mit |
+| `send` | 1 | 0: nach draußen nur lesen |
+| `domain` | 1 | Domainfunk ein oder aus |
+| `need_module` | 0 | 1: Seite nur mit MeshCore-Modul. 0: auch ohne, dann nur "Dieser Router" und Domainfunk |
+| `gap` | 60 | Sekunden zwischen zwei MeshCore-Nachrichten, mindestens 30 |
+| `keep` | 50 | Nachrichten je Bereich |
+| `port` | 8080 | Port der Seite |
+| `device` | leer | festes Gerät, sonst das erste passende `ttyACM*` oder `ttyUSB*` |
+
+Nicht zusammen mit eingeschaltetem `update-location-gps`, beide lesen dieselbe Schnittstelle.
+
+## Domainfunk
+
+Die Shoutboxen einer Freifunk-Domain tauschen sich direkt aus, JSON per UDP Port 8080, nur zwischen Adressen aus dem ULA-Netz der Domain. Es gibt keinen Server.
+
+| Paket | Wohin | Inhalt |
+|---|---|---|
+| `hi` | alle, per Multicast an `ff05::2:8080`, beim Start und alle 5 min | Name des Routers, Kennungen der letzten 50 Nachrichten |
+| `want` | einer | Kennungen, die mir fehlen |
+| `msg` | jede Shoutbox einzeln | Kennung, Router, Name, Text, Alter in Millisekunden |
+| `ack` | Absender | angekommen, sonst bis zu zwei Wiederholungen |
+
+- **Nachholen:** Nach einem Neustart oder einer Trennung holt sich jede Shoutbox das Fehlende von den anderen, höchstens einen Tag alt.
+- **Alter statt Uhrzeit:** Viele Router haben ohne Internet keine richtige Uhr. Die Reihenfolge stimmt trotzdem überall.
+- **Erreichbar ist nur, wer direkt antwortet.** Ein Rundruf allein genügt nicht. Bleiben zwei Nachfragen oder drei Zustellungen ohne Antwort, gilt die andere
+  Shoutbox als weg, bis sie wieder antwortet.
+- **Niemand leitet weiter,** auch nicht nach MeshCore. Die Verteilung übernimmt batman-adv.
+- **Grenzen:** 64 Shoutboxen je Domain, je Minute 20 neue Nachrichten von einem Router und 60 insgesamt.
+- **Nicht fälschungssicher:** Alle im Freifunk-Netz der Domain können solche Pakete schicken, unter jedem Namen und Routernamen.
+- Der Multicast-Filter von Gluon wirkt beim Absender. Die Freigabe für die Suchadresse bringt das Paket mit (`lib/gluon/ebtables/110-mcast-allow-shoutbox`).
+- Ohne `ucode-mod-socket` fehlt nur dieser Bereich.
+
+## MeshCore-Status
+
+Alle 10 Sekunden fragt der Dienst laufende Werte beim Modul ab, alle 10 Minuten die Einstellungen. Die Ausgabe steht in `/tmp/shoutbox/status.json`.
+
+- **Direkt gehörte Repeater:** aus jedem empfangenen Flood-Paket das letzte Glied des Weges, mit SNR, RSSI und Entfernung, 6 Stunden lang. Der Name kommt aus dem
+  Advert des Repeaters. Bis dahin steht dort der Anfang seines Schlüssels.
+- **Statistik für Nerds:** 24 Stundenfächer im RAM. Kanäle und Repeater sind Mindestzahlen, weil MeshCore sie im Paket auf 1 bis 3 Byte kürzt. Von Personen merkt sich der
+  Dienst nur gekürzte Schlüssel und Prüfsummen und gibt nur Anzahlen aus.
+- **Grundrauschen und RSSI** liegen bei Modulen mit eigenem Empfangsverstärker höher, die Seite weist darauf hin.
+- Statistikwerte gibt es ab Protokoll 8 der Companion-Firmware, den Zustand des Verstärkers ab 14.
+
+## Text von außen
+
+Namen und Nachrichten kommen aus dem offenen WLAN und von beliebigen MeshCore-Geräten. Deshalb:
+
+- Der Dienst lässt nur gültiges UTF-8 durch und entfernt Steuerzeichen, unsichtbare Zeichen und Zeichen, die die Schreibrichtung umkehren.
+- Die Seiten setzen fremden Text nur als `textContent` ein, nie als HTML, und machen keine Links daraus.
+- Eine Content-Security-Policy erlaubt nur das eine Skript der Seite, über seine Prüfsumme. Nach Änderungen am Skript `tests/csp.py` aufrufen.
+- Nichts davon kommt in eine Shell, in einen Dateinamen, in uci oder ins Log.
+- `@lokal` setzt nur der eigene Router. Aus fremden Namen fällt jedes `@` heraus. Namen sind trotzdem kein Beleg, wer schreibt.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `lib/shoutbox/shoutboxd.uc` | Dienst für das MeshCore-Modul, nimmt Nachrichten per ubus an, schreibt JSON nach `/tmp/shoutbox` |
+| `lib/shoutbox/domain.uc` | Austausch mit den anderen Shoutboxen der Domain |
+| `lib/shoutbox/www/index.html` | die Seite, deutsch und englisch, hell und dunkel |
+| `lib/shoutbox/www/meshcore.html` | Status des MeshCore-Moduls im Aufbau der Router-Statusseite: links Festes, in der Mitte Einstellungen, rechts Laufendes und gehörte Repeater. Darunter "Statistik für Nerds" über 24 Stunden, nur im RAM |
+| `lib/shoutbox/www/hilfe.html` | Hilfe für Nutzende, setzt Kanal, Abstand und Namen des Moduls ein |
+| `lib/shoutbox/www/cgi-bin/post` | nimmt eine Nachricht vom Browser an, nur von der eigenen Seite |
+| `lib/gluon/status-page/controller/shoutbox.lua` | Menüeintrag der Statusseite (ab Gluon 2026.1) |
+
+Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s. Das liefert uhttpd ohne eigenen Prozess, nur beim Schreiben startet ein Skript.
+
+## Testen
+
+    tests/deploy.sh <ssh-Skript>                         # ohne Paketbau auf ein Testgerät spielen
+    tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial
+    tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
+    tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min
+    tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min
+    tests/ohne_modul.sh <ssh A> <ssh B>                  # Betrieb ohne MeshCore-Modul, 9 Prüfungen, rund 40 s
+    tests/position.sh <ssh-Skript> <Board-Log>           # Standort im Modul setzen und löschen, 13 Prüfungen, rund 1 min

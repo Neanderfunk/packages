@@ -1,0 +1,2 @@
+-- Suche nach anderen Shoutboxen der Domain, siehe /lib/shoutbox/domain.uc
+rule 'MULTICAST_OUT -p IPv6 --ip6-protocol udp --ip6-destination-port 8080 --ip6-dst ff05::2:8080 -j RETURN'

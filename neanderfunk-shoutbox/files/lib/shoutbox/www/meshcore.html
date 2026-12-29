@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-85WNqGtPXrYq2mcto4RRbQ8Qwb+CkTbxZX/vQaX6Gxo='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MeshCore-Status</title>
+<link rel="icon" href="data:,">
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<!-- Aufbau und Farben wie die Statusseite des Routers -->
+<style>
+:root{color-scheme:light;--bg:#e0e0e0;--card:#fdfdfd;--text:#212121;--muted:#666;--line:#dedede;--link:#c4005c;--head:#dc0067;--headtext:#fff;--bar:#dc0067;--hover:#e0e0e0;--err:#a81f33}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131015;--card:#1c181f;--text:#eee8f1;--muted:#a79dad;--line:#322b37;--link:#ee4b90;--head:#3a1628;--headtext:#eee8f1;--bar:#ee4b90;--hover:#322b37;--err:#ff9eb3}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.25 Roboto,"Lucida Grande",system-ui,sans-serif}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--link);outline-offset:-3px}
+header{position:absolute;z-index:-1;top:0;width:100%;height:20vh;padding:0 14px;background:var(--head);color:var(--headtext)}
+h1{margin:5px 0;padding:3px 0;font-size:24px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 small{font-size:16px;font-weight:normal}
+nav,main,#why{max-width:90vw;margin:0 auto;background:var(--card)}
+nav{margin-top:44px;border-bottom:1px solid var(--line)}
+nav ul{list-style:none;margin:0;padding:0 4px;display:flex;flex-wrap:wrap}
+nav a{display:block;padding:12px;color:var(--text)}
+nav a:hover{background:var(--hover);text-decoration:none}
+nav a[aria-current]{font-weight:bold;color:var(--link)}
+#why{padding:10px 16px;font-weight:bold;color:var(--err);border-bottom:1px solid var(--line)}
+main{display:flex;margin-bottom:12px;box-shadow:0 5px 20px rgba(0,0,0,.19)}
+section{flex:1;min-width:0;padding:8px 16px}
+#fun{max-width:90vw;margin:0 auto 12px;background:var(--card);box-shadow:0 5px 20px rgba(0,0,0,.19)}
+#facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px}
+#facts div{padding:4px 0}
+#facts b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+#facts span{color:var(--muted)}
+#bars{display:flex;align-items:flex-end;gap:2px;height:60px;border-bottom:1px solid var(--line)}
+#bars i{flex:1;min-height:1px;background:var(--bar)}
+section+section{border-left:1px solid var(--line)}
+h2{font-size:16px;margin:0 0 8px;color:var(--muted)}
+h3{font-size:15px;margin:12px 0 4px;color:var(--muted)}
+dl{margin:0}
+dt{font-weight:bold;margin-bottom:2px}
+dd{margin:0 0 8px;color:var(--muted);overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:2px 12px 2px 0}
+td{color:var(--muted);font-variant-numeric:tabular-nums}
+/* Namen kommen von aussen: Schreibrichtung und gestapelte Zeichen bleiben in ihrem Feld */
+th,td,dd,h1,#facts span{overflow-wrap:anywhere;unicode-bidi:isolate;overflow:hidden}
+.pairs th{width:42%}
+#heard td{white-space:nowrap}
+#heard th,#heard td{padding-right:8px}
+.small{font-size:.9em;color:var(--muted);margin:4px 0}
+@media (max-width:1250px){header{position:static;height:44px;z-index:0}nav,main,#why,#fun{max-width:none}nav{margin-top:0}}
+@media (max-width:700px){header{height:auto}h1{white-space:normal;font-size:20px}h1 small{display:none}main{display:block}section+section{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><h1><small data-t="module"></small> <span id="title"></span></h1></header>
+<nav><ul>
+	<li><a href="./">Shoutbox</a></li>
+	<li><a href="meshcore.html" aria-current="page" data-t="title"></a></li>
+	<li><a href="hilfe.html" data-t="help"></a></li>
+	<li><a id="router" href="#" data-t="router"></a></li>
+</ul></nav>
+<p id="why" role="status" hidden></p>
+<main>
+	<section><h2 data-t="overview"></h2><dl id="fixed"></dl></section>
+	<section><h2 data-t="settings"></h2><dl id="config"></dl><h3 data-t="channels"></h3><table id="channels"></table><p class="small" id="other"></p><div id="near" hidden><h3 data-t="near"></h3><table id="routers"></table><p class="small" id="alone"></p></div></section>
+	<section><h2 data-t="live"></h2><table class="pairs" id="live"></table>
+		<h3 data-t="packets"></h3><table class="pairs" id="packets"></table>
+		<h3 data-t="heard"></h3><table id="heard"></table><p class="small" data-t="heardNote"></p></section>
+</main>
+<section id="fun"><h2 id="funTitle"></h2><div id="facts"></div><h3 data-t="perHour"></h3><div id="bars" role="img"></div><p class="small" data-t="funNote"></p></section>
+<script>
+'use strict';
+const TEXT = {
+	de: {
+		title: 'MeshCore-Status', module: 'MeshCore-Modul', help: 'Hilfe', router: 'Router-Status-Seite', overview: 'Überblick', settings: 'Einstellungen', channels: 'Kanäle der Shoutbox', near: 'Andere Shoutboxen im Domainfunk', router1: 'Router', alone: 'Zurzeit keine.',
+		live: 'Laufende Werte', packets: 'Pakete seit Start des Moduls', heard: 'Direkt gehörte Repeater',
+		heardNote: 'Aus empfangenen Paketen der letzten 6 Stunden. Ohne Namen steht hier der Anfang des Schlüssels, bis der Repeater sich selbst meldet.',
+		name: 'Name des Moduls', model: 'Modell', firmware: 'Firmware', build: 'Gebaut am', proto: 'Protokollversion', key: 'Öffentlicher Schlüssel', txMax: 'Höchste Sendeleistung',
+		slots: 'Plätze', slotsV: (a, b) => `${a} Kontakte, ${b} Kanäle`, port: 'Anschluss am Router',
+		freq: 'Frequenz', bw: 'Bandbreite', sf: 'Spreading Factor / Coding Rate', tx: 'Sendeleistung', txNote: 'eingestellt, ein Verstärker im Modul kommt dazu',
+		region: 'Region (Default Scope)', none: 'keine', repeat: 'Leitet selbst weiter (Repeat)', path: 'Path Hash Mode', on: 'an', off: 'aus',
+		pos: 'Position', posUnset: 'nicht eingetragen', posHidden: 'eingetragen, wird nicht ausgesendet', contacts: 'Kontakte', manual: 'nur von Hand hinzugefügt', auto: 'automatisch hinzugefügt',
+		telemetry: 'Telemetrie', airtime: 'Airtime Factor / RX Delay', storage: 'Speicher', usage: (a, b) => `${a} von ${b} kB belegt`,
+		channel: 'Kanal', slot: 'Platz', scope: 'Scope', deflt: 'Default Scope', other: n => n === 1 ? 'Dazu ein weiterer Kanal auf dem Modul.' : `Dazu ${n} weitere Kanäle auf dem Modul.`,
+		link: 'Verbindung', states: { ok: 'verbunden', search: 'wird gesucht', lost: 'getrennt' }, since: t => `seit ${t}`, uptime: 'Laufzeit des Moduls', clock: 'Uhr des Moduls', clockOff: s => `${s} s neben der Router-Uhr`,
+		battery: 'Spannung', noise: 'Grundrauschen', amp: 'Empfangsverstärker', ampNote: 'mit Empfangsverstärker, daher höher als bei Modulen ohne', last: 'Letztes Paket', txAir: 'Sendezeit', rxAir: 'Empfangszeit', share: p => `${p} % der Laufzeit`,
+		queue: 'Warteschlange im Modul', sbQueue: 'Wartet in der Shoutbox', gap: 'Sendeabstand', readonly: 'nur lesen', errors: 'Fehler im Modul',
+		errs: ['Speicher für Pakete voll', 'Kanal dauernd belegt', 'Empfang startet nicht'], noErr: 'keine',
+		recv: 'Empfangen', sent: 'Gesendet', bad: 'Fehlerhaft empfangen', split: (a, b) => `${a} Flood, ${b} direkt`,
+		station: 'Repeater', seen: 'Zuletzt', ago: t => `vor ${t}`, nobody: 'Noch keinen gehört.', offline: 'Keine Verbindung zum Router.',
+		funTitle: t => `Statistik für Nerds: die letzten ${t}`, perHour: 'Empfangene Pakete je Stunde, rechts ist jetzt',
+		funNote: 'Alles gezählt an diesem einen Modul. Kanäle und Repeater sind Mindestzahlen, weil MeshCore sie im Paket stark abkürzt. Personen werden nur gezählt. Nach einem Neustart geht es bei null los.',
+		facts: {
+			users: n => n === 1 ? 'Gerät hat sich mit Namen gemeldet' : 'Geräte haben sich mit Namen gemeldet', channels: n => n === 1 ? 'Kanal war zu hören' : 'verschiedene Kanäle waren zu hören',
+			repeaters: n => n === 1 ? 'Repeater war unterwegs beteiligt' : 'Repeater waren unterwegs beteiligt', msgs: (n, own) => `Nachrichten in den Kanälen der Shoutbox, davon ${own} von hier`,
+			writers: 'Namen haben dort geschrieben', pingpong: 'Ping und Pong', open: n => n > 0 ? (n === 1 ? 'ein Ping wartet noch auf sein Pong' : `${n} Pings warten noch auf ihr Pong`) : 'kein Ping blieb ohne Pong',
+			test: 'Nachrichten mit „Test“', packets: rx => `verschiedene Pakete, ${rx} Mal empfangen`, echo: 'so oft kam das beliebteste Paket hier an', far: a => `Sprünge machte das weitestgereiste Paket, im Schnitt ${a}`,
+			km: n => `bis zum weitesten direkt gehörten Repeater: ${n}`, quiet: 'war die längste Funkstille', top: t => `Pakete in der lebhaftesten Stunde${t ? ', ab ' + t : ''}`,
+		},
+		gone: 'Kein MeshCore-Modul verbunden. Die Werte sind der letzte bekannte Stand.', unit: ['Tag', 'Tage', 'Std.', 'Min.', 's'],
+	},
+	en: {
+		title: 'MeshCore status', module: 'MeshCore module', help: 'Help', router: 'Router status page', overview: 'Overview', settings: 'Settings', channels: 'Shoutbox channels', near: 'Other shoutboxes in the domain chat', router1: 'Router', alone: 'None right now.',
+		live: 'Monitoring', packets: 'Packets since the module started', heard: 'Repeaters heard directly',
+		heardNote: 'From packets received in the last 6 hours. Without a name you see the start of the key, until the repeater announces itself.',
+		name: 'Module name', model: 'Model', firmware: 'Firmware', build: 'Built on', proto: 'Protocol version', key: 'Public key', txMax: 'Maximum transmit power',
+		slots: 'Slots', slotsV: (a, b) => `${a} contacts, ${b} channels`, port: 'Port on the router',
+		freq: 'Frequency', bw: 'Bandwidth', sf: 'Spreading factor / coding rate', tx: 'Transmit power', txNote: 'as set, an amplifier in the module adds to it',
+		region: 'Region (default scope)', none: 'none', repeat: 'Relays for others (repeat)', path: 'Path hash mode', on: 'on', off: 'off',
+		pos: 'Position', posUnset: 'not set', posHidden: 'set, but not transmitted', contacts: 'Contacts', manual: 'added by hand only', auto: 'added automatically',
+		telemetry: 'Telemetry', airtime: 'Airtime factor / RX delay', storage: 'Storage', usage: (a, b) => `${a} of ${b} kB used`,
+		channel: 'Channel', slot: 'Slot', scope: 'Scope', deflt: 'default scope', other: n => n === 1 ? 'Plus one more channel on the module.' : `Plus ${n} more channels on the module.`,
+		link: 'Connection', states: { ok: 'connected', search: 'searching', lost: 'disconnected' }, since: t => `for ${t}`, uptime: 'Module uptime', clock: 'Module clock', clockOff: s => `${s} s off the router clock`,
+		battery: 'Voltage', noise: 'Noise floor', amp: 'Receive amplifier', ampNote: 'with receive amplifier, so higher than on modules without', last: 'Last packet', txAir: 'Transmit time', rxAir: 'Receive time', share: p => `${p} % of uptime`,
+		queue: 'Queue in the module', sbQueue: 'Waiting in the shoutbox', gap: 'Send interval', readonly: 'read-only', errors: 'Module errors',
+		errs: ['packet memory full', 'channel busy all the time', 'receiver does not start'], noErr: 'none',
+		recv: 'Received', sent: 'Sent', bad: 'Received with errors', split: (a, b) => `${a} flood, ${b} direct`,
+		station: 'Repeater', seen: 'Last heard', ago: t => `${t} ago`, nobody: 'None heard yet.', offline: 'No connection to the router.',
+		funTitle: t => `Stats for nerds: the last ${t}`, perHour: 'Packets received per hour, now is on the right',
+		funNote: 'All counted at this one module. Channels and repeaters are minimum numbers, because MeshCore shortens them a lot in packets. People are only counted. After a restart it begins at zero.',
+		facts: {
+			users: n => n === 1 ? 'device announced itself by name' : 'devices announced themselves by name', channels: n => n === 1 ? 'channel was on the air' : 'different channels were on the air',
+			repeaters: n => n === 1 ? 'repeater took part on the way' : 'repeaters took part on the way', msgs: (n, own) => `messages in the shoutbox channels, ${own} of them from here`,
+			writers: 'names wrote there', pingpong: 'ping and pong', open: n => n > 0 ? (n === 1 ? 'one ping still waits for its pong' : `${n} pings still wait for their pong`) : 'no ping was left without a pong',
+			test: 'messages saying “test”', packets: rx => `different packets, received ${rx} times`, echo: 'times the most popular packet arrived here', far: a => `hops for the most travelled packet, ${a} on average`,
+			km: n => `to the farthest repeater heard directly: ${n}`, quiet: 'was the longest radio silence', top: t => `packets in the busiest hour${t ? ', from ' + t : ''}`,
+		},
+		gone: 'No MeshCore module connected. These are the last known values.', unit: ['day', 'days', 'h', 'min', 's'],
+	},
+};
+const lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en', T = TEXT[lang];
+const $ = id => document.getElementById(id);
+const num = (n, digits) => n.toLocaleString(lang, { maximumFractionDigits: digits === undefined ? 3 : digits });
+const has = v => v !== undefined && v !== null && v !== '';
+
+document.documentElement.lang = lang;
+document.title = T.title;
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t]);
+$('router').href = 'http://' + location.hostname + '/';
+
+function span(sec) {
+	const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60, u = T.unit;
+	if (d) return `${d} ${d === 1 ? u[0] : u[1]} ${h} ${u[2]}`;
+	if (h) return `${h} ${u[2]} ${m} ${u[3]}`;
+	return m ? `${m} ${u[3]}` : `${Math.floor(sec)} ${u[4]}`;
+}
+
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+// Nur neu zeichnen, was sich geaendert hat, sonst verliert man beim Kopieren die Markierung.
+function fill(id, nodes) {
+	const box = document.createElement('div');
+	box.append(...nodes);
+	if ($(id).innerHTML !== box.innerHTML) $(id).replaceChildren(...box.childNodes);
+}
+// [Titel, Wert, ...]: Zeilen ohne Wert fallen weg
+function list(id, rows) { fill(id, rows.filter(r => has(r[1])).flatMap(r => [el('dt', r[0]), el('dd', r[1])])); }
+function row(cells, tag) { const tr = document.createElement('tr'); tr.append(...cells.map((c, i) => el(tag || (i ? 'td' : 'th'), c))); return tr; }
+function table(id, rows, head) { fill(id, [...(head ? [row(head, 'th')] : []), ...rows.filter(r => has(r[1])).map(r => row(r))]); }
+
+function position(i) {
+	if (!i.loc_set) return T.posUnset;
+	if (!i.loc_shared) return T.posHidden;
+	return `${i.lat.toFixed(5)}, ${i.lon.toFixed(5)}`;
+}
+
+// Luftlinie in km, null ohne Position. Ueber 500 km ist die eingetragene Position falsch, nicht der Empfang gut.
+function km(a, b) {
+	if (!has(a.lat) || !has(b.lat) || (!b.lat && !b.lon)) return null;
+	const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+	const d = 12742 * Math.asin(Math.sqrt(x));
+	return d <= 500 ? d : null;
+}
+
+function drawFun(s, far) {
+	const f = s.fun, F = T.facts;
+	$('fun').hidden = !has(f.rx);
+	if (!has(f.rx)) return;
+	const facts = [[num(f.users), F.users(f.users)], [num(f.channels), F.channels(f.channels)], [num(f.repeaters), F.repeaters(f.repeaters)],
+		[num(f.msgs), F.msgs(f.msgs, num(f.own))], [num(f.writers), F.writers], [`${num(f.ping)} : ${num(f.pong)}`, `${F.pingpong}, ${F.open(f.ping - f.pong)}`], [num(f.test), F.test],
+		[num(f.packets), F.packets(num(f.rx))]];
+	if (f.echo > 1) facts.push([`${num(f.echo)}×`, F.echo]);
+	if (f.far) facts.push([num(f.far), F.far(num(f.hops, 1))]);
+	if (far) facts.push([`${num(far.km, 1)} km`, F.km(far.name || far.id)]);
+	if (f.top) facts.push([num(f.top.rx), F.top(f.top.ts ? new Date(f.top.ts * 1000).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : '')]);
+	if (f.quiet >= 60) facts.push([span(f.quiet), F.quiet]);
+	$('funTitle').textContent = T.funTitle(span(Math.max(60, f.since)));
+	fill('facts', facts.map(x => { const d = document.createElement('div'); d.append(el('b', x[0]), el('span', x[1])); return d; }));
+	const most = Math.max(1, ...f.bars);
+	fill('bars', f.bars.map(n => { const b = document.createElement('i'); b.style.height = 100 * n / most + '%'; b.title = num(n); return b; }));
+	$('bars').setAttribute('aria-label', `${T.perHour}: ${f.bars.join(', ')}`);
+}
+
+function draw(s) {
+	const i = s.info, l = s.live, known = has(i.key), unit = (v, u, d) => has(v) ? `${num(v, d)} ${u}` : '';
+	const air = v => has(v) ? `${span(v)}${l.uptime ? ', ' + T.share(num(100 * v / l.uptime, 1)) : ''}` : '';
+	$('title').textContent = s.node;
+	document.title = s.node ? `${T.title}: ${s.node}` : T.title;
+	$('why').hidden = s.radio === 'ok';
+	$('why').textContent = T.gone;
+	list('fixed', [[T.name, s.node], [T.model, i.model], [T.firmware, i.version], [T.build, i.build], [T.proto, i.proto], [T.key, i.key],
+		[T.txMax, unit(i.tx_max, 'dBm')], [T.slots, has(i.contacts_max) ? T.slotsV(i.contacts_max, i.channels_max) : ''], [T.port, s.device]]);
+	list('config', !known ? [] : [[T.region, has(i.region) ? i.region : T.none], [T.freq, unit(i.freq, 'MHz')], [T.bw, unit(i.bw, 'kHz')], [T.sf, `${i.sf} / ${i.cr}`],
+		[T.tx, `${i.tx} dBm (${T.txNote})`], [T.amp, has(i.rx_amp) ? (i.rx_amp ? T.on : T.off) : ''], [T.repeat, has(i.repeat) ? (i.repeat ? T.on : T.off) : ''], [T.path, i.path_mode], [T.pos, position(i)],
+		[T.contacts, has(i.contacts) ? `${i.contacts} (${i.manual_add ? T.manual : T.auto})` : ''], [T.telemetry, i.telemetry ? T.on : T.off],
+		[T.airtime, has(i.airtime) ? `${num(i.airtime)} / ${num(i.rx_delay)}` : ''], [T.storage, i.total_kb ? T.usage(num(i.used_kb), num(i.total_kb)) : '']]);
+	table('channels', s.channels.map(c => [c.name, String(c.idx), c.scope || T.deflt]), [T.channel, T.slot, T.scope]);
+	$('near').hidden = !s.domain;
+	const near = s.domain || [];
+	$('near').querySelector('h3').textContent = `${T.near} ${s.domain_name}`;
+	table('routers', near.map(p => [p.node || '?', T.ago(span(p.ago))]), [T.router1, T.seen]);
+	$('alone').textContent = near.length ? '' : T.alone;
+	$('other').textContent = i.channels_other > 0 ? T.other(i.channels_other) : '';
+	const off = s.time && s.clock ? s.clock - s.time : 0, errs = T.errs.filter((e, n) => l.errors >> n & 1);
+	table('live', [[T.link, T.states[s.radio] + (s.connected ? ', ' + T.since(span(s.connected)) : '')], [T.uptime, has(l.uptime) ? span(l.uptime) : ''],
+		[T.clock, s.clock ? new Date(s.clock * 1000).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) + (Math.abs(off) > 5 ? `, ${T.clockOff(num(off))}` : '') : ''],
+		[T.battery, has(l.battery) ? unit(l.battery / 1000, 'V', 2) : ''], [T.noise, has(l.noise) ? `${l.noise} dBm${i.rx_amp ? ` (${T.ampNote})` : ''}` : ''],
+		[T.last, has(l.rssi) && l.recv ? `RSSI ${l.rssi} dBm, SNR ${num(l.snr, 2)} dB` : ''], [T.txAir, air(l.tx_air)], [T.rxAir, air(l.rx_air)],
+		[T.queue, has(l.queue) ? String(l.queue) : ''], [T.sbQueue, String(s.queue)], [T.gap, s.send ? `${s.gap} s` : T.readonly],
+		[T.errors, has(l.errors) ? errs.join(', ') || (l.errors ? '0x' + l.errors.toString(16) : T.noErr) : '']]);
+	table('packets', !has(l.recv) ? [] : [[T.recv, `${num(l.recv)} (${T.split(num(l.recv_flood), num(l.recv_direct))})`],
+		[T.sent, `${num(l.sent)} (${T.split(num(l.sent_flood), num(l.sent_direct))})`], [T.bad, num(l.recv_errors)]]);
+	for (const h of s.heard) h.km = km(i, h);
+	const dist = s.heard.some(h => h.km !== null);
+	if (s.heard.length) table('heard', s.heard.map(h => [h.name || h.id, num(h.snr, 1), String(h.rssi), ...(dist ? [h.km === null ? '' : num(h.km, 1)] : []), T.ago(span(h.ago))]),
+		[T.station, 'SNR dB', 'RSSI dBm', ...(dist ? ['km'] : []), T.seen]);
+	else fill('heard', [row([T.nobody], 'td')]);
+	drawFun(s, s.heard.filter(h => h.km !== null).sort((a, b) => b.km - a.km)[0]);
+}
+
+let polling = false;
+async function poll() {
+	if (polling || document.hidden) return;
+	polling = true;
+	try {
+		const r = await fetch('data/status.json', { cache: 'no-cache' });
+		if (!r.ok) throw new Error(r.status);
+		draw(await r.json());
+	} catch (e) {
+		$('why').hidden = false;
+		$('why').textContent = T.offline;
+	}
+	polling = false;
+}
+document.addEventListener('visibilitychange', poll);
+poll();
+setInterval(poll, 10000);
+</script>
+</body>
+</html>
