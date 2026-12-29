@@ -101,7 +101,7 @@ FTDI-Wandler bleiben unberührt. Ein Board mit anderem Chip in `device` eintrage
 ## MeshCore-Modul einrichten
 
 Ein frisch geflashtes Modul (USB-Companion) braucht keine Einrichtung per App. Beim Anstecken bekommt es diese Einstellungen vom Router. Geschrieben wird nur, was abweicht,
-jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein schon eingerichtetes Modul wird so umgestellt,** mit `provision=0` bleibt es bis auf Kanäle und Standort, wie es ist.
+jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein schon eingerichtetes Modul wird so umgestellt.** Mit `provision=0` ändert der Router nur Kanäle, Standort und Uhrzeit. Alles andere bleibt, wie es im Modul steht.
 
 | `site.conf` `shoutbox.companion` = uci `shoutbox.companion` | Vorgabe | Entspricht im MeshCore-CLI |
 |---|---|---|
@@ -131,6 +131,7 @@ Das sind die Werte des Neanderfunks. Andere Communitys tragen eigene ein. Ohne E
 
 `tx` gilt für den Funkchip. Erlaubt sind bei 869,4 bis 869,65 MHz 500 mW ERP (27 dBm) und 10 % Duty Cycle. Boards mit eigenem Verstärker senden stärker, als `tx` sagt.
 Der Router erkennt sie am Modellnamen und stellt höchstens den Wert ein, bei dem am Antennenanschluss rund 26 dBm ankommen. Ein kleinerer Wert in `tx` bleibt, wie er ist.
+Mit `provision=0` begrenzt der Router nicht, dann `tx` im Modul selbst passend einstellen.
 
 | Board | Höchstens | Grundlage |
 |---|---|---|

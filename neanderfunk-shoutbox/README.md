@@ -86,15 +86,23 @@ nicht geprüft. Eine Direktnachricht an das Modul liest niemand, der Dienst verw
 
 ### Was macht der Router mit meinem Modul?
 
-**Wichtig vor dem Anstecken:** Der Router stellt das Modul auf seine Vorgaben ein, auch wenn es schon eingerichtet ist. Er ändert Name, Frequenz und Funkwerte, Sendeleistung, Region und schaltet
-Repeat aus. Fehlende Kanäle legt er auf freie Plätze, vorhandene bleiben.
+**Wichtig vor dem Anstecken:** Der Router stellt das Modul auf seine Vorgaben ein, auch wenn es schon eingerichtet ist. Wer das nicht möchte, setzt vor dem Anstecken `provision=0` (siehe [Abschalten](#abschalten)).
 
-Ist am Router ein Standort freigegeben, schreibt er ihn ins Modul. Ob das Modul ihn aussendet, wird im Modul eingestellt.
+| Im Modul | Normal | Mit `provision=0` |
+|---|---|---|
+| Name | wird geändert | bleibt |
+| Frequenz und Funkwerte | werden geändert | bleiben |
+| Sendeleistung | wird geändert und begrenzt | bleibt, der Router begrenzt sie nicht |
+| Region | wird geändert, wenn eine vorgegeben ist | bleibt |
+| Repeat | wird ausgeschaltet | bleibt, wie es ist |
+| Duty Cycle, RX Delay, Path Hash Mode, CAD | werden geändert | bleiben |
+| Kanäle | fehlende kommen dazu, vorhandene bleiben | ebenso |
+| Standort | wird eingetragen, wenn er am Router freigegeben ist | ebenso |
+| Uhrzeit | wird gestellt | ebenso |
+
+Ob das Modul den Standort aussendet, wird im Modul eingestellt. Alle Werte stehen unter [MeshCore-Modul einrichten](docs/technik.md#meshcore-modul-einrichten).
 
 Solange das Modul am Router steckt, sollte man es nicht nebenbei für anderes nutzen: Direktnachrichten und Nachrichten aus anderen Kanälen holt der Dienst ab und verwirft sie.
-
-Wer nicht möchte, dass der Router das Modul umstellt, setzt vor dem Anstecken `provision=0`. Dann ändert der Router nur Kanäle, Standort und Uhrzeit, und Repeat bleibt, wie es war. Alle Werte stehen unter
-[MeshCore-Modul einrichten](docs/technik.md#meshcore-modul-einrichten).
 
 ## Ich komme vom Notfunk oder Amateurfunk
 
@@ -201,7 +209,7 @@ Je Zeile eine Möglichkeit, danach `uci commit shoutbox` und `/etc/init.d/shoutb
 | `uci set shoutbox.main.send=0` | MeshCore-Kanäle nur lesen |
 | `uci set shoutbox.main.usb=0` | USB-Anschluss nicht anfassen, also kein MeshCore |
 | `uci set shoutbox.main.domain=0` | kein Domainfunk |
-| `uci set shoutbox.companion=companion; uci set shoutbox.companion.provision=0` | Modul nicht umstellen, nur Kanäle, Standort und Uhrzeit |
+| `uci set shoutbox.companion=companion; uci set shoutbox.companion.provision=0` | Router ändert im Modul nur noch Kanäle, Standort und Uhrzeit |
 
 Alle Einstellungen, auch für die `site.conf`: [docs/technik.md](docs/technik.md#einstellungen). Vieles davon steht auch im Config-Mode auf der Seite "Shoutbox".
 
