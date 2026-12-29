@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Ohne ddhcpd reicht der Router die Anfrage des Handys durch das VPN an den Supernode weiter. Mit ddhcpd antwortet der Router selbst aus einem eigenen Adressblock. Die Router sprechen untereinander ab, wem welcher Block gehört.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="500" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Wer vergibt die IPv4-Adresse?</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Mit ddhcpd antwortet der Router selbst. Die Router teilen sich dafür den Adressbereich der Domain.</text>
+<rect x="30" y="100" width="500" height="310" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h484a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="280.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Ohne ddhcpd</text>
+<rect x="590" y="100" width="500" height="310" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M590 134v-26a8 8 0 0 1 8-8h484a8 8 0 0 1 8 8v26z" fill="#2f855a"/>
+<text x="840.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Mit ddhcpd</text>
+<rect x="45" y="190" width="115" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="190" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="214" font-size="16" fill="#1a202c" font-weight="700">Handy</text>
+<text x="61" y="235" font-size="14" fill="#4a5568">fragt</text>
+<rect x="220" y="190" width="115" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="220" y="190" width="6" height="66" fill="#c2185b"/>
+<text x="236" y="214" font-size="16" fill="#1a202c" font-weight="700">Router</text>
+<text x="236" y="235" font-size="14" fill="#4a5568">reicht weiter</text>
+<rect x="395" y="190" width="120" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="395" y="190" width="6" height="66" fill="#4a5568"/>
+<text x="411" y="214" font-size="16" fill="#1a202c" font-weight="700">Supernode</text>
+<text x="411" y="235" font-size="14" fill="#4a5568">antwortet</text>
+<line x1="163" y1="223" x2="217" y2="223" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<line x1="338" y1="223" x2="392" y2="223" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<text x="190" y="180" font-size="13.5" fill="#4a5568" text-anchor="middle">WLAN</text>
+<text x="365" y="180" font-size="13.5" fill="#4a5568" text-anchor="middle">VPN</text>
+<text x="45" y="305" font-size="14.5" fill="#4a5568">Jede Anfrage geht durch das VPN zum Supernode.</text>
+<text x="45" y="327" font-size="14.5" fill="#4a5568">Ist der Internetanschluss ausgelastet,</text>
+<text x="45" y="349" font-size="14.5" fill="#4a5568">kommt die Antwort spät oder gar nicht.</text>
+<rect x="605" y="146" width="120" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="605" y="146" width="6" height="66" fill="#2b6cb0"/>
+<text x="621" y="170" font-size="16" fill="#1a202c" font-weight="700">Handy</text>
+<text x="621" y="191" font-size="14" fill="#4a5568">fragt</text>
+<line x1="728" y1="179" x2="787" y2="179" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<text x="757" y="168" font-size="13.5" fill="#4a5568" text-anchor="middle">WLAN</text>
+<rect x="790" y="146" width="285" height="62" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="790" y="146" width="6" height="62" fill="#c2185b"/>
+<text x="806" y="170" font-size="16" fill="#1a202c" font-weight="700">Router 1</text>
+<text x="806" y="191" font-size="14" fill="#4a5568">antwortet aus Block 1</text>
+<rect x="790" y="236" width="285" height="62" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="790" y="236" width="6" height="62" fill="#c2185b"/>
+<text x="806" y="260" font-size="16" fill="#1a202c" font-weight="700">Router 2</text>
+<text x="806" y="281" font-size="14" fill="#4a5568">hat Block 2</text>
+<line x1="932" y1="211" x2="932" y2="233" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="790" y="326" width="285" height="62" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="790" y="326" width="6" height="62" fill="#c2185b"/>
+<text x="806" y="350" font-size="16" fill="#1a202c" font-weight="700">Router 3</text>
+<text x="806" y="371" font-size="14" fill="#4a5568">hat Block 3</text>
+<line x1="932" y1="301" x2="932" y2="323" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<text x="605" y="268" font-size="14.5" fill="#4a5568">Die Router sprechen</text>
+<text x="605" y="290" font-size="14.5" fill="#4a5568">untereinander ab, wem</text>
+<text x="605" y="312" font-size="14.5" fill="#4a5568">welcher Block gehört.</text>
+<text x="30" y="442" font-size="14.5" fill="#1a202c">Nur die Adressvergabe ist lokal, der Weg ins Internet führt weiter über den Supernode.</text>
+<text x="30" y="466" font-size="14" fill="#4a5568">Daneben kann der Supernode weiter Adressen vergeben, aus einem getrennten Bereich. Beim Neanderfunk hat ein Block 16 Adressen.</text>
+</svg>

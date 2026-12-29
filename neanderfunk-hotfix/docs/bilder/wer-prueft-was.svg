@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>hotfix prüft das Gerät selbst, linkcheck das Netz drumherum, wifi-blackout, ob überhaupt eine Station verbunden ist. weeklyreboot startet den Knoten einmal pro Woche neu.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="440" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Wer passt worauf auf?</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Vier Pakete halten einen Knoten (Freifunk-Router) am Laufen. Jedes stellt eine andere Frage.</text>
+<rect x="30" y="100" width="250" height="280" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h234a8 8 0 0 1 8 8v26z" fill="#c2185b"/>
+<text x="155.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">hotfix</text>
+<text x="45" y="162" font-size="14.5" fill="#1a202c" font-weight="700">Ist dieses Gerät gesund?</text>
+<text x="45" y="192" font-size="14.5" fill="#4a5568">Speicher und /tmp</text>
+<text x="45" y="214" font-size="14.5" fill="#4a5568">WLAN-Treiber, hostapd</text>
+<text x="45" y="236" font-size="14.5" fill="#4a5568">Ethernet, VPN-Dienst</text>
+<text x="45" y="258" font-size="14.5" fill="#4a5568">respondd, dropbear</text>
+<path d="M30 300L280 300" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<text x="45" y="328" font-size="14.5" fill="#c2185b" font-weight="700">WLAN-Neustart</text>
+<text x="45" y="350" font-size="14.5" fill="#c2185b" font-weight="700">oder Reboot</text>
+<rect x="300" y="100" width="250" height="280" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M300 134v-26a8 8 0 0 1 8-8h234a8 8 0 0 1 8 8v26z" fill="#2b6cb0"/>
+<text x="425.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">linkcheck</text>
+<text x="315" y="162" font-size="14.5" fill="#1a202c" font-weight="700">Geht das Netz drumherum?</text>
+<text x="315" y="192" font-size="14.5" fill="#4a5568">Mesh-Nachbarn</text>
+<text x="315" y="214" font-size="14.5" fill="#4a5568">Bridges und Ports</text>
+<text x="315" y="236" font-size="14.5" fill="#4a5568">Gateway</text>
+<text x="315" y="258" font-size="14.5" fill="#4a5568">IPv6 im Freifunk-Netz</text>
+<path d="M300 300L550 300" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<text x="315" y="328" font-size="14.5" fill="#2b6cb0" font-weight="700">WLAN-Neustart</text>
+<text x="315" y="350" font-size="14.5" fill="#2b6cb0" font-weight="700">oder Reboot</text>
+<rect x="570" y="100" width="250" height="280" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M570 134v-26a8 8 0 0 1 8-8h234a8 8 0 0 1 8 8v26z" fill="#c05621"/>
+<text x="695.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">wifi-blackout</text>
+<text x="585" y="162" font-size="14.5" fill="#1a202c" font-weight="700">Ist überhaupt jemand da?</text>
+<text x="585" y="192" font-size="14.5" fill="#4a5568">Clients und</text>
+<text x="585" y="214" font-size="14.5" fill="#4a5568">Mesh-Nachbarn an</text>
+<text x="585" y="236" font-size="14.5" fill="#4a5568">allen Radios zusammen</text>
+<path d="M570 300L820 300" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<text x="585" y="328" font-size="14.5" fill="#c05621" font-weight="700">nach Stunden: WLAN-</text>
+<text x="585" y="350" font-size="14.5" fill="#c05621" font-weight="700">Neustart, dann Reboot</text>
+<rect x="840" y="100" width="250" height="280" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M840 134v-26a8 8 0 0 1 8-8h234a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="965.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">weeklyreboot</text>
+<text x="855" y="162" font-size="14.5" fill="#1a202c" font-weight="700">fragt nichts</text>
+<text x="855" y="192" font-size="14.5" fill="#4a5568">räumt weg, was von</text>
+<text x="855" y="214" font-size="14.5" fill="#4a5568">innen nicht zu</text>
+<text x="855" y="236" font-size="14.5" fill="#4a5568">erkennen ist</text>
+<path d="M840 300L1090 300" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<text x="855" y="328" font-size="14.5" fill="#1a202c" font-weight="700">Reboot donnerstags</text>
+<text x="855" y="350" font-size="14.5" fill="#1a202c" font-weight="700">ab 3:15 Uhr</text>
+<text x="30" y="412" font-size="14.5" fill="#4a5568">Läuft gerade ein Firmware-Update, startet keines davon den Knoten neu.</text>
+</svg>

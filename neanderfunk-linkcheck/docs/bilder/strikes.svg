@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 410" width="1120" height="410" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Fehlen auf einem Interface alle Nachbarn, meldet linkcheck das zweimal, startet beim dritten Lauf nach etwa 10 Minuten das WLAN neu und beim vierten nach etwa 15 Minuten den Knoten. Voraussetzung sind vorher mindestens zwei Nachbarn.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="410" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Vom fehlenden Nachbarn zum Neustart</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Beispiel Mesh-Nachbarn: linkcheck greift erst beim dritten Lauf ein, und nur, wo vorher Nachbarn waren.</text>
+<rect x="30" y="100" width="1060" height="46" rx="6" fill="#fff" stroke="#2f855a"/>
+<text x="46" y="129" font-size="14" fill="#2f855a">Voraussetzung: Das Interface hatte seit dem Start schon einmal mindestens zwei Nachbarn. Wer nie mehr als einen hatte, bleibt in Ruhe.</text>
+<rect x="30" y="185" width="205" height="88" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="30" y="185" width="6" height="88" fill="#4a5568"/>
+<text x="46" y="209" font-size="16" fill="#1a202c" font-weight="700">Lauf 1</text>
+<text x="46" y="230" font-size="14" fill="#4a5568">kein Nachbar mehr:</text>
+<text x="46" y="248" font-size="14" fill="#4a5568">nur melden</text>
+<rect x="315" y="185" width="205" height="88" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="315" y="185" width="6" height="88" fill="#4a5568"/>
+<text x="331" y="209" font-size="16" fill="#1a202c" font-weight="700">Lauf 2</text>
+<text x="331" y="230" font-size="14" fill="#4a5568">immer noch keiner:</text>
+<text x="331" y="248" font-size="14" fill="#4a5568">nur melden</text>
+<line x1="238" y1="229" x2="312" y2="229" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)"/>
+<rect x="250.0" y="217.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="275.0" y="233.5" font-size="13.5" fill="#1a202c" text-anchor="middle">5 min</text>
+<rect x="600" y="185" width="205" height="88" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="600" y="185" width="6" height="88" fill="#c05621"/>
+<text x="616" y="209" font-size="16" fill="#1a202c" font-weight="700">Lauf 3</text>
+<text x="616" y="230" font-size="14" fill="#4a5568">nach etwa 10 Minuten:</text>
+<text x="616" y="248" font-size="14" fill="#4a5568">WLAN neu starten</text>
+<line x1="523" y1="229" x2="597" y2="229" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)"/>
+<rect x="535.0" y="217.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="560.0" y="233.5" font-size="13.5" fill="#1a202c" text-anchor="middle">5 min</text>
+<rect x="885" y="185" width="205" height="88" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="885" y="185" width="6" height="88" fill="#c53030"/>
+<text x="901" y="209" font-size="16" fill="#1a202c" font-weight="700">Lauf 4</text>
+<text x="901" y="230" font-size="14" fill="#4a5568">nach etwa 15 Minuten:</text>
+<text x="901" y="248" font-size="14" fill="#4a5568">Knoten neu starten</text>
+<line x1="808" y1="229" x2="882" y2="229" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)"/>
+<rect x="820.0" y="217.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="845.0" y="233.5" font-size="13.5" fill="#1a202c" text-anchor="middle">5 min</text>
+<text x="30" y="315" font-size="15" fill="#2f855a" font-weight="700">Kommt ein Nachbar zurück, beginnt die Zählung von vorn.</text>
+<text x="30" y="342" font-size="14" fill="#4a5568">In den ersten 60 Minuten nach dem Start wird nur gemeldet. Nach einem Neustart muss der Knoten (Freifunk-Router) erst wieder</text>
+<text x="30" y="363" font-size="14" fill="#4a5568">Nachbarn sehen, bevor linkcheck noch einmal eingreift. So entsteht keine Schleife aus Neustarts.</text>
+<text x="30" y="384" font-size="14" fill="#4a5568">Für Gateway und IPv6 gelten eigene Zeiten, siehe Text.</text>
+</svg>

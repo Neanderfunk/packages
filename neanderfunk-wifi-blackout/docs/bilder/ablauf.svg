@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 370" width="1120" height="370" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Ist 171 Minuten lang keine Station verbunden und laufen die Radios seit mindestens 281 Minuten, startet das Paket das WLAN neu. Ist 281 Minuten später immer noch keine da, startet es den Knoten neu.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="370" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Wenn niemand mehr das WLAN nutzt</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Eine einzige Station irgendwo am Knoten reicht, und die Uhr beginnt von vorn.</text>
+<rect x="30" y="120" width="265" height="104" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="30" y="120" width="6" height="104" fill="#4a5568"/>
+<text x="46" y="144" font-size="16" fill="#1a202c" font-weight="700">Keine Station</text>
+<text x="46" y="165" font-size="14" fill="#4a5568">kein Client, kein Mesh-</text>
+<text x="46" y="183" font-size="14" fill="#4a5568">Nachbar, auf keinem Radio</text>
+<rect x="430" y="120" width="265" height="104" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="430" y="120" width="6" height="104" fill="#c05621"/>
+<text x="446" y="144" font-size="16" fill="#1a202c" font-weight="700">WLAN neu starten</text>
+<text x="446" y="165" font-size="14" fill="#4a5568">wenn die Radios zugleich</text>
+<text x="446" y="183" font-size="14" fill="#4a5568">seit 281 Minuten laufen</text>
+<rect x="830" y="120" width="260" height="104" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="830" y="120" width="6" height="104" fill="#c53030"/>
+<text x="846" y="144" font-size="16" fill="#1a202c" font-weight="700">Knoten neu starten</text>
+<text x="846" y="165" font-size="14" fill="#4a5568">wenn immer noch</text>
+<text x="846" y="183" font-size="14" fill="#4a5568">keine Station da ist</text>
+<line x1="298" y1="172" x2="427" y2="172" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)"/>
+<rect x="329.9" y="160.0" width="65.19999999999999" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="362.5" y="176.5" font-size="13.5" fill="#1a202c" text-anchor="middle">171 min</text>
+<line x1="698" y1="172" x2="827" y2="172" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)"/>
+<rect x="729.9" y="160.0" width="65.19999999999999" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="762.5" y="176.5" font-size="13.5" fill="#1a202c" text-anchor="middle">281 min</text>
+<text x="30" y="268" font-size="14.5" fill="#1a202c">Station heißt: ein verbundenes Handy, ein Laptop oder ein Nachbarknoten im WLAN-Mesh.</text>
+<text x="30" y="292" font-size="14.5" fill="#1a202c">Ein Knoten (Freifunk-Router) ganz ohne Nutzung und Mesh-Nachbarn startet deshalb nach gut neun Stunden neu. Das ist gewollt:</text>
+<text x="30" y="314" font-size="14.5" fill="#1a202c">Von innen lässt sich das nicht von einem Radio unterscheiden, das seit dem Start nichts mehr empfängt.</text>
+<text x="30" y="345" font-size="14" fill="#4a5568">Mit den Vorgaben. Abschalten je Knoten: wifi_blackout.settings.disabled=1</text>
+</svg>

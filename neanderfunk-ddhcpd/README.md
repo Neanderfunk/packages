@@ -5,6 +5,8 @@ Verteilter DHCP-Server auf den Knoten: Die Knoten einer Domain teilen sich
 einen IPv4-Bereich in Blöcken und vergeben Adressen an ihre Clients selbst,
 statt jede Anfrage zum DHCP-Server des Supernodes zu schicken.
 
+![Ohne ddhcpd reicht der Router die Anfrage des Handys durch das VPN an den Supernode weiter. Mit ddhcpd antwortet der Router selbst aus einem eigenen Adressblock. Die Router sprechen untereinander ab, wem welcher Block gehört.](docs/bilder/adressvergabe.svg)
+
 * Daemon: [Neanderfunk/ddhcpd](https://github.com/Neanderfunk/ddhcpd), Branch
   `neanderfunk` (Fork von
   [freifunk-gluon/ddhcpd](https://github.com/freifunk-gluon/ddhcpd); was der
@@ -12,6 +14,20 @@ statt jede Anfrage zum DHCP-Server des Supernodes zu schicken.
 * Paket: nach `ffgraz-ddhcpd` aus den
   [Gluon-community-packages](https://github.com/freifunk-gluon/community-packages)
   (Stand `61fd9019e013`, Maciej Krüger).
+
+Aus dem Betrieb
+---------------
+
+Am ersten Tag nach der Umstellung, dem 9. Dezember 2026, vergaben die Router
+gut ein Drittel aller IPv4-Adressen selbst (grün), den Rest weiter die
+Supernodes (blau). Geräte, die schon vorher verbunden waren, behielten zunächst
+ihre Adresse von den Supernodes. Der Anteil stieg deshalb über den Tag. Gezählt
+sind nur Router mit diesem Paket.
+
+![IPv4-Adressen nach Herkunft am 9. Dezember 2026: Um Mitternacht hatten rund 650 Geräte ihre Adresse vom Router und rund 1530 von den Supernodes, der Anteil vom Router lag bei 30 %. Am Abend waren es rund 910 und rund 1580, der Anteil lag bei 37 %.](docs/bilder/ipv4-herkunft.png)
+
+Mehr zum Hintergrund, in Alltagssprache:
+[Blogartikel auf neanderfunk.de](https://neanderfunk.de/schneller-online-im-freifunk-der-router-vergibt-die-adressen-jetzt-selbst/)
 
 Domain-Konfiguration
 --------------------

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Drei Lagen: Verbindet ein Kabel zwei Knoten mit eigenem VPN aus verschiedenen Domains, trennt bridge das Mesh am Kabel. Hängt ein Knoten ohne eigenes VPN am Kabel einer anderen Domain, wechselt follow ihn nach 60 Minuten dorthin. Sieht ein Knoten kein Gateway, stellt island ihn auf ein Mesh in Reichweite ein.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="640" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Drei Lagen, drei Antworten</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Der Domainhelper sorgt dafür, dass jeder Knoten (Freifunk-Router) in der Domain steht, aus der sein Netz kommt.</text>
+<rect x="30" y="100" width="510" height="480" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h494a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="285.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Die Lage</text>
+<rect x="580" y="100" width="510" height="480" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M580 134v-26a8 8 0 0 1 8-8h494a8 8 0 0 1 8 8v26z" fill="#2f855a"/>
+<text x="835.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Was der Domainhelper tut</text>
+<text x="45" y="163" font-size="15" fill="#1a202c" font-weight="700">bridge: Kabel zwischen zwei Domains</text>
+<text x="595" y="163" font-size="15" fill="#2f855a" font-weight="700">trennt das Mesh am Kabel, bis zum Neustart</text>
+<text x="45" y="308" font-size="15" fill="#1a202c" font-weight="700">follow: Knoten ohne eigenes VPN am fremden Kabel</text>
+<text x="595" y="308" font-size="15" fill="#2f855a" font-weight="700">wechselt nach 60 Minuten die Domain</text>
+<path d="M30 281L540 281" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<path d="M580 281L1090 281" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<text x="45" y="453" font-size="15" fill="#1a202c" font-weight="700">island: kein Gateway in Sicht</text>
+<text x="595" y="453" font-size="15" fill="#2f855a" font-weight="700">stellt sich auf ein Mesh in Reichweite ein</text>
+<path d="M30 426L540 426" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<path d="M580 426L1090 426" stroke="#cbd5e0" stroke-width="1" fill="none"/>
+<rect x="45" y="178" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="178" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="202" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="61" y="223" font-size="14" fill="#4a5568">Domain 1, VPN</text>
+<rect x="360" y="178" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="360" y="178" width="6" height="66" fill="#c05621"/>
+<text x="376" y="202" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<text x="376" y="223" font-size="14" fill="#4a5568">Domain 2, VPN</text>
+<line x1="213" y1="211" x2="357" y2="211" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="260.0" y="199.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="285.0" y="215.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Kabel</text>
+<rect x="595" y="178" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="595" y="178" width="6" height="66" fill="#2b6cb0"/>
+<text x="611" y="202" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="611" y="223" font-size="14" fill="#4a5568">Domain 1, VPN</text>
+<rect x="910" y="178" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="910" y="178" width="6" height="66" fill="#c05621"/>
+<text x="926" y="202" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<text x="926" y="223" font-size="14" fill="#4a5568">Domain 2, VPN</text>
+<path d="M763 211L907 211" stroke="#4a5568" stroke-width="2.5" fill="none"/>
+<circle cx="835" cy="211" r="15" fill="#fff" stroke="#c53030" stroke-width="2.5"/><path d="M828 204l14 14m0-14l-14 14" stroke="#c53030" stroke-width="3"/>
+<rect x="45" y="323" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="323" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="347" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="61" y="368" font-size="14" fill="#4a5568">Domain 1, kein VPN</text>
+<rect x="360" y="323" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="360" y="323" width="6" height="66" fill="#c05621"/>
+<text x="376" y="347" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<text x="376" y="368" font-size="14" fill="#4a5568">Domain 2, VPN</text>
+<line x1="213" y1="356" x2="357" y2="356" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="260.0" y="344.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="285.0" y="360.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Kabel</text>
+<rect x="595" y="323" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="595" y="323" width="6" height="66" fill="#c05621"/>
+<text x="611" y="347" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="611" y="368" font-size="14" fill="#4a5568">jetzt Domain 2</text>
+<rect x="910" y="323" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="910" y="323" width="6" height="66" fill="#c05621"/>
+<text x="926" y="347" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<text x="926" y="368" font-size="14" fill="#4a5568">Domain 2, VPN</text>
+<line x1="763" y1="356" x2="907" y2="356" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="810.0" y="344.0" width="50.0" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="835.0" y="360.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Kabel</text>
+<rect x="45" y="468" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="468" width="6" height="66" fill="#2b6cb0"/>
+<text x="61" y="492" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="61" y="513" font-size="14" fill="#4a5568">kein Gateway</text>
+<rect x="360" y="468" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="360" y="468" width="6" height="66" fill="#c05621"/>
+<text x="376" y="492" font-size="16" fill="#1a202c" font-weight="700">Mesh-Knoten B</text>
+<text x="376" y="513" font-size="14" fill="#4a5568">anders eingestellt</text>
+<path d="M213 501L357 501" stroke="#cbd5e0" stroke-width="2.5" fill="none"/>
+<circle cx="285" cy="501" r="15" fill="#fff" stroke="#c53030" stroke-width="2.5"/><path d="M278 494l14 14m0-14l-14 14" stroke="#c53030" stroke-width="3"/>
+<rect x="595" y="468" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="595" y="468" width="6" height="66" fill="#c05621"/>
+<text x="611" y="492" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="611" y="513" font-size="14" fill="#4a5568">wie Knoten B</text>
+<rect x="910" y="468" width="165" height="66" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="910" y="468" width="6" height="66" fill="#c05621"/>
+<text x="926" y="492" font-size="16" fill="#1a202c" font-weight="700">Mesh-Knoten B</text>
+<text x="926" y="513" font-size="14" fill="#4a5568">im WLAN zu hören</text>
+<line x1="763" y1="501" x2="907" y2="501" stroke="#2f855a" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="813.8" y="489.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="835.0" y="505.5" font-size="13.5" fill="#2f855a" text-anchor="middle">WLAN</text>
+<text x="595" y="558" font-size="13.5" fill="#4a5568">Kanal nach 60 min, Domain erst nach 600 min</text>
+<text x="30" y="612" font-size="13.5" fill="#4a5568">Vereinfacht, Genaues im Text. Der vierte Teil, locate, arbeitet nur in einer eigenen Domain mit Ortung, bei uns „Halteverbot“.</text>
+</svg>

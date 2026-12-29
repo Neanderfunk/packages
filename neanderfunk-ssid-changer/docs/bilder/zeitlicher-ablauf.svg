@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Beispiel: Ab Minute 40 ist kein Gateway erreichbar. An der nächsten 30-Minuten-Grenze, Minute 60, war der Knoten mehr als die Hälfte des Fensters offline, das WLAN heißt nun FF_Offline. In Minute 105 ist das Gateway wieder da, binnen einer Minute heißt das WLAN wieder Freifunk.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="440" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Wann der Name des WLANs wechselt</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Weg vom normalen Namen geht es langsam, zurück sofort. So springt er bei kurzen Aussetzern nicht hin und her.</text>
+<rect x="60" y="150" width="200" height="40" fill="#2f855a" fill-opacity="0.3"/>
+<rect x="260" y="150" width="650" height="40" fill="#c53030" fill-opacity="0.22"/>
+<rect x="910" y="150" width="150" height="40" fill="#2f855a" fill-opacity="0.3"/>
+<text x="160" y="175" font-size="14" fill="#1a202c" text-anchor="middle">Gateway erreichbar</text>
+<text x="585.0" y="175" font-size="14" fill="#1a202c" text-anchor="middle">kein Gateway</text>
+<text x="985.0" y="175" font-size="14" fill="#1a202c" text-anchor="middle">wieder da</text>
+<rect x="60" y="215" width="400" height="40" fill="#2b6cb0" fill-opacity="0.2"/>
+<rect x="460" y="215" width="460" height="40" fill="#c05621" fill-opacity="0.35"/>
+<rect x="920" y="215" width="140" height="40" fill="#2b6cb0" fill-opacity="0.2"/>
+<text x="260" y="240" font-size="14" fill="#1a202c" text-anchor="middle">WLAN heißt „Freifunk“</text>
+<text x="690" y="240" font-size="14" fill="#1a202c" text-anchor="middle">WLAN heißt „FF_Offline_…“</text>
+<text x="990" y="240" font-size="14" fill="#1a202c" text-anchor="middle">„Freifunk“</text>
+<path d="M60 285L1060 285" stroke="#1a202c" stroke-width="2" fill="none"/>
+<path d="M60 280L60 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="60" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">20</text>
+<path d="M160 280L160 296" stroke="#1a202c" stroke-width="4" fill="none"/>
+<text x="160" y="313" font-size="13.5" fill="#1a202c" font-weight="700" text-anchor="middle">30</text>
+<path d="M260 280L260 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="260" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">40</text>
+<path d="M360 280L360 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="360" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">50</text>
+<path d="M460 280L460 296" stroke="#1a202c" stroke-width="4" fill="none"/>
+<text x="460" y="313" font-size="13.5" fill="#1a202c" font-weight="700" text-anchor="middle">60</text>
+<path d="M560 280L560 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="560" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">70</text>
+<path d="M660 280L660 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="660" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">80</text>
+<path d="M760 280L760 296" stroke="#1a202c" stroke-width="4" fill="none"/>
+<text x="760" y="313" font-size="13.5" fill="#1a202c" font-weight="700" text-anchor="middle">90</text>
+<path d="M860 280L860 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="860" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">100</text>
+<path d="M960 280L960 290" stroke="#1a202c" stroke-width="2" fill="none"/>
+<text x="960" y="313" font-size="13.5" fill="#4a5568" text-anchor="middle">110</text>
+<path d="M1060 280L1060 296" stroke="#1a202c" stroke-width="4" fill="none"/>
+<text x="1060" y="313" font-size="13.5" fill="#1a202c" font-weight="700" text-anchor="middle">120</text>
+<text x="60" y="135" font-size="14" fill="#4a5568">Beispiel, Minuten seit dem Start des Knotens</text>
+<path d="M460 145V280" stroke="#4a5568" stroke-width="1.2" stroke-dasharray="4 4"/>
+<path d="M760 145V280" stroke="#4a5568" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="30" y="350" font-size="14.5" fill="#1a202c">Hin: nur alle 30 Minuten (dicke Striche), und nur, wenn der Knoten in mindestens der Hälfte dieser Zeit offline war.</text>
+<text x="30" y="374" font-size="14.5" fill="#1a202c">Offline zählt erst nach 3 Minuten am Stück. Vom Ausfall bis zum neuen Namen dauert es so etwa 20 bis 50 Minuten.</text>
+<text x="30" y="398" font-size="14.5" fill="#2f855a" font-weight="700">Zurück: bei der nächsten Prüfung, also binnen einer Minute.</text>
+<text x="30" y="421" font-size="13.5" fill="#4a5568">Mit den Vorgaben und tq_limit_enabled = false. In den ersten 5 Minuten nach dem Start darf der Name jede Minute wechseln.</text>
+</svg>

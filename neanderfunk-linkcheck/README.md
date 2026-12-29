@@ -29,6 +29,8 @@ Hat das Skript auf einem Link seit dem Boot einmal mindestens zwei
 Mesh-Nachbarn gesehen, ist dieses Interface scharf. Den aktuellen Stand zeigen
 die Dateien `/tmp/linkcheck.<interface>.<check>.*`.
 
+![Fehlen auf einem Interface alle Nachbarn, meldet linkcheck das zweimal, startet beim dritten Lauf nach etwa 10 Minuten das WLAN neu und beim vierten nach etwa 15 Minuten den Knoten. Voraussetzung sind vorher mindestens zwei Nachbarn.](docs/bilder/strikes.svg)
+
 Fehlen auf einem scharfen Interface alle Nachbarn, zählt jeder Lauf (alle
 5 Minuten) einen Strike:
 

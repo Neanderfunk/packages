@@ -33,6 +33,8 @@ wechselt die SSID an der nächsten Fenstergrenze auf
 Ist das Gateway wieder da, kommt die normale SSID bei der nächsten
 minütlichen Prüfung zurück.
 
+![Beispiel: Ab Minute 40 ist kein Gateway erreichbar. An der nächsten 30-Minuten-Grenze, Minute 60, war der Knoten mehr als die Hälfte des Fensters offline, das WLAN heißt nun FF_Offline. In Minute 105 ist das Gateway wieder da, binnen einer Minute heißt das WLAN wieder Freifunk.](docs/bilder/zeitlicher-ablauf.svg)
+
 ## Offline-SSID und `uci commit`
 
 

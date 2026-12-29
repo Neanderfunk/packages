@@ -7,6 +7,8 @@ verbunden werden (Mesh-Modus). Bedienung über die Seite „Ports“ in den
 Erweiterten Einstellungen oder per `portrole`. Geschrieben für **Gluon
 2025.1**.
 
+![Beispiel mit vier Ports: Uplink führt zum Heimrouter und ins Internet, Mesh zu einem weiteren Freifunk-Knoten, Client zu PC, Drucker oder Access Point. Ein Port ohne Rolle wird nicht verwendet.](docs/bilder/rollen.svg)
+
 Bedienung
 ---------
 
@@ -78,6 +80,8 @@ Mesh-Modus
 | `auto` | `isolate`, wenn es auf allen Mesh-Ports wirkt, sonst `separate` |
 | `separate` | je Port eine Bridge `mesh_<port>` mit eigenem `gluon_wired`, also ein eigenes batman-adv-Interface - wirkt wie Isolation, ohne dass der Switch sie können muss |
 | `bridge` | eine gemeinsame Bridge ohne Isolation |
+
+![Zwei Mesh-Knoten B und C hängen an zwei Ports von Knoten A. Bei isolate und separate sehen sie sich nicht direkt, sondern nur über das Mesh von A. Bei bridge sehen sie sich direkt.](docs/bilder/mesh-modus.svg)
 
 `auto` hält `isolate` für wirksam bei eigenen Netzwerkkarten (die Bridge
 arbeitet dort im Kernel, in Software) und bei Switch-Ports mit den Treibern `mt753*` oder `qca8k*` ab

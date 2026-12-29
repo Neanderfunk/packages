@@ -14,11 +14,14 @@ ohne Clients ein dauerhafter Fehlalarm, denn viele Clients können nur 2.4 GHz.
 Was es tut
 ----------
 
+![Ist 171 Minuten lang keine Station verbunden und laufen die Radios seit mindestens 281 Minuten, startet das Paket das WLAN neu. Ist 281 Minuten später immer noch keine da, startet es den Knoten neu.](docs/bilder/ablauf.svg)
+
 1. Alle `stepsize` Minuten (der Cron-Eintrag kommt vom Upgrade-Skript und
    folgt `stepsize`) jedes aktivierte WLAN-Interface nach seinen
    assoziierten Stationen fragen. Irgendwo eine Station → der Knoten ist
    gesund, der Zeitstempel wird erneuert.
-2. Länger als `blackoutwait` nirgends eine Station → WLAN neu starten.
+2. Länger als `blackoutwait` nirgends eine Station, und das letzte Radio ist
+   seit mindestens `resetwait` oben → WLAN neu starten.
 3. Nach `restarts_before_reboot` WLAN-Neustarts (Vorgabe 1), frühestens
    `resetwait` Minuten nach dem letzten, immer noch nichts → Reboot. Im Feld
    hat in einigen dieser Fälle nur ein Reboot geholfen.

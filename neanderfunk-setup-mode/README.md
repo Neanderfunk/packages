@@ -188,6 +188,8 @@ Gluon vergibt im Setup-Mode auf den LAN-Ports sofort Adressen aus
 Internetzugang. Deshalb sucht der Knoten zuerst nach einem DHCP-Server, beim
 Start und bei jedem neu gesteckten Kabel (15 s), danach alle 30 bis 46 s:
 
+![Steckt ein Kabel, sucht der Knoten 15 Sekunden nach einem DHCP-Server. Ist keiner da, vergibt er selbst Adressen, die Seite steht unter 192.168.1.1. Am Heimrouter lässt er sich eine Adresse geben. Bei einem anderen Knoten im Setup-Mode ordnet er sich unter. Im Client-Netz eines Freifunk-Routers hält er sich zurück.](docs/bilder/lan-seite.svg)
+
 | Zustand | wann | eigener DHCP-Server, 192.168.1.1 | Setup-Seite am Kabel | SSH am Kabel |
 |---|---|---|---|---|
 | `server` | kein fremder DHCP-Server, auch wenn am Kabel nur Mesh läuft | ja | ja | ja |

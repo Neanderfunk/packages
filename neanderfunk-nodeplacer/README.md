@@ -5,6 +5,8 @@ gesteuert über ein signiertes Manifest auf den Servern der Community. Gedacht
 für Knoten, die in der falschen Domain stehen und von ihren Betreibenden nicht
 umgestellt werden.
 
+![Die Community schreibt ein Manifest und signiert es, es liegt auf einem Webserver. Der Knoten holt es stündlich, prüft Signaturen, seine Node-ID und die Zahl der Versuche. Erst dann schaltet er die Domain um oder installiert die Firmware der Ziel-Domain.](docs/bilder/ablauf.svg)
+
 Verweise wie D-041 meinen Einträge in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 Die Knoten holen einmal pro Stunde `<mirror>/nodeplacer.manifest`. Das

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Zwei Mesh-Knoten B und C hängen an zwei Ports von Knoten A. Bei isolate und separate sehen sie sich nicht direkt, sondern nur über das Mesh von A. Bei bridge sehen sie sich direkt.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="440" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Zwei Mesh-Knoten an einem Knoten</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Der Mesh-Modus entscheidet, ob Knoten B und C sich über den Switch von Knoten A direkt sehen.</text>
+<rect x="30" y="100" width="330" height="260" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h314a8 8 0 0 1 8 8v26z" fill="#2f855a"/>
+<text x="195.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">isolate (Vorgabe)</text>
+<rect x="45" y="150" width="300" height="84" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="150" width="6" height="84" fill="#c2185b"/>
+<text x="61" y="174" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="61" y="195" font-size="14" fill="#4a5568">eine Bridge, Ports getrennt</text>
+<text x="61" y="213" font-size="14" fill="#4a5568">braucht Hilfe vom Switch</text>
+<rect x="45" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="61" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<rect x="225" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="225" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="241" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten C</text>
+<line x1="105" y1="237" x2="105" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="83.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="105.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<line x1="285" y1="237" x2="285" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="263.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="285.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<circle cx="195" cy="312" r="15" fill="#fff" stroke="#c53030" stroke-width="2.5"/><path d="M188 305l14 14m0-14l-14 14" stroke="#c53030" stroke-width="3"/>
+<text x="195" y="350" font-size="13" fill="#c53030" text-anchor="middle">nicht direkt</text>
+<rect x="395" y="100" width="330" height="260" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M395 134v-26a8 8 0 0 1 8-8h314a8 8 0 0 1 8 8v26z" fill="#2f855a"/>
+<text x="560.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">separate</text>
+<rect x="410" y="150" width="300" height="84" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="410" y="150" width="6" height="84" fill="#c2185b"/>
+<text x="426" y="174" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="426" y="195" font-size="14" fill="#4a5568">je Port eine eigene Bridge</text>
+<text x="426" y="213" font-size="14" fill="#4a5568">geht mit jedem Switch</text>
+<rect x="410" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="410" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="426" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<rect x="590" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="590" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="606" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten C</text>
+<line x1="470" y1="237" x2="470" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="448.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="470.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<line x1="650" y1="237" x2="650" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="628.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="650.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<circle cx="560" cy="312" r="15" fill="#fff" stroke="#c53030" stroke-width="2.5"/><path d="M553 305l14 14m0-14l-14 14" stroke="#c53030" stroke-width="3"/>
+<text x="560" y="350" font-size="13" fill="#c53030" text-anchor="middle">nicht direkt</text>
+<rect x="760" y="100" width="330" height="260" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M760 134v-26a8 8 0 0 1 8-8h314a8 8 0 0 1 8 8v26z" fill="#c05621"/>
+<text x="925.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">bridge</text>
+<rect x="775" y="150" width="300" height="84" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="775" y="150" width="6" height="84" fill="#c2185b"/>
+<text x="791" y="174" font-size="16" fill="#1a202c" font-weight="700">Knoten A</text>
+<text x="791" y="195" font-size="14" fill="#4a5568">eine Bridge, nichts getrennt</text>
+<text x="791" y="213" font-size="14" fill="#4a5568">B und C sehen sich direkt</text>
+<rect x="775" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="775" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="791" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten B</text>
+<rect x="955" y="290" width="120" height="44" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="955" y="290" width="6" height="44" fill="#2b6cb0"/>
+<text x="971" y="314" font-size="16" fill="#1a202c" font-weight="700">Knoten C</text>
+<line x1="835" y1="237" x2="835" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="813.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="835.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<line x1="1015" y1="237" x2="1015" y2="287" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="993.8" y="250.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="1015.0" y="266.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Mesh</text>
+<line x1="898" y1="312" x2="952" y2="312" stroke="#c05621" stroke-width="2.5" marker-end="url(#pc05621)" marker-start="url(#pc05621)"/>
+<text x="30" y="394" font-size="14.5" fill="#1a202c">Getrennt heißt: B und C erreichen sich weiter, aber über das Mesh von A. Der Switch leitet nichts an A vorbei.</text>
+<text x="30" y="418" font-size="14.5" fill="#4a5568">Der Modus auto nimmt isolate, wenn der Switch es kann, sonst separate.</text>
+</svg>

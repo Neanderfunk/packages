@@ -14,6 +14,8 @@ Domain. Vier Teile, alle in Shell:
 | [island](#island) | Insel: kein Gateway in Sicht | alle 91 s, Scan höchstens alle 5 min | nach 60 min Kanal, nach 600 min Domain eines WLAN-Mesh in Reichweite (in `25_hvb` nach 5 min) |
 | [locate](#locate) | Ortung im Halteverbot | nach dem Start, dann täglich; nur in `25_hvb` | meldet WLANs und Nachbarn an den Locator; am Kabel einer anderen Domain wechselt es selbst (`lan_switch`) |
 
+![Drei Lagen: Verbindet ein Kabel zwei Knoten mit eigenem VPN aus verschiedenen Domains, trennt bridge das Mesh am Kabel. Hängt ein Knoten ohne eigenes VPN am Kabel einer anderen Domain, wechselt follow ihn nach 60 Minuten dorthin. Sieht ein Knoten kein Gateway, stellt island ihn auf ein Mesh in Reichweite ein.](docs/bilder/drei-lagen.svg)
+
 Weiterlesen:
 
 - Wann welcher Teil Domain oder Kanal wechselt, je Fall (mit oder ohne

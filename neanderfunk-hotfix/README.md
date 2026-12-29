@@ -6,6 +6,8 @@ hier betrifft die Gesundheit *dieses Geräts*. Fragen zum Netz drumherum (gibt e
 Mesh-Nachbarn weg, ist ein Interface aus seiner Bridge gefallen) gehören zu
 neanderfunk-linkcheck und werden hier absichtlich nicht doppelt geprüft.
 
+![hotfix prüft das Gerät selbst, linkcheck das Netz drumherum, wifi-blackout, ob überhaupt eine Station verbunden ist. weeklyreboot startet den Knoten einmal pro Woche neu.](docs/bilder/wer-prueft-was.svg)
+
 ## Worauf es achtet
 
 - Page Allocation Failures von `ksoftirqd` im dmesg (der Kernel bekommt keinen

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<title>Beispiel mit vier Ports: Uplink führt zum Heimrouter und ins Internet, Mesh zu einem weiteren Freifunk-Knoten, Client zu PC, Drucker oder Access Point. Ein Port ohne Rolle wird nicht verwendet.</title>
+<defs><marker id="p1a202c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a202c"/></marker><marker id="pc2185b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2185b"/></marker><marker id="pc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c05621"/></marker><marker id="p2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f855a"/></marker><marker id="pc53030" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c53030"/></marker></defs>
+<rect width="1120" height="470" rx="10" fill="#f1f5f9"/>
+<text x="30" y="44" font-size="25" fill="#1a202c" font-weight="700">Was eine Rolle bedeutet</text>
+<text x="30" y="74" font-size="17" fill="#4a5568">Jeder Port am Knoten (Freifunk-Router) bekommt genau eine Aufgabe. Sie entscheidet, was an das Kabel gehört.</text>
+<rect x="30" y="100" width="300" height="330" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M30 134v-26a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v26z" fill="#c2185b"/>
+<text x="180.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Dein Knoten</text>
+<rect x="500" y="100" width="590" height="330" rx="8" fill="#fff" fill-opacity=".55" stroke="#cbd5e0"/><path d="M500 134v-26a8 8 0 0 1 8-8h574a8 8 0 0 1 8 8v26z" fill="#4a5568"/>
+<text x="795.0" y="123" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Am anderen Ende des Kabels</text>
+<rect x="45" y="146" width="270" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="146" width="6" height="60" fill="#2b6cb0"/>
+<text x="61" y="170" font-size="16" fill="#1a202c" font-weight="700">Port WAN</text>
+<rect x="515" y="146" width="560" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="515" y="146" width="6" height="60" fill="#2b6cb0"/>
+<text x="531" y="170" font-size="16" fill="#1a202c" font-weight="700">Heimrouter</text>
+<text x="531" y="191" font-size="14" fill="#4a5568">der Weg ins Internet, darüber läuft das VPN</text>
+<line x1="318" y1="176" x2="512" y2="176" stroke="#1a202c" stroke-width="2.5" marker-end="url(#p1a202c)" marker-start="url(#p1a202c)"/>
+<rect x="386.2" y="164.0" width="57.599999999999994" height="23" rx="4" fill="#fff" stroke="#1a202c" stroke-width=".8"/>
+<text x="415.0" y="180.5" font-size="13.5" fill="#1a202c" text-anchor="middle">Uplink</text>
+<rect x="45" y="217" width="270" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="217" width="6" height="60" fill="#c05621"/>
+<text x="61" y="241" font-size="16" fill="#1a202c" font-weight="700">Port LAN 1</text>
+<rect x="515" y="217" width="560" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="515" y="217" width="6" height="60" fill="#c05621"/>
+<text x="531" y="241" font-size="16" fill="#1a202c" font-weight="700">Ein weiterer Freifunk-Knoten</text>
+<text x="531" y="262" font-size="14" fill="#4a5568">beide Knoten bilden ein gemeinsames Netz</text>
+<line x1="318" y1="247" x2="512" y2="247" stroke="#c05621" stroke-width="2.5" marker-end="url(#pc05621)" marker-start="url(#pc05621)"/>
+<rect x="393.8" y="235.0" width="42.4" height="23" rx="4" fill="#fff" stroke="#c05621" stroke-width=".8"/>
+<text x="415.0" y="251.5" font-size="13.5" fill="#c05621" text-anchor="middle">Mesh</text>
+<rect x="45" y="288" width="270" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="288" width="6" height="60" fill="#2f855a"/>
+<text x="61" y="312" font-size="16" fill="#1a202c" font-weight="700">Port LAN 2</text>
+<rect x="515" y="288" width="560" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="515" y="288" width="6" height="60" fill="#2f855a"/>
+<text x="531" y="312" font-size="16" fill="#1a202c" font-weight="700">PC, Drucker, Access Point</text>
+<text x="531" y="333" font-size="14" fill="#4a5568">wie im WLAN „Freifunk“</text>
+<line x1="318" y1="318" x2="512" y2="318" stroke="#2f855a" stroke-width="2.5" marker-end="url(#p2f855a)" marker-start="url(#p2f855a)"/>
+<rect x="386.2" y="306.0" width="57.599999999999994" height="23" rx="4" fill="#fff" stroke="#2f855a" stroke-width=".8"/>
+<text x="415.0" y="322.5" font-size="13.5" fill="#2f855a" text-anchor="middle">Client</text>
+<rect x="45" y="359" width="270" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="45" y="359" width="6" height="60" fill="#4a5568"/>
+<text x="61" y="383" font-size="16" fill="#1a202c" font-weight="700">Port LAN 3</text>
+<rect x="515" y="359" width="560" height="60" rx="5" fill="#fff" stroke="#a0aec0"/><rect x="515" y="359" width="6" height="60" fill="#4a5568"/>
+<text x="531" y="383" font-size="16" fill="#1a202c" font-weight="700">Nichts</text>
+<text x="531" y="404" font-size="14" fill="#4a5568">der Port wird nicht verwendet</text>
+<path d="M318 389L512 389" stroke="#cbd5e0" stroke-width="2.5" fill="none"/>
+<rect x="367.2" y="377" width="95.6" height="23" rx="4" fill="#fff" stroke="#4a5568" stroke-width=".8"/>
+<text x="415" y="393.5" font-size="13.5" fill="#4a5568" text-anchor="middle">keine Rolle</text>
+<text x="30" y="457" font-size="14" fill="#4a5568">Beispiel. Uplink und Mesh auf demselben Port bietet die Seite bewusst nicht an.</text>
+</svg>
