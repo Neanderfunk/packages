@@ -2,5 +2,7 @@
 # Board eingesteckt: Dienst starten, falls er noch nicht laeuft. Ob er eingeschaltet ist, prueft das Startskript.
 # Abziehen und Wiederkommen im laufenden Betrieb bemerkt shoutboxd selbst.
 [ "$ACTION" = add ] || exit 0
+# Beim Booten meldet der Kernel alle Schnittstellen, noch vor dem Syslog. Da startet S98.
+pidof logd >/dev/null || exit 0
 /etc/init.d/shoutbox enabled || exit 0
 /etc/init.d/shoutbox running || /etc/init.d/shoutbox start
