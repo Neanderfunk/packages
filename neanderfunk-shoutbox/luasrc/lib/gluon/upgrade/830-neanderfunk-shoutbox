@@ -17,7 +17,7 @@ os.execute([[
 local uci = require('simple-uci').cursor()
 local site = require 'gluon.site'
 
-local conf = require('neanderfunk.shoutbox').get()
+local conf = require('neanderfunk.shoutbox').get(uci)
 local enabled = conf.enabled
 
 for _, zone in ipairs({'mesh', 'loc_client'}) do

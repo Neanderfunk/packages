@@ -1,0 +1,53 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8"
+
+msgid "Shoutbox"
+msgstr ""
+
+msgid "Chat page on this node for everyone in the Freifunk network, also without internet access."
+msgstr ""
+
+msgid "Enable the shoutbox"
+msgstr ""
+
+msgid "Use a MeshCore module on the USB port"
+msgstr ""
+
+msgid "Turn this off if something else is connected to the USB port."
+msgstr ""
+
+msgid "MeshCore module"
+msgstr ""
+
+msgid "A MeshCore module (USB companion) takes over these settings when it is plugged in. It does not have to be set up beforehand."
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Visible to everyone in the MeshCore network. At most 31 characters, umlauts count twice, without [ ] \\ : , ? *"
+msgstr ""
+
+msgid "Owner info"
+msgstr ""
+
+msgid "Only passed on if the firmware of the module supports it. Companion firmware 1.19 does not."
+msgstr ""
+
+msgid "TX power"
+msgstr ""
+
+msgid "Setting of the radio chip. Modules with their own amplifier transmit stronger, a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted."
+msgstr ""
+
+msgid "Spreading factor"
+msgstr ""
+
+msgid "Better leave these unchanged. Spreading factor and coding rate must be the same in the whole MeshCore network. With other values the module hears nobody."
+msgstr ""
+
+msgid "Radio parameters"
+msgstr ""
+
+msgid "Coding rate"
+msgstr ""

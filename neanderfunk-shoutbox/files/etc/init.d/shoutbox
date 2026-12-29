@@ -28,7 +28,7 @@ node_name() {
 }
 
 start_service() {
-	local domain need_module usb enabled channel send gap keep port device addr tty dev lat lon hlat hlon olat olon
+	local domain need_module usb enabled channel companion send gap keep port device addr tty dev lat lon hlat hlon olat olon
 
 	# uci vor site.conf vor Vorgabe, siehe neanderfunk/shoutbox.lua
 	eval "$(lua -e 'require("neanderfunk.shoutbox").shell()')"
@@ -83,7 +83,7 @@ start_service() {
 	procd_open_instance radio
 	procd_set_param command ucode "$DAEMON"
 	procd_set_param env SB_OUT="$OUT" SB_CHANNEL="$channel" SB_SEND="$send" SB_GAP="$gap" \
-		SB_KEEP="$keep" SB_DEVICE="$device" SB_USB="$usb" SB_ADDR="[$addr]:$port" \
+		SB_KEEP="$keep" SB_DEVICE="$device" SB_USB="$usb" SB_COMPANION="$companion" SB_ADDR="[$addr]:$port" \
 		SB_LAT="$lat" SB_LON="$lon" \
 		SB_HIDE_LAT="$hlat" SB_HIDE_LON="$hlon" SB_OLD_LAT="$olat" SB_OLD_LON="$olon" SB_HOST="$(node_name)" SB_DOMAIN="$(uci -q get gluon.core.domain)" \
 		SB_NEED_MODULE="$need_module" SB_ULA="$([ "$domain" = 1 ] && echo "$addr")"

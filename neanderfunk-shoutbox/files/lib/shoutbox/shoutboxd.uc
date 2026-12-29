@@ -247,6 +247,7 @@ function post(a) {
 
 // --- Companion-Protokoll --------------------------------------------------
 
+const CMD_SET_NAME = 8, CMD_SET_RADIO = 11, CMD_SET_TX = 12, CMD_SET_TUNING = 21, CMD_SET_HASHMODE = 61, CMD_SET_REGION = 63;
 const CMD_APP_START = 1, CMD_SEND_CHAN = 3, CMD_GET_TIME = 5, CMD_SET_TIME = 6, CMD_SYNC = 10, CMD_SET_LATLON = 14,
 	CMD_QUERY = 22, CMD_GET_CHAN = 31, CMD_SET_CHAN = 32, CMD_SCOPE = 54,
 	CMD_CONTACTS = 4, CMD_STORAGE = 20, CMD_TUNING = 43, CMD_STATS = 56, CMD_AUTOADD = 59, CMD_REGION = 64, CMD_CLI = 66;
@@ -735,6 +736,94 @@ function sync_position(self, cb) {
 	set(lat, lon, 'Position des Routers ins Modul uebernommen');
 }
 
+// So soll das Modul eingestellt sein, siehe neanderfunk/shoutbox.lua. Ein frisch geflashtes
+// Modul ist danach fertig. Geschrieben wird nur, was abweicht, denn jede Aenderung geht in
+// den Flash des Moduls. Neu starten muss es dafuer nicht.
+let want = {};
+try { want = json(env.SB_COMPANION || '{}'); } catch (e) { log('Einstellungen fuer das Modul unlesbar'); }
+
+function provision(self, cb) {
+	if (!want.provision || length(self) < 58) return cb();
+	let steps = [], next;
+	let near = (a, b, d) => a - b <= d && b - a <= d;
+	let bad = (what, value) => log(`${what} "${value}" ungueltig, bleibt im Modul wie es ist`);
+	let set = (frame, text, done) => push(steps, go => cmd(frame, [ R_OK, R_ERR ], f => {
+		if (!f) return drop('keine Antwort beim Einrichten');
+		if (ord(f, 0) == R_OK) { log(`eingerichtet: ${text}`); done && done(); }
+		else log(`nicht angenommen: ${text}`);
+		go();
+	}));
+	// Wert lesen, dann entscheiden. Kennt die Firmware ihn nicht, geht es einfach weiter.
+	let compare = (frame, code, decide) => push(steps, go => cmd(frame, [ code, R_ERR ], f => {
+		if (!f) return drop('keine Antwort beim Einrichten');
+		if (ord(f, 0) != code) return go();
+		let todo = decide(f);
+		if (!todo) return go();
+		cmd(todo[0], [ R_OK, R_ERR, R_CLI ], r => {
+			if (!r) return drop('keine Antwort beim Einrichten');
+			let ok = ord(r, 0) == R_OK || (ord(r, 0) == R_CLI && substr(r, 1, 2) == 'OK');
+			log(`${ok ? 'eingerichtet' : 'nicht angenommen'}: ${todo[1]}`);
+			go();
+		});
+	}));
+
+	let name = `${want.name || ''}`, had = cstr(substr(self, 58));
+	if (length(name) < 1 || length(name) > 31 || clean(name) != name || match(name, /[][\\:,?*]/)) bad('Name', name);
+	else if (name != had) set(chr(CMD_SET_NAME) + name, `Name ${name}, bisher ${clean(had)}`, () => { radio.node = name; });
+
+	let freq = int(want.freq * 1000 + 0.5), bw = int(want.bw * 1000 + 0.5), sf = int(want.sf), cr = int(want.cr);
+	if (!(freq >= 863000 && freq <= 870000 && bw >= 7000 && bw <= 500000 && sf >= 5 && sf <= 12 && cr >= 5 && cr <= 8))
+		bad('Funkwerte', `${want.freq},${want.bw},${want.sf},${want.cr}`);
+	else if (!near(rd32(self, 48), freq, 1) || !near(rd32(self, 52), bw, 10) || ord(self, 56) != sf || ord(self, 57) != cr)
+		set(chr(CMD_SET_RADIO) + le32(freq) + le32(bw) + chr(sf, cr), `Funkwerte ${freq / 1000.0} MHz, ${bw / 1000.0} kHz, SF${sf}, CR${cr}`,
+			() => { info.freq = freq / 1000.0; info.bw = bw / 1000.0; info.sf = sf; info.cr = cr; });
+
+	let tx = min(int(want.tx), ord(self, 3));
+	if (!(tx >= -9 && tx <= 30)) bad('Sendeleistung', want.tx);
+	else if (tx != s8(ord(self, 2))) set(chr(CMD_SET_TX, tx & 255), `Sendeleistung ${tx} dBm`, () => { info.tx = tx; });
+
+	// Duty Cycle und Airtime Factor sind dasselbe: 10 % = Faktor 9
+	let duty = +want.dutycycle, rx = int(want.rxdelay * 1000 + 0.5);
+	if (!(duty >= 1 && duty <= 100 && rx >= 0 && rx <= 20000)) bad('Duty Cycle oder RX Delay', `${want.dutycycle}, ${want.rxdelay}`);
+	else compare(chr(CMD_TUNING), R_TUNING, f => {
+		let af = int(100000.0 / duty - 1000 + 0.5);
+		if (near(rd32(f, 1), rx, 5) && near(rd32(f, 5), af, 5)) return null;
+		return [ chr(CMD_SET_TUNING) + le32(rx) + le32(af), `Duty Cycle ${duty} %, RX Delay ${rx / 1000.0}` ];
+	});
+
+	let mode = int(want.path_hash_mode);
+	if (!(mode >= 0 && mode <= 2)) bad('Path Hash Mode', want.path_hash_mode);
+	else if (info.path_mode != null && info.path_mode != mode)
+		set(chr(CMD_SET_HASHMODE, 0, mode), `Path Hash Mode ${mode}`, () => { info.path_mode = mode; });
+
+	// Default-Region: Schluessel aus "#name", im Modul steht der Name ohne #
+	let region = replace(`${want.region || ''}`, /^#/, '');
+	if (!match(region, /^[A-Za-z0-9-]{1,29}$/)) { if (region) bad('Region', region); }
+	else compare(chr(CMD_REGION), R_REGION, f => {
+		let key = name_key('#' + region), field = region;
+		if (cstr(substr(f, 1, 31)) == region && substr(f, 32, 16) == key) return null;
+		while (length(field) < 31) field += '\0';
+		return [ chr(CMD_SET_REGION) + field + key, `Region ${region}` ];
+	});
+
+	// Nur ueber die Befehlszeile der Firmware, ab Protokoll 14
+	let cli = (key, value) => compare(chr(CMD_CLI) + `get ${key}`, R_CLI, f => {
+		let is = match(substr(f, 1), /^> ?(.*)$/);
+		return is && is[1] != value ? [ chr(CMD_CLI) + `set ${key} ${value}`, `${key} ${value}` ] : null;
+	});
+	if (info.proto >= 14) {
+		cli('cad', want.cad ? 'on' : 'off');
+		let owner = clean(`${want.owner || ''}`);
+		if (owner && length(owner) <= 119) cli('owner.info', owner);
+	}
+
+	next = function() {
+		let step = shift(steps);
+		return step ? step(next) : cb();
+	};
+	next();
+}
+
 function hello(tries) {
 	cmd(chr(CMD_APP_START, 0, 0, 0, 0, 0, 0, 0) + 'shoutbox', [ R_SELF ], f => {
 		if (!f) {
@@ -763,7 +852,7 @@ function hello(tries) {
 				info.version = clean(cstr(substr(i, 60, 20)));
 			}
 			if (length(i) >= 82) { info.repeat = ord(i, 80); info.path_mode = ord(i, 81); }
-			sync_position(f, () => sync_time(() => setup_channels(min(count, 64))));
+			provision(f, () => sync_position(f, () => sync_time(() => setup_channels(min(count, 64)))));
 		});
 	});
 }

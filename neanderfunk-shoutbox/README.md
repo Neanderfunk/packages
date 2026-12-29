@@ -31,7 +31,7 @@ Dazu eine Statusseite für das MeshCore-Modul und eine Hilfe. Der Name des Modul
 - **Freigabe zurückgenommen oder Standort gelöscht:** Der Dienst löscht die Position auch im Modul, sobald es angeschlossen ist. Er löscht nur, was mit dem
   Standort des Routers übereinstimmt, eine selbst im Modul eingetragene Position bleibt. Nicht erkannt wird ein am Router gelöschter oder geänderter Standort,
   wenn der Router neu startet, bevor der Dienst das Modul wieder erreicht. Dann im Modul selbst löschen. Was andere MeshCore-Geräte schon gehört haben, bleibt dort stehen.
-- Region, Funkwerte und Name des Moduls ändert der Dienst nicht. Das Modul muss dafür vorher eingerichtet sein.
+- Name, Funkwerte und Region des Moduls stellt der Dienst ein, siehe "MeshCore-Modul einrichten".
 - Die Uhr des Moduls wird nur gestellt, wenn der Router selbst Zeit per NTP hat.
 
 ## Größe
@@ -85,6 +85,38 @@ Nur den USB-Anschluss freigeben: dasselbe mit `shoutbox.main.usb=0`. Nach dem Ei
 
 **Welche USB-Geräte der Dienst anspricht:** nur solche, deren Hersteller zu MeshCore-Boards passt (Espressif, Adafruit, Nordic, Seeed, Raspberry Pi, CP210x, CH34x). LTE-Modems und
 FTDI-Wandler bleiben unberührt. Ein Board mit anderem Chip in `device` eintragen. Ist `update-location-gps` eingeschaltet, gehört der Anschluss dem GPS-Empfänger, und die Shoutbox läuft ohne MeshCore.
+
+## MeshCore-Modul einrichten
+
+Ein frisch geflashtes Modul (USB-Companion) braucht keine Einrichtung per App. Beim Anstecken bekommt es diese Einstellungen vom Router. Geschrieben wird nur, was abweicht,
+jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein schon eingerichtetes Modul wird so umgestellt,** mit `provision=0` bleibt es bis auf Kanäle und Standort, wie es ist.
+
+| `site.conf` `shoutbox.companion` = uci `shoutbox.companion` | Vorgabe | Entspricht im MeshCore-CLI |
+|---|---|---|
+| `provision` | an | – |
+| `name` (nur uci) | `name_prefix` und die letzten vier Stellen der Knoten-ID | `set name` |
+| `name_prefix` | `DE-NW-FFNEF-` | – |
+| `owner` | `Freifunk Meshcore Companion` | `set owner.info`, nur wenn die Firmware es kennt. Companion 1.19 kennt es nicht |
+| `freq`, `bw`, `sf`, `cr` | 869.618, 62.5, 8, 8 | `set radio` |
+| `tx` | 16 | `set tx`, begrenzt auf den Höchstwert des Moduls |
+| `dutycycle` | 10 | `set dutycycle` |
+| `path_hash_mode` | 2 | `set path.hash.mode`, ab Protokoll 10 |
+| `cad` | aus | `set cad`, ab Companion 1.19 |
+| `rxdelay` | 0 | `set rxdelay` |
+| `region` | `de-nw` | Default-Region des Companions. `region put` und `region home` gibt es nur im Repeater |
+
+Beispiel für die `site.conf`:
+
+    shoutbox = {
+      channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
+      companion = { name_prefix = 'DE-NW-FFNEF-', tx = 14 },
+    },
+
+**Sendeleistung:** `tx` gilt für den Funkchip. Module mit eigenem Verstärker senden stärker, beim Heltec V4 werden laut MeshCore aus 10 dBm 22 dBm.
+Erlaubt sind bei 869,4 bis 869,65 MHz 500 mW ERP (27 dBm) und 10 % Duty Cycle.
+
+**Im Config-Mode** gibt es dafür die Seite "Shoutbox": Shoutbox ein und aus, USB-Anschluss ein und aus, Name, Owner Info, Sendeleistung, Spreizung und Kodierung.
+Gespeichert wird nur, was von `site.conf` und Vorgabe abweicht. Ein leeres Feld stellt auf die Vorgabe zurück.
 
 ## Nachinstallieren mit apk
 
@@ -157,6 +189,7 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
     tests/deploy.sh <ssh-Skript>                         # ohne Paketbau auf ein Testgerät spielen
     tests/board.py <Socket> <FIFO>                       # nachgebildetes Modul, z. B. für QEMU usb-serial (meldet sich als FTDI, also `device` eintragen)
     tests/conf.sh <ssh-Skript> <USB-Gerät>               # Vorgaben, site.conf, uci und USB-Schalter, 20 Prüfungen, rund 1,5 min
+    tests/einrichten.sh <ssh-Skript> <Board-Log>         # leeres Modul einrichten (board.py mit LEER=1), 13 Prüfungen, rund 1 min
     tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
     tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min
     tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min

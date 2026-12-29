@@ -10,6 +10,10 @@ rohe Bytes, "boot" schickt Starttext, "stumm"/"laut" stellt Antworten ab und an,
 import hashlib, os, select, socket, struct, sys, time
 
 sock_path, fifo, name = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else 'WIR-Test')
+# LEER=1: frisch geflashtes Modul. PROTO: Protokollversion der Firmware
+leer, proto = os.environ.get('LEER') == '1', int(os.environ.get('PROTO', 14))
+c_ = dict(name=name.encode(), freq=869525 if leer else 869618, bw=250000 if leer else 62500, sf=11 if leer else 8, cr=5 if leer else 8,
+    tx=10, rx=0, af=1000, mode=0, region=b'' if leer else b'de', cad=b'on' if leer else b'off')
 chans = {0: (b'Public', bytes.fromhex('8b3387e9c5cdea6ac9e5edbaa115cd72'))}
 pos = (0, 0)
 queue, clock, mute, buf, rx = [], int(time.time()) - 5000, False, b'', b''
@@ -30,8 +34,8 @@ def handle(f):
     c = f[0]
     if c != 10: log('cmd', c, len(f))
     if c == 1:
-        tx(bytes([5, 1, 10, 22]) + bytes(32) + struct.pack('<ii', *pos) + bytes([0, 1, 0, 1]) + struct.pack('<II', 869618, 62500) + bytes([8, 8]) + name.encode())
-    elif c == 22: tx(bytes([13, 14, 175, 40]) + bytes(4) + b'28 Dec 2026\0' + b'Heltec V4'.ljust(40, b'\0') + b'v1.19.0'.ljust(20, b'\0') + bytes(2))
+        tx(bytes([5, 1, c_['tx'] & 255, 22]) + bytes(32) + struct.pack('<ii', *pos) + bytes([0, 1, 0, 1]) + struct.pack('<II', c_['freq'], c_['bw']) + bytes([c_['sf'], c_['cr']]) + c_['name'])
+    elif c == 22: tx(bytes([13, proto, 175, 40]) + bytes(4) + b'28 Dec 2026\0' + b'Heltec V4'.ljust(40, b'\0') + b'v1.19.0'.ljust(20, b'\0') + bytes([0, c_['mode']]))
     elif c == 5: tx(b'\x09' + struct.pack('<I', clock))
     elif c == 6:
         t = struct.unpack('<I', f[1:5])[0]
@@ -39,8 +43,20 @@ def handle(f):
         else: tx(b'\x01\x06')
     elif c == 14: pos = struct.unpack('<ii', f[1:9]); log('FLASH position gesetzt', *pos); tx(b'\0')
     elif c == 54: log('scope', f[2:18].hex()); tx(b'\0')
-    elif c == 64: tx(b'\x1c' + b'de'.ljust(31, b'\0') + hashlib.sha256(b'#de').digest()[:16])
-    elif c == 43: tx(bytes([23]) + struct.pack('<II', 0, 1000))
+    elif c == 64: tx(b'\x1c' + (c_['region'].ljust(31, b'\0') + hashlib.sha256(b'#' + c_['region']).digest()[:16] if c_['region'] else b''))
+    elif c == 43: tx(bytes([23]) + struct.pack('<II', c_['rx'], c_['af']))
+    elif c == 8: c_['name'] = f[1:32]; log('FLASH name', c_['name'].decode()); tx(b'\0')
+    elif c == 11:
+        c_['freq'], c_['bw'], c_['sf'], c_['cr'] = struct.unpack('<IIBB', f[1:11]); log('FLASH funk', c_['freq'], c_['bw'], c_['sf'], c_['cr']); tx(b'\0')
+    elif c == 12: c_['tx'] = struct.unpack('b', f[1:2])[0]; log('FLASH tx', c_['tx']); tx(b'\0')
+    elif c == 21: c_['rx'], c_['af'] = struct.unpack('<II', f[1:9]); log('FLASH tuning', c_['rx'], c_['af']); tx(b'\0')
+    elif c == 61: c_['mode'] = f[2]; log('FLASH hashmode', c_['mode']); tx(b'\0')
+    elif c == 63:
+        ok = len(f) == 48 and f[32:48] == hashlib.sha256(b'#' + f[1:32].rstrip(b'\0')).digest()[:16]
+        c_['region'] = f[1:32].rstrip(b'\0'); log('FLASH region', c_['region'].decode(), 'schluessel ok' if ok else 'SCHLUESSEL FALSCH'); tx(b'\0')
+    elif c == 66 and proto >= 14 and f[1:] == b'get cad': tx(b'\x1d> ' + c_['cad'])
+    elif c == 66 and proto >= 14 and f[1:9] == b'set cad ': c_['cad'] = f[9:]; log('FLASH cad', c_['cad'].decode()); tx(b'\x1dOK')
+    elif c == 66 and f[1:] != b'get radio.fem.rxgain': tx(b'\x1dUnknown command')
     elif c == 59: tx(bytes([25, 1, 0]))
     elif c == 20: tx(bytes([12]) + struct.pack('<HII', 4120, 120, 1400))
     elif c == 4: tx(bytes([2]) + struct.pack('<I', 17)); tx(bytes([4]) + bytes(4))

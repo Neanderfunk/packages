@@ -21,3 +21,25 @@ config shoutbox 'main'
 	#option port '8080'
 	# festes Geraet. Leer: das erste, das sich als MeshCore-Companion meldet
 	#option device '/dev/ttyACM0'
+
+# Einstellungen, die ein angestecktes MeshCore-Modul bekommt (site.conf: shoutbox.companion)
+config companion 'companion'
+	# 0: Modul nicht einrichten, nur Kanaele und Standort
+	#option provision '0'
+	# leer: name_prefix und die letzten vier Stellen der Knoten-ID
+	#option name ''
+	#option name_prefix 'DE-NW-FFNEF-'
+	#option owner 'Freifunk Meshcore Companion'
+	# MHz, kHz, Spreading Factor, Coding Rate: im ganzen MeshCore-Netz gleich
+	#option freq '869.618'
+	#option bw '62.5'
+	#option sf '8'
+	#option cr '8'
+	# dBm am Funkchip. Module mit Verstaerker senden staerker
+	#option tx '16'
+	# Prozent
+	#option dutycycle '10'
+	#option path_hash_mode '2'
+	#option cad '0'
+	#option rxdelay '0'
+	#option region 'de-nw'

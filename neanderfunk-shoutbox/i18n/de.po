@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: neanderfunk-shoutbox\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Shoutbox"
+msgstr "Shoutbox"
+
+msgid "Chat page on this node for everyone in the Freifunk network, also without internet access."
+msgstr "Chat-Seite auf diesem Knoten für alle im Freifunk-Netz, auch ohne Internet."
+
+msgid "Enable the shoutbox"
+msgstr "Shoutbox einschalten"
+
+msgid "Use a MeshCore module on the USB port"
+msgstr "MeshCore-Modul am USB-Anschluss nutzen"
+
+msgid "Turn this off if something else is connected to the USB port."
+msgstr "Ausschalten, wenn am USB-Anschluss etwas anderes steckt."
+
+msgid "MeshCore module"
+msgstr "MeshCore-Modul"
+
+msgid "A MeshCore module (USB companion) takes over these settings when it is plugged in. It does not have to be set up beforehand."
+msgstr "Ein MeshCore-Modul (USB-Companion) übernimmt diese Einstellungen beim Anstecken. Es muss vorher nicht eingerichtet sein."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Visible to everyone in the MeshCore network. At most 31 characters, umlauts count twice, without [ ] \\ : , ? *"
+msgstr "Für alle im MeshCore-Netz sichtbar. Höchstens 31 Zeichen, Umlaute zählen doppelt, ohne [ ] \\ : , ? *"
+
+msgid "Owner info"
+msgstr "Owner Info"
+
+msgid "Only passed on if the firmware of the module supports it. Companion firmware 1.19 does not."
+msgstr "Kommt nur ins Modul, wenn dessen Firmware es kennt. Die Companion-Firmware 1.19 kennt es nicht."
+
+msgid "TX power"
+msgstr "Sendeleistung"
+
+msgid "Setting of the radio chip. Modules with their own amplifier transmit stronger, a Heltec V4 by about 12 dB. 500 mW (27 dBm) ERP are permitted."
+msgstr "Einstellung des Funkchips. Module mit eigenem Verstärker senden stärker, ein Heltec V4 um etwa 12 dB. Erlaubt sind 500 mW (27 dBm) ERP."
+
+msgid "Spreading factor"
+msgstr "Spreizung (Spreading Factor)"
+
+msgid "Better leave these unchanged. Spreading factor and coding rate must be the same in the whole MeshCore network. With other values the module hears nobody."
+msgstr "Hier besser nichts ändern. Spreizung und Kodierung müssen im ganzen MeshCore-Netz gleich sein. Mit anderen Werten hört das Modul niemanden."
+
+msgid "Radio parameters"
+msgstr "Funkparameter"
+
+msgid "Coding rate"
+msgstr "Kodierung (Coding Rate)"
