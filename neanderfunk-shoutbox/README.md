@@ -44,8 +44,8 @@ Alle Namen und Nachrichten in den Bildern sind erfunden.
 
 - **Aus dem Internet ist die Seite nicht erreichbar.** Sie hat nur eine Adresse, die es außerhalb des Freifunk-Netzes nicht gibt.
 - **Der Router selbst begrenzt die Seite auf die Freifunk-Domain,** nicht auf die Router vor Ort. Eine Domain kann eine ganze Stadt sein, ihre Teile hängen über Tunnel durchs Internet zusammen.
-- **Die engere Grenze ziehen die Supernodes.** Beim Neanderfunk ist diese Sperre seit dem 29.12.2026 auf allen Supernodes eingeschaltet. Im Labor ist sie getestet, mit echten Routern in verschiedenen
-  Wolken noch nicht. Ohne sie könnte die ganze Domain die Seite öffnen und darüber in die MeshCore-Kanäle schreiben.
+- **Die engere Grenze ziehen die Supernodes.** Beim Neanderfunk sperren sie die Seite zwischen den Mesh-Wolken, sie öffnet sich also nur vor Ort. Ohne diese Sperre könnte die ganze Domain die Seite öffnen
+  und darüber in die MeshCore-Kanäle schreiben.
 - **Andere Communitys brauchen die Sperre auf ihren eigenen Supernodes,** siehe [Anleitung](docs/supernode.md).
 - **Die Sperre gilt für unsere Standardeinstellung.** Wer es darauf anlegt, kommt an ihr vorbei.
 - **Vor Ort kann sie zu viel sperren:** Läuft der Weg zwischen zwei benachbarten Routern gerade über den Tunnel, ist die Seite auch dort nicht erreichbar.
