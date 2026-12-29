@@ -4,7 +4,7 @@ Ein Chat im Browser für die Nachbarschaft. Er läuft auf dem Freifunk-Router un
 MeshCore-Kanälen lesen und schreiben.
 
 **Neu und in Erprobung** (Stand 29.12.2026). Als MeshCore-Modul ist bisher ein Heltec V4 erprobt, der Chat zwischen Routern mit zwei Shoutboxen.
-Diese Beschreibung gilt ab Version 4 des Pakets.
+Diese Beschreibung gilt ab Version 5 des Pakets.
 
 *English: a browser chat on a Freifunk router that works without internet access. It can also use a MeshCore USB companion plugged into the router. It is not a MeshCore bridge, internet gateway or
 repeater. This documentation is in German, the chat page and its help are also in English.*
@@ -67,7 +67,9 @@ an den Supernodes. In einer Community ohne diese Sperre geht es aus der ganzen D
 
 Für das MeshCore-Netz ist der Router ein einzelner Companion, an dem mehrere Leute schreiben. Damit das nicht zu viel wird, gibt es Grenzen:
 
-- **Höchstens eine Nachricht pro Minute je Router,** für alle Leute zusammen. Das ist die Vorgabe, weniger als 30 Sekunden lassen sich nicht einstellen. Höchstens fünf Nachrichten warten.
+- **Zwischen zwei Nachrichten im selben Kanal ist Pause,** für alle Leute am Router zusammen: eine Minute als Vorgabe, mindestens 10 Sekunden. Beim Neanderfunk sind es im eher lokalen `#neanderfunk` 10 Sekunden, in `#nrw` 60.
+  Höchstens fünf Nachrichten je Kanal warten.
+- **Höchstens 10 % Sendezeit:** Nach jeder Nachricht schweigt der Router mindestens neunmal so lange, wie sie gedauert hat, und zwar in allen Kanälen. Nach einer vollen Nachricht sind das rund 20 Sekunden.
 - **Eine volle Nachricht belegt den Funkkanal knapp 2 Sekunden** (gerechnet für SF8 und 62,5 kHz). Jeder Repeater, der sie weiterleitet, braucht noch einmal so lange, wie bei jeder anderen Nachricht.
 - **Regionen werden beachtet:** Jeder Kanal kann einen Scope haben. Dann leiten nur Repeater weiter, die diese Region kennen.
 - **Der Dienst verschickt keine Adverts** und schreibt nichts von selbst.
@@ -162,10 +164,10 @@ braucht der Router einen USB-Anschluss, das Modul die Firmware "Companion" für 
 
 Beim Neanderfunk sind zwei MeshCore-Kanäle eingestellt:
 
-| Kanal | Scope | Wofür |
-|---|---|---|
-| `#neanderfunk` | `ffnef` | unser eigener Kanal, weitergeleitet nur von Repeatern, die die Region `ffnef` kennen |
-| `#nrw` | `de-nw` | der Kanal für Nordrhein-Westfalen |
+| Kanal | Scope | Abstand | Wofür |
+|---|---|---|---|
+| `#neanderfunk` | `ffnef` | 10 s | unser eigener Kanal, weitergeleitet nur von Repeatern, die die Region `ffnef` kennen |
+| `#nrw` | `de-nw` | 60 s | der Kanal für Nordrhein-Westfalen |
 
 **Der Scope `ffnef` ist Absicht:** So bleibt `#neanderfunk` im MeshCore-Netz eher lokal. Wer im Neanderland einen MeshCore-Repeater betreibt und den Kanal in der eigenen Gegend weitertragen möchte, trägt die
 Region dort ein, auf der Kommandozeile des Repeaters (Firmware ab 1.10):
@@ -181,9 +183,11 @@ Die Kanäle stehen in der `site.conf`, das Paket selbst bringt keine mit. Anders
 ihr nichts anderes eintragt. Ein Beispiel mit erfundenen Namen:
 
     shoutbox = {
-      channels = { '#musterfunk/musterregion' },
+      channels = { '#musterfunk/musterregion/10' },
       companion = { name_prefix = 'MUSTERFUNK-', region = 'musterregion' },
     },
+
+Die Zahl hinten ist der Abstand in Sekunden, ohne sie gelten 60. Kurz sollte er nur in Kanälen sein, die nicht weit reichen.
 
 Auf einem einzelnen Router geht es auch per uci, siehe [Einstellungen](docs/technik.md#einstellungen).
 

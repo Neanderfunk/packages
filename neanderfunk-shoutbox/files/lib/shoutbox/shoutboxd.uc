@@ -14,14 +14,16 @@ import { create as create_domain } from './domain.uc';
 
 const env = getenv();
 const OUT = env.SB_OUT || '/tmp/shoutbox';
-// "#kanal/scope", durch Leerzeichen getrennt. Jeder Kanal ist ein Bereich der Seite:
+const GAP_MIN = 10;
+const GAP = max(GAP_MIN, +(env.SB_GAP || 60));   // Sekunden zwischen zwei Sendungen im selben Kanal, fuer alle zusammen
+// "#kanal/scope/abstand", durch Leerzeichen getrennt. Jeder Kanal ist ein Bereich der Seite:
 // mesh, mesh1, mesh2 ... Schluessel folgen aus den Namen, idx ist der Platz auf dem Modul.
 function name_key(s) { return substr(hexdec(digest.sha256(s)), 0, 16); }
 const CHANNELS = map(filter(split(env.SB_CHANNEL || '', ' '), length), (s, i) => {
-	let p = split(s, '/', 2);
-	return { area: i ? `mesh${i}` : 'mesh', name: p[0], scope: p[1] || '', secret: name_key(p[0]), idx: -1, on: true };
+	let p = split(s, '/');
+	return { area: i ? `mesh${i}` : 'mesh', spec: s, name: p[0], scope: p[1] || '', gap: max(GAP_MIN, +(p[2] || GAP)),
+		next: 0, secret: name_key(p[0]), idx: -1, on: true };
 });
-const GAP = max(30, +(env.SB_GAP || 60));        // Sekunden zwischen zwei Sendungen, fuer alle zusammen
 const SEND = env.SB_SEND != '0';
 const KEEP = min(200, max(10, +(env.SB_KEEP || 50)));
 const DEVICE = env.SB_DEVICE || '';
@@ -37,7 +39,7 @@ const GRACE = +(env.SB_GRACE || 600);            // so lange bleibt die Seite oh
 const NEED_MODULE = env.SB_NEED_MODULE != '0';   // 0: Seite auch ohne MeshCore-Modul, dann nur "Dieser Router" und Domainfunk
 const NTP_FLAG = env.SB_NTP_FLAG || '/var/gluon/state/has_ntp_sync';
 
-const QUEUE_MAX = 5;
+const QUEUE_MAX = 5;                             // je Kanal
 const NAME_MIN = 2, NAME_MAX = 20;
 const LOCAL_CHARS = 160;
 const MESH_BYTES = 150;                          // wie die Quartierbox
@@ -99,9 +101,9 @@ let areas = {
 };
 for (let c in CHANNELS) areas[c.area] = { file: `${c.area}.json`, rev: 0, list: [], chan: c };
 let radio = { state: 'search', node: '', last_seen: 0 };
-let queue = [];
+let queue = [], hold;
 let domain = null;                               // Bereich aller Shoutboxen dieser Freifunk-Domain
-let next_id = 1, last_tx = -100000, active = false, module_here = false, state_json = '';
+let next_id = 1, air_free = 0, active = false, module_here = false, state_json = '';
 let write_failed = false;
 // Unterscheidet zwei Laeufe: Nach einem Neustart fangen die Nummern von vorn an.
 const RUN = substr(hexenc(fs.open('/dev/urandom').read(4)), 0, 8);
@@ -122,9 +124,9 @@ function save_state() {
 	for (let k, a in areas) revs[k] = a.rev;
 	let s = sprintf('%J', {
 		run: RUN, active, radio: radio.state, node: radio.node, send: SEND,
-		channels: map(filter(CHANNELS, c => c.on && (NEED_MODULE || module_here)), c => ({ area: c.area, name: c.name })),
+		channels: map(filter(CHANNELS, c => c.on && (NEED_MODULE || module_here)), c => ({ area: c.area, name: c.name, gap: c.gap })),
 		domain: domain ? DOMAIN : '', peers: domain ? domain.count() : 0,
-		gap: GAP, bytes: mesh_bytes(), chars: LOCAL_CHARS, queue: length(queue), queue_max: QUEUE_MAX, revs,
+		bytes: mesh_bytes(), chars: LOCAL_CHARS, queue: length(queue), queue_max: QUEUE_MAX, revs,
 	});
 	if (s == state_json) return;
 	state_json = s;
@@ -188,8 +190,14 @@ function prune() {
 		if (t - c.last >= max(WINDOW, DUP_SEC)) delete clients[k];
 }
 
-function wait_for_tx(pos) {
-	return max(0, last_tx + GAP - mono()) + pos * GAP;
+function waiting(chan) { return filter(queue, q => q.chan == chan); }
+
+// Sekunden, bis im Kanal die Nachricht nach den ersten n wartenden an der Reihe ist.
+// Was gerade in anderen Kanaelen wartet, kann es etwas verlaengern.
+function wait_for_tx(chan, n) {
+	let t = max(0, chan.next - mono(), air_free - mono());
+	for (let q in slice(waiting(chan), 0, n)) t += max(chan.gap, hold(q.wire));
+	return t;
 }
 
 function post(a) {
@@ -233,9 +241,10 @@ function post(a) {
 		if (radio.state != 'ok') return { e: 'radio' };
 		let wire = `${name}: ${text}`;
 		if (length(wire) > mesh_bytes()) return { e: 'long' };
-		if (length(queue) >= QUEUE_MAX) return { e: 'full', wait: wait_for_tx(0) || 1 };
-		if (length(filter(queue, q => q.who == who))) return { e: 'queued', wait: wait_for_tx(length(queue) - 1) || 1 };
-		res.wait = wait_for_tx(length(queue));
+		let before = waiting(chan), mine = filter(queue, q => q.who == who)[0];
+		if (mine) return { e: 'queued', wait: wait_for_tx(mine.chan, index(waiting(mine.chan), mine)) || 1 };
+		if (length(before) >= QUEUE_MAX) return { e: 'full', wait: wait_for_tx(chan, 0) || 1 };
+		res.wait = wait_for_tx(chan, length(before));
 		let m = add(chan.area, { node: radio.node, name, text, ts: now(), own: true, state: 'queued' });
 		push(queue, { m, wire, who, chan, tries: 0 });
 		res.id = m.id;
@@ -347,10 +356,10 @@ function save_status() {
 	put_file('status.json', sprintf('%J', {
 		time: now(), radio: radio.state, node: radio.node, device: dev?.path || '',
 		connected: connected ? t - connected : 0, clock: dev ? t + dev.clock : 0,
-		channels: map(filter(CHANNELS, c => c.idx >= 0), c => ({ name: c.name, idx: c.idx, scope: c.scope })),
+		channels: map(filter(CHANNELS, c => c.idx >= 0), c => ({ name: c.name, idx: c.idx, scope: c.scope, gap: c.gap })),
 		domain_name: DOMAIN,
 		domain: domain ? sort(domain.peers(), (a, b) => a.ago - b.ago) : null,
-		send: SEND, gap: GAP, queue: length(queue), info, live, heard: list, fun,
+		send: SEND, queue: length(queue), info, live, heard: list, fun,
 	}));
 }
 
@@ -743,7 +752,7 @@ let want = {};
 try { want = json(env.SB_COMPANION || '{}'); } catch (e) { log('Einstellungen fuer das Modul unlesbar'); }
 
 // Boards mit eigenem Sendeverstaerker: hoechster Wert fuer "set tx", bei dem am Antennenanschluss
-// rund 26 dBm ankommen. Erlaubt sind 27 dBm ERP. Woher die Werte stammen, steht im README.
+// rund 26 dBm ankommen. Erlaubt sind 27 dBm ERP. Woher die Werte stammen, steht in docs/technik.md.
 const TX_LIMIT = [
 	[ /^Heltec V4/, 14 ],
 	[ /^Heltec T096/, 13 ],
@@ -924,17 +933,33 @@ connect = function() {
 	}
 };
 
+// So lange (Sekunden) sendet der Router nach dieser Nachricht in keinem Kanal: Sendedauer geteilt durch
+// Duty Cycle, bei 10 % also das Zehnfache. Auf ganze Sekunden, eine mehr, weil mono() abrundet.
+hold = function(wire) {
+	let sf = +(info.sf || want.sf || 8), bw = +(info.bw || want.bw || 62.5), cr = +(info.cr || want.cr || 8);
+	let duty = min(100, max(1, +(want.dutycycle || 10)));
+	let sym = (1 << sf) / (bw * 1000.0);
+	// Kopf, Scope, Pfadlaenge, Kanal-Hash und MAC, dann Zeit, Typ und "Modul: Name: Text" in Bloecken zu 16 Byte
+	let bytes = 9 + 16 * int((5 + length(radio.node) + 2 + length(wire) + 15) / 16);
+	let bits = 8 * bytes - 4 * sf + 44, per = 4 * (sf - (sym > 0.016 ? 2 : 0));
+	let air = (32 + 4.25 + 8 + max(0, int((bits + per - 1) / per)) * cr) * sym;
+	return int(air * 100 / duty) + 2;
+};
+
 pump = function() {
-	if (!length(queue) || radio.state != 'ok' || mono() - last_tx < GAP) return;
-	let q = queue[0];
-	if (q.busy) return;
+	let t = mono();
+	if (radio.state != 'ok' || t < air_free || length(filter(queue, q => q.busy))) return;
+	// Die aelteste, deren Kanal wieder darf. Ein langsamer Kanal haelt so keinen schnellen auf.
+	let q = filter(queue, q => t >= q.chan.next)[0];
+	if (!q) return;
 	if (q.tries >= 3) {
 		q.m.state = 'failed';
-		shift(queue);
+		queue = filter(queue, x => x != q);
 		return save(q.chan.area);
 	}
 	q.busy = true;
-	last_tx = mono();
+	air_free = t + hold(q.wire);
+	q.chan.next = max(air_free, t + q.chan.gap);
 	// Uhrzeit des Boards, wenn der Router keine hat. Nie zweimal dieselbe.
 	let ts = max(now() || (mono() + dev.clock), (dev.last_ts || 0) + 1);
 	dev.last_ts = ts;
@@ -966,8 +991,8 @@ pump = function() {
 
 uloop.init();
 
-if (length(filter(CHANNELS, c => !match(c.name, /^#[A-Za-z0-9._-]{1,30}$/) || !match(c.scope, /^[A-Za-z0-9-]{0,29}$/)))) {
-	log('kein gueltiger Kanal eingestellt (shoutbox.main.channel, "#kanal" oder "#kanal/scope")');
+if (length(filter(CHANNELS, c => !match(c.spec, /^#[A-Za-z0-9._-]{1,30}(\/[A-Za-z0-9-]{0,29}(\/[0-9]{0,4})?)?$/)))) {
+	log('kein gueltiger Kanal eingestellt (shoutbox.main.channel, "#kanal", "#kanal/scope" oder "#kanal/scope/abstand")');
 	exit(1);
 }
 

@@ -1,5 +1,5 @@
 need_boolean({'shoutbox', 'enabled'}, false)
-need_string_array_match({'shoutbox', 'channels'}, '^#[%w%._%-]+/?[%w%-]*$', false)
+need_string_array_match({'shoutbox', 'channels'}, '^#[%w%._%-]+/?[%w%-]*/?%d*$', false)
 need_boolean({'shoutbox', 'send'}, false)
 need_boolean({'shoutbox', 'domain'}, false)
 need_boolean({'shoutbox', 'usb'}, false)

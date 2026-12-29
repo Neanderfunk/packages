@@ -3,7 +3,8 @@ config shoutbox 'main'
 	# Hier nur eintragen, was an diesem Knoten anders sein soll, danach /etc/init.d/shoutbox restart.
 	# 0: Shoutbox auf diesem Knoten aus
 	#option enabled '0'
-	# '#kanal' oder '#kanal/scope'. Jeder Kanal wird ein eigener Bereich der Seite.
+	# '#kanal', '#kanal/scope' oder '#kanal/scope/abstand'. Jeder Kanal wird ein eigener Bereich der Seite.
+	# Abstand: Sekunden zwischen zwei Nachrichten in diesem Kanal, sonst gilt gap. Ohne Scope: '#kanal//10'
 	# Wer den Namen kennt, liest und schreibt mit.
 	#list channel '#kanal/scope'
 	# 0: nach draussen nur lesen
@@ -14,7 +15,8 @@ config shoutbox 'main'
 	#option usb '0'
 	# 1: Seite nur mit angeschlossenem MeshCore-Modul
 	#option need_module '1'
-	# Sekunden zwischen zwei Funknachrichten, fuer alle zusammen (mindestens 30)
+	# Sekunden zwischen zwei Nachrichten im selben Kanal, fuer alle zusammen (mindestens 10).
+	# Nach langen Nachrichten ist die Pause laenger, damit der Duty Cycle eingehalten wird
 	#option gap '60'
 	# Nachrichten je Bereich
 	#option keep '50'

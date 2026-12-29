@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nJS5age/UTEr0F5G1KcMT1YuopS1ahflJsyYDU6e/fU='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lejjHINbriA+X5b92uHwG3XY4J4Ei3OBrZxc0FnYKZo='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoutbox: Hilfe</title>
 <link rel="icon" href="data:,">
@@ -73,6 +73,7 @@ dd{margin:0}
 		<li><strong>Kein Internet-Gateway.</strong> Kein MQTT, kein zentraler Server, keine Verbindung zur MeshCore-App.</li>
 		<li><strong>Kein Repeater.</strong> Der Router stellt das Weiterleiten im Modul ab, solange er es einrichten darf.</li>
 		<li><strong>Nichts läuft von selbst hinüber.</strong> In einen MeshCore-Kanal kommt nur, was jemand dort eintippt.</li>
+		<li><strong>Nicht für die Ferne.</strong> In unserer Standardeinstellung öffnet sich die Seite nur im Mesh vor Ort.</li>
 		<li><strong>Kein Ersatz für ein eigenes MeshCore-Gerät.</strong> Mehrere Leute teilen sich hier ein Modul.</li>
 	</ul>
 
@@ -86,7 +87,7 @@ dd{margin:0}
 
 	<h2>Warum muss ich warten?</h2>
 	<ul>
-		<li>Über MeshCore geht nur wenig. Alle zusammen können nur alle <span data-v="gap">60</span> Sekunden eine Nachricht in die MeshCore-Kanäle senden. Deine wartet so lange.</li>
+		<li>Über MeshCore geht nur wenig. Zwischen zwei Nachrichten im selben Kanal ist deshalb Pause, für alle zusammen: <span data-v="gap">10 bis 60 Sekunden</span>. Nach langen Nachrichten dauert sie etwas länger. Deine Nachricht wartet so lange.</li>
 		<li>Nach jeder Nachricht sind 3 Sekunden Pause, und mehr als 5 pro Minute nimmt der Router von einem Gerät nicht an.</li>
 		<li>Über MeshCore passt weniger Text. Umlaute zählen doppelt, Emojis meist vierfach. Unten steht, wie viel noch geht.</li>
 	</ul>
@@ -152,6 +153,7 @@ dd{margin:0}
 		<li><strong>Not an internet gateway.</strong> No MQTT, no central server, no link to the MeshCore app.</li>
 		<li><strong>Not a repeater.</strong> The router turns off relaying in the module, as long as it is allowed to set it up.</li>
 		<li><strong>Nothing crosses over by itself.</strong> Only what someone types into a MeshCore channel goes there.</li>
+		<li><strong>Not for remote use.</strong> With our default settings the page only opens within the local mesh.</li>
 		<li><strong>Not a replacement for your own MeshCore device.</strong> Several people share one module here.</li>
 	</ul>
 
@@ -165,7 +167,7 @@ dd{margin:0}
 
 	<h2>Why do I have to wait?</h2>
 	<ul>
-		<li>MeshCore can carry very little. Everyone together can send only one message to the MeshCore channels every <span data-v="gap">60</span> seconds. Yours waits until then.</li>
+		<li>MeshCore can carry very little. So there is a pause between two messages in the same channel, shared by everyone: <span data-v="gap">10 to 60 seconds</span>. It is a little longer after long messages. Your message waits until then.</li>
 		<li>There is a 3 second pause after each message, and the router accepts no more than 5 per minute from one device.</li>
 		<li>Messages via MeshCore are shorter. Accented letters count double, most emojis count as four. The number at the bottom shows how much is left.</li>
 	</ul>
@@ -202,7 +204,7 @@ document.querySelectorAll('main').forEach(e => e.hidden = e.lang !== lang);
 document.querySelectorAll('.addr').forEach(e => { e.href = e.textContent = location.origin + '/'; });
 // Kanal, Abstand und Name des Moduls, wie sie auf diesem Router eingestellt sind
 fetch('data/state.json', { cache: 'no-cache' }).then(r => r.json()).then(s => {
-	const v = { channels: s.channels.map(c => c.name).join(', '), gap: s.gap, domain: s.domain, node: s.node ? ` („${s.node}“)` : '' };
+	const v = { channels: s.channels.map(c => c.name).join(', '), gap: s.channels.map(c => `${c.name} ${c.gap} ${lang === 'en' ? 'seconds' : 'Sekunden'}`).join(', '), domain: s.domain, node: s.node ? ` („${s.node}“)` : '' };
 	if (lang === 'en' && s.node) v.node = ` (“${s.node}”)`;
 	document.querySelectorAll('.node').forEach(e => { e.hidden = !s.node; e.querySelector('b').textContent = s.node; });
 	document.querySelectorAll('[data-v]').forEach(e => { if (v[e.dataset.v]) e.textContent = v[e.dataset.v]; });

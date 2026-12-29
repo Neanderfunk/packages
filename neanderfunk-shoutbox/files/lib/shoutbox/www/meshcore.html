@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-85WNqGtPXrYq2mcto4RRbQ8Qwb+CkTbxZX/vQaX6Gxo='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YVL0XEApPZbRWLquxScvK14G9v1/gVtAgLsDl6cg4bY='; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>MeshCore-Status</title>
@@ -220,7 +220,7 @@ function draw(s) {
 		[T.clock, s.clock ? new Date(s.clock * 1000).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) + (Math.abs(off) > 5 ? `, ${T.clockOff(num(off))}` : '') : ''],
 		[T.battery, has(l.battery) ? unit(l.battery / 1000, 'V', 2) : ''], [T.noise, has(l.noise) ? `${l.noise} dBm${i.rx_amp ? ` (${T.ampNote})` : ''}` : ''],
 		[T.last, has(l.rssi) && l.recv ? `RSSI ${l.rssi} dBm, SNR ${num(l.snr, 2)} dB` : ''], [T.txAir, air(l.tx_air)], [T.rxAir, air(l.rx_air)],
-		[T.queue, has(l.queue) ? String(l.queue) : ''], [T.sbQueue, String(s.queue)], [T.gap, s.send ? `${s.gap} s` : T.readonly],
+		[T.queue, has(l.queue) ? String(l.queue) : ''], [T.sbQueue, String(s.queue)], [T.gap, s.send ? s.channels.map(c => `${c.name} ${c.gap} s`).join(', ') : T.readonly],
 		[T.errors, has(l.errors) ? errs.join(', ') || (l.errors ? '0x' + l.errors.toString(16) : T.noErr) : '']]);
 	table('packets', !has(l.recv) ? [] : [[T.recv, `${num(l.recv)} (${T.split(num(l.recv_flood), num(l.recv_direct))})`],
 		[T.sent, `${num(l.sent)} (${T.split(num(l.sent_flood), num(l.sent_direct))})`], [T.bad, num(l.recv_errors)]]);

@@ -13,10 +13,10 @@ const data = {
 	mesh1: [],
 };
 const state = { run: 'x', active: true, radio: 'ok', node: NODE, send: true, channels: [{ area: 'mesh', name: '#neanderfunk' }, { area: 'mesh1', name: '#nrw' }],
-	domain: '#99_muster', peers: 2, gap: 60, bytes: 147, chars: 160, queue: 1, queue_max: 5, revs: { local: 1, domain: 1, mesh: 1, mesh1: 1 } };
+	domain: '#99_muster', peers: 2, bytes: 147, chars: 160, queue: 1, queue_max: 5, revs: { local: 1, domain: 1, mesh: 1, mesh1: 1 } };
 const heard = (name, snr, rssi, ago) => ({ id: name, name, snr, rssi, ago, n: 9 });
 const status = { time: T, radio: 'ok', node: NODE, device: '/dev/ttyACM0', connected: 93600, clock: T, domain_name: '#99_muster', domain: [{ node: 'Musterhaus-Sued', ago: 40 }, { node: 'Buergerhaus', ago: 130 }],
-	channels: [{ name: '#neanderfunk', idx: 1, scope: 'ffnef' }, { name: '#nrw', idx: 2, scope: 'de-nw' }], send: true, gap: 60, queue: 1,
+	channels: [{ name: '#neanderfunk', idx: 1, scope: 'ffnef', gap: 10 }, { name: '#nrw', idx: 2, scope: 'de-nw', gap: 60 }], send: true, queue: 1,
 	info: { key: '0123456789abcdef'.repeat(4), tx: 14, tx_max: 22, loc_shared: false, loc_set: false, telemetry: 0, manual_add: 1, freq: 869.618, bw: 62.5, sf: 8, cr: 8, proto: 14, contacts_max: 350, channels_max: 40, build: '03-Dec-2026', model: 'Heltec V4', version: 'v1.19.0', repeat: 0, path_mode: 2, channels_other: 1, region: 'de-nw', rx_delay: 0, airtime: 9, used_kb: 4, total_kb: 3169, rx_amp: true, contacts: 0 },
 	live: { battery: 4120, uptime: 93700, errors: 0, queue: 0, noise: -104, rssi: -88, snr: 6.5, tx_air: 21, rx_air: 4100, recv: 4210, sent: 14, sent_flood: 14, sent_direct: 0, recv_flood: 4180, recv_direct: 30, recv_errors: 60 },
 	heard: [heard('Wasserturm', 8, -78, 41), heard('Musterberg', -3.5, -101, 190), heard('Kirchturm Nord', -9.25, -108, 1500)],

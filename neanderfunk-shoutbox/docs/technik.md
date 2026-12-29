@@ -12,8 +12,10 @@ Einzelheiten für alle, die das Paket einsetzen, anpassen oder prüfen. Was die 
 - Die Seite zum MeshCore-Status zeigt keine PIN, kein Adressbuch und keine weiteren Kanäle des Moduls, nur deren Anzahl. Die Position steht dort nur, wenn das
   Modul sie auch aussendet. Gehörte Stationen: nur Repeater und Raum-Server mit Namen.
 - Beide Prozesse laufen als Benutzer `shoutbox`, nicht als root. Nachrichten liegen nur in `/tmp/shoutbox` und nie im Log.
-- Freie Namen ohne Prüfung. Je Gerät 3 s Abstand und 5 Nachrichten je Minute, lokal 40 je Minute für alle. Über MeshCore gilt ein gemeinsamer Abstand
-  (60 s), mit höchstens 5 Wartenden, einer je Gerät.
+- Freie Namen ohne Prüfung. Je Gerät 3 s Abstand und 5 Nachrichten je Minute, lokal 40 je Minute für alle. Über MeshCore gilt je Kanal ein gemeinsamer Abstand
+  (Vorgabe 60 s), mit höchstens 5 Wartenden je Kanal und einer Nachricht je Gerät. Ein langsamer Kanal hält einen schnellen nicht auf.
+- **Sendezeit:** Nach jeder Nachricht sendet der Router in keinem Kanal, bis ihre Sendedauer höchstens den Anteil `dutycycle` (10 %) ausmacht. Die Dauer rechnet er aus Länge, SF, Bandbreite und
+  Coding Rate des Moduls: kurz rund 0,7 s, voll knapp 2 s. Das begrenzt nur, was über die Shoutbox gesendet wird.
 - Fehlende Kanäle kommen auf freie Plätze des Moduls. Ist keiner frei, fehlt der Bereich auf der Seite, ohne den ersten Kanal startet nichts. Belegte Plätze und "Public" (Platz 0) bleiben unberührt.
 - Mit Scope leiten nur Repeater weiter, die diese Region kennen. Ohne Angabe gilt der Default Scope des Moduls.
 - **Länge über MeshCore:** 160 Byte einschließlich `Modulname: Nick: `, für Nick und Text zusammen höchstens 150. Ein kurzer Modulname schafft Platz. Umlaute zählen doppelt.
@@ -64,7 +66,7 @@ Wo das Paket installiert ist, ist die Shoutbox eingeschaltet. Vorgaben für alle
 
     shoutbox = {
       enabled = true,
-      channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
+      channels = { '#neanderfunk/ffnef/10', '#nrw/de-nw' },
     },
 
 Das sind die Kanäle des Neanderfunks. Andere Communitys tragen hier eigene ein, siehe [Eigene Kanäle für eure Community](../README.md#eigene-kanäle-für-eure-community).
@@ -74,12 +76,12 @@ Was am Knoten in `/etc/config/shoutbox` steht, gewinnt und übersteht Updates. N
 | `site.conf` | uci (`shoutbox.main`) | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `enabled` | `enabled` | an | Shoutbox auf diesem Knoten ein oder aus |
-| `channels` | `channel` (Liste) | keine | `#kanal` oder `#kanal/scope`. Jeder Kanal ist ein eigener Bereich der Seite. Wer den Namen kennt, liest und schreibt mit. Ohne Kanäle bleibt das MeshCore-Modul ungenutzt |
+| `channels` | `channel` (Liste) | keine | `#kanal`, `#kanal/scope` oder `#kanal/scope/abstand` (ab Version 5), ohne Scope `#kanal//abstand`. Jeder Kanal ist ein eigener Bereich der Seite. Wer den Namen kennt, liest und schreibt mit. Ohne Kanäle bleibt das MeshCore-Modul ungenutzt |
 | `usb` | `usb` | an | aus: Der Dienst fasst den USB-Anschluss nicht an, dann ohne MeshCore |
 | `send` | `send` | an | aus: nach draußen nur lesen |
 | `domain` | `domain` | an | Domainfunk ein oder aus |
 | `need_module` | `need_module` | aus | an: Seite nur mit MeshCore-Modul |
-| `gap` | `gap` | 60 | Sekunden zwischen zwei MeshCore-Nachrichten, mindestens 30 |
+| `gap` | `gap` | 60 | Sekunden zwischen zwei Nachrichten im selben MeshCore-Kanal, mindestens 10. Gilt für Kanäle ohne eigenen Abstand |
 | `keep` | `keep` | 50 | Nachrichten je Bereich |
 | `port` | `port` | 8869 | TCP-Port der Seite. In der `site.conf` nicht ändern, siehe [Reichweite](#reichweite) |
 | – | `device` | leer | festes Gerät, sonst das erste passende `ttyACM*` oder `ttyUSB*` |
@@ -119,7 +121,7 @@ jede Änderung steht im Log. Neu starten muss das Modul dafür nicht. **Auch ein
 Beispiel für die `site.conf`:
 
     shoutbox = {
-      channels = { '#neanderfunk/ffnef', '#nrw/de-nw' },
+      channels = { '#neanderfunk/ffnef/10', '#nrw/de-nw' },
       companion = { name_prefix = 'DE-NW-FFNEF-', tx = 14 },
     },
 
@@ -222,6 +224,7 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
     tests/verstaerker.sh <ssh-Skript> <Board-Log> <Steuer-FIFO>   # Sendeleistung je Board, gleicher Aufbau, 24 Prüfungen, rund 2 min
     tests/csp.py --check                                 # passt die Skript-Prüfsumme in den Seiten?
     tests/pruefen.sh <ssh-Skript> <FIFO> <Board-Log>     # 43 Prüfungen, unter 1 min
+    tests/abstand.sh <ssh-Skript> <Board-Log>            # Sendeabstand je Kanal und Sendezeit, 14 Prüfungen, rund 2 min
     tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min
     tests/ohne_modul.sh <ssh A> <ssh B>                  # Betrieb ohne MeshCore-Modul, 9 Prüfungen, rund 40 s
     tests/position.sh <ssh-Skript> <Board-Log>           # Standort im Modul setzen und löschen, 13 Prüfungen, rund 1 min
