@@ -197,7 +197,7 @@ Ohne Unit: `nft delete table bridge shoutbox`, bei `tc` je Schnittstelle `tc fil
 - **Kein Schutz gegen Absicht.** Die Regel hält normale Browser ab. Wer es darauf anlegt, kommt an ihr vorbei.
 - **Vor Ort kann sie zu viel sperren.** Wählt batman-adv zwischen zwei benachbarten Routern den Weg über den Tunnel, ist die Seite auch dort zu.
   Sind die Ports der Bridge nicht isoliert, passiert das eher: Die Router sehen sich dann über die Tunnel als direkte Nachbarn. Im Test war die Seite so auch zwischen zwei per Kabel verbundenen Routern zu, mit isolierten
-  Ports nicht.
+  Ports nicht. Verbietet stattdessen ebtables das Weiterleiten in der Bridge (`FORWARD` auf `DROP`), blieb sie in der eigenen Wolke im Test ebenfalls offen.
 - **Der Port muss passen.** Ändert ihr `port` in der `site.conf`, muss er auch in der Regel stehen. Vor Paketversion 3 lag die Seite auf TCP 8080, dort greift die Regel nicht.
 - **Die Regel hängt am Paketformat von batman-adv** (Version 15 des Protokolls). Nach einem größeren Update noch einmal prüfen.
 
