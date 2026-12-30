@@ -197,6 +197,7 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
 | `wifi_firmware` | mt76-WLAN-Firmware abgestürzt, siehe unten | Reboot |
 | `ath10k_rxhang` | ath10k-RX-Ring korrupt, Restart-Schleife der Firmware oder Treiber hat aufgegeben, 5 GHz hängt | Reboot |
+| `mt76_restart` | WLAN-Chip antwortet nicht mehr oder wurde vom Treiber neu gestartet (MT7612E, MT7603E, 2.4 GHz des MT7628), siehe unten | nur geloggt |
 | `psgmii` | Ethernet-Kalibrierung beim Boot gescheitert (ipq40xx), alle Ports tot, siehe unten | ein Reboot, danach nur noch geloggt |
 | `eth_tx_stall` | Ethernet-TX hängt nach einem Transmit Timeout, siehe unten | Reboot, in der Vorgabe nur geloggt |
 | `logremote` | Remote-Syslog-Socket mit veralteter oder ohne Quelladresse, siehe unten | Restart der logread-Instanz |
@@ -554,6 +555,33 @@ war also kein Kernel-Freeze: procd lief weiter und fütterte, während Konsole,
 Netz und WLAN tot waren. Auch micrond kam nicht mehr dran, in diesem
 Endzustand kann der Check also nichts tun. Er muss die Restart-Schleife
 erwischen, solange das System noch lebt.
+
+### Ausfall des WLAN-Chips (`mt76_restart`)
+
+Bei den Treibern `mt76x2e` (MT7612E, 5 GHz), `mt7603e` (MT7603E) und `mt76_wmac`
+(2.4 GHz des MT7628) kommt es vor, dass der Chip nicht mehr antwortet und der
+Treiber ihn neu startet:
+
+    mt76x2e 0000:01:00.0: MCU message 1f (seq 11) timed out
+    ieee80211 phy1: Hardware restart was requested
+
+Der Check zählt beide Zeilen je Radio, die zweite steht manchmal allein. Er
+meldet, was seit dem letzten Lauf dazugekommen ist, und greift nicht ein: Meist
+läuft das Radio danach weiter. Die Meldung kommt auch unter
+`reboot_uptime_min`.
+
+    [mt76_restart] phy1 (mt76x2e): 3 MCU timeouts, 2 chip restarts since last check, 5 events since boot, last at uptime 8140s, load now 0.04 0.10 0.12, no action taken, tssi -1 (0x1b0f043f)
+
+Beim MT7612E steht der Stand der Sendeleistungsregelung (TSSI) dabei, und einen
+Lauf später (rund 7 Minuten) noch einmal. Nach einem Neustart des Chips kann die
+Regelung bis zum Anschlag laufen, das 5-GHz-Radio sendet dann mehrere dB zu
+schwach ([openwrt/mt76#1156](https://github.com/openwrt/mt76/issues/1156)). `iw`
+zeigt das nicht, dort steht nur der Sollwert. Gesunde Geräte lagen bei -1 bis -3
+(R6120, Mi Router 4A und 4A Gigabit, 30.12.2026), der Anschlag ist -32. Auf
+eigenen Knoten wurde er bisher nicht gesehen.
+
+Ältere Zeilen fallen aus dem Ringpuffer. Der Check merkt sich deshalb den
+Kernel-Zeitstempel der jüngsten gezählten Zeile (`/tmp/hotfix.mt76-restart`).
 
 ### Ethernet nach dem Boot tot (`psgmii`)
 

@@ -152,9 +152,39 @@ fi
 # erster Start nach einem sysupgrade; der Neustart danach war in Ordnung).
 # psgmii=2: gescheitert, 1: Kalibrierung lief ohne diesen Fehler, 0: nichts zu
 # sehen (anderes Geraet oder die Zeilen sind aus dem Ringpuffer gefallen).
+#
+# mt76_restart: Der WLAN-Chip antwortet nicht mehr ("MCU message NN (seq N)
+# timed out") oder der Treiber startet ihn neu ("ieee80211 phyN: Hardware
+# restart was requested", manchmal die einzige Zeile). Betrifft MT7612E
+# (mt76x2e), MT7603E (mt7603e) und das 2.4-GHz-Radio des MT7628 (mt76_wmac).
+# Nur Meldung, kein Neustart: Meist laeuft das Radio danach weiter. Beim MT7612E
+# steht der Stand der Sendeleistungsregelung dabei, siehe mt76_tssi. Neu ist,
+# was einen juengeren Kernel-Zeitstempel hat als beim letzten Lauf.
+#
+# mt76_phys: "phy|Treiber|Geraet" je Radio mit einem dieser Treiber
+mt76_phys='' ; mt76_state=/tmp/hotfix.mt76-restart ; mt76_last=0 ; mt76_total=0
+if ! check_disabled mt76_restart ; then
+  for p in /sys/class/ieee80211/phy* ; do
+    drv="$(readlink "$p/device/driver")" ; drv="${drv##*/}"
+    case "$drv" in
+      mt76x2e|mt7603e|mt76_wmac)
+        dev="$(readlink "$p/device")"
+        mt76_phys="$mt76_phys ${p##*/}|$drv|${dev##*/}" ;;
+    esac
+  done
+  [ -r "$mt76_state" ] && read -r mt76_last mt76_total < "$mt76_state"
+fi
 kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0 ; psgmii=0
-if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang || ! check_disabled psgmii ; then
-  set -- $(dmesg 2>/dev/null | awk '
+if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang || ! check_disabled psgmii || [ -n "$mt76_phys" ] ; then
+  set -- $(dmesg 2>/dev/null | awk -v mt="$mt76_phys" -v last="${mt76_last:-0}" '
+    function mt76(i, z,   s) {
+      s = $0 ; sub(/^\[ */, "", s) ; sub(/\].*/, "", s)
+      if (s + 0 > last + 0) { cnt[i, z]++ ; new = s }
+    }
+    BEGIN {
+      n = split(mt, m, " ") ; new = last
+      for (i = 1; i <= n; i++) { split(m[i], x, "|") ; phy[i] = x[1] ; dev[i] = x[3] }
+    }
     /Kernel bug/ { k = 1 }
     /ath/ && /alloc of size/ && /failed/ { a = 1 }
     /ksoftirqd/ && /page allocation failure/ { s = 1 }
@@ -163,9 +193,57 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
     /ath10k/ && (/will shutdown driver/ || /device is wedged/) { w = 1 }
     /PSGMII calibration!/ && !p { p = 1 }
     /PSGMII/ && /recalibration attempts did not help/ { p = 2 }
-    END { print k + 0, a + 0, s + 0, r + 0, f + 0, w + 0, p + 0 }')
+    n && /MCU message/ && /timed out/ { for (i = 1; i <= n; i++) if (index($0, " " dev[i] ": ")) mt76(i, "t") }
+    n && /Hardware restart was requested/ { for (i = 1; i <= n; i++) if (index($0, " " phy[i] ": ")) mt76(i, "r") }
+    END {
+      printf "%d %d %d %d %d %d %d %s", k, a, s, r, f, w, p, new
+      for (i = 1; i <= n; i++) if (cnt[i, "t"] + cnt[i, "r"]) printf " %s|%d|%d", m[i], cnt[i, "t"], cnt[i, "r"]
+      print ""
+    }')
   kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
   ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}" ; ath10k_wedged="${6:-0}" ; psgmii="${7:-0}"
+  mt76_new="${8:-0}"
+  [ $# -ge 8 ] && shift 8 || set --
+else
+  set --
+fi
+# Stand der Sendeleistungsregelung (TSSI) eines MT7612E, Register 0x13a8, Bits
+# 5:0 mit Vorzeichen. Gesund -1 bis -3; -32 ist der Anschlag, das 5-GHz-Radio
+# sendet dann mehrere dB zu schwach (openwrt/mt76 Issue 1156). iw zeigt davon
+# nichts, dort steht nur der Sollwert. Das Schreiben auf regidx waehlt nur das
+# Register aus, am Chip aendert es nichts.
+mt76_tssi() {
+  local d="/sys/kernel/debug/ieee80211/$1/mt76" v=''
+  tssi=''
+  [ -e "$d/regidx" ] && echo 0x13a8 2>/dev/null > "$d/regidx" && read -r v < "$d/regval" 2>/dev/null
+  case "$v" in 0x*) ;; *) return 1 ;; esac
+  tssi=$((v & 63))
+  [ "$tssi" -gt 31 ] && tssi=$((tssi - 64))
+  [ "$tssi" = -32 ] && tssi="$tssi, at its lower limit, 5GHz tx power too low"
+  tssi="tssi $tssi ($v)"
+}
+# Zweiter Wert einen Lauf (~7 min) nach dem Vorfall: Die Regelung braucht rund
+# 50 s bis zum Anschlag, der erste Wert kann noch gut aussehen.
+if [ -n "$mt76_phys" ] ; then
+  if [ -r "$mt76_state.tssi" ] ; then
+    read -r mt76_again < "$mt76_state.tssi"
+    rm -f "$mt76_state.tssi"
+    for p in $mt76_again ; do
+      mt76_tssi "$p" && logger -s -t "$HOTFIX_TAG" -p 4 "[mt76_restart] $p: one run after the chip failure: $tssi"
+    done
+  fi
+  mt76_again=''
+  [ $# -gt 0 ] && read -r mt76_load < /proc/loadavg
+  # $1..: "phy|Treiber|Geraet|Timeouts|Neustarts", nur Radios mit neuen Vorfaellen
+  for p in "$@" ; do
+    phy="${p%%|*}" ; p="${p#*|}" ; drv="${p%%|*}" ; p="${p#*|}" ; p="${p#*|}"
+    mt76_total=$((mt76_total + ${p%|*} + ${p#*|}))
+    tssi=''
+    [ "$drv" = mt76x2e ] && mt76_tssi "$phy" && mt76_again="$mt76_again $phy"
+    logger -s -t "$HOTFIX_TAG" -p 4 "[mt76_restart] $phy ($drv): ${p%|*} MCU timeouts, ${p#*|} chip restarts since last check, $mt76_total events since boot, last at uptime ${mt76_new%.*}s, load now ${mt76_load% * *}, no action taken${tssi:+, $tssi}"
+  done
+  [ $# -gt 0 ] && echo "$mt76_new $mt76_total" > "$mt76_state"
+  [ -n "$mt76_again" ] && echo "$mt76_again" > "$mt76_state.tssi"
 fi
 # batman-adv-Crash beim Entfernen eines Interface in bestimmten
 # Konfigurationen
