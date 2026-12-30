@@ -119,6 +119,10 @@ Nachbarn, Scans, Namen, Anfragen an die Statusseite, Downloads.
       Den ersten Port ändern nahm die ganze Gruppe mit.)*
 - [ ] Bleibt etwas übrig, wenn das Paket später wieder entfällt (Marker,
       uci-Abschnitte, `sysupgrade.conf`)?
+- [ ] **Dauerdienst in ucode:** Ruft er regelmäßig `gc()` auf? ucode zählt
+      Verweise und gibt damit fast alles sofort frei, aber nicht, was im Kreis
+      aufeinander verweist. Dafür reicht eine Funktion, die sich selbst als
+      Callback übergibt. *(Shoutbox: ein Objekt je Abfrage, 270 kB am Tag.)*
 
 ### Mehr als einer
 
@@ -168,6 +172,10 @@ Knoten neu starten, so ap-timer und linkcheck. Vor der Übernahme den Feed danac
       mitredet oder Prozesse dauerhaft laufen lässt.
 - [ ] **Länger als ein Cron-Zyklus** laufen lassen, danach Log, freien RAM und
       Prozessliste mit vorher vergleichen.
+- [ ] **Dauerdienste 24 Stunden messen,** `VmRSS` stündlich und mit der
+      Hardware, für die sie da sind. Entscheidend ist, ob die Kurve flach wird.
+      *(Das Leck der Shoutbox gab es nur mit MeshCore-Modul.)* Bei ucode zeigt
+      `gc("count")` schon nach Minuten, ob die Zahl der Objekte wächst.
 - [ ] **Ohne Reste testen:** geänderte Fassungen per `mount -o bind` aus
       `/tmp` einhängen, nach dem nächsten Reboot ist alles wie vorher. Befehle,
       die selbst `uci commit` machen (etwa `portrole`), sind davon nicht
