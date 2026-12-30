@@ -231,3 +231,26 @@ Der Browser fragt alle 4 s eine kleine Datei ab. Die Statusseite fragt alle 10 s
     tests/domain.sh <ssh-Skript A> <ssh-Skript B>        # Domainfunk zwischen zwei Geräten, 17 Prüfungen, rund 1 min
     tests/ohne_modul.sh <ssh A> <ssh B>                  # Betrieb ohne MeshCore-Modul, 9 Prüfungen, rund 40 s
     tests/position.sh <ssh-Skript> <Board-Log>           # Standort im Modul setzen und löschen, 13 Prüfungen, rund 1 min
+
+## Versionen
+
+Was sich von Version zu Version geändert hat und woran es auffiel. Gedacht auch als Merkhilfe, mit welchen Schritten bei einem neuen, umfangreichen Paket zu rechnen ist.
+
+| Version | Datum | Änderung | Anlass |
+|---|---|---|---|
+| 1 | 29.12.2026 | Erste Fassung im Feed: Seite, Domainfunk, MeshCore-Kanäle. Unter derselben Nummer folgten: Einstellungen aus der `site.conf`, MeshCore-Modul einrichten samt Seite im Config-Mode, Sendeleistung bei Boards mit Verstärker begrenzen | Planung |
+| 1 | 29.12.2026 | Rechte der ubus-ACL fest auf 0644, kein Start per Hotplug vor dem Syslog. **Die Nummer blieb versehentlich gleich,** apk hätte diese Änderungen nicht als Update geholt | erster Test im gebauten Image auf einem Router |
+| 2 | 29.12.2026 | Multicast-Freigabe wirkt gleich nach `apk add`, `apk del` räumt Firewall- und Filterregeln wieder weg | erster Test als gebautes Paket: installieren, Upgrade, entfernen |
+| 3 | 29.12.2026 | Seite von TCP 8080 auf 8869, der Domainfunk bleibt auf UDP 8080. Repeat im MeshCore-Modul wird ausgeschaltet | die Seite soll sich an den Supernodes getrennt sperren lassen |
+| 4 | 29.12.2026 | Hilfe nennt die Adresse des Routers zum Merken | Wunsch aus der Nutzung |
+| 5 | 29.12.2026 | Sendeabstand je Kanal (`#kanal/scope/abstand`), Grenze für die Sendezeit. Ältere Versionen starten mit der dritten Angabe nicht | Rückmeldung aus der MeshCore-Community |
+| 6 | 29.12.2026 | Neutrale Vorgaben: Namensanfang `DE-FF-`, Region des Moduls bleibt | unsere eigenen Werte gehören in die `site.conf`, nicht ins Paket |
+| 7 | 29.12.2026 | Statistik zählt verworfene Nachrichten: Direktnachrichten, "Public", weitere Kanäle | Verworfenes war für niemanden sichtbar |
+| 8 | 30.12.2026 | Speicherleck mit MeshCore-Modul behoben (rund 270 kB am Tag), Domainfunk fragt Verpasstes nach 5 und 10 s erneut an | Speichermessung über 24 Stunden, Neustart im Test mit zwei Routern |
+
+Was sich daraus für das nächste Paket mitnehmen lässt:
+
+- **Früh als gebautes Paket testen,** nicht nur mit kopierten Dateien. Dateirechte, gekürzte Lua-Dateien und die Skripte beim Installieren und Entfernen zeigen ihre Fehler erst dort.
+- **Mindestens 24 Stunden laufen lassen,** mit der Hardware, um die es geht. Das Speicherleck trat ohne MeshCore-Modul nicht auf und fiel in kurzen Tests nicht auf.
+- **Ports, Format der Einstellungen und Vorgaben vor der ersten Verteilung klären.** Später brauchen sie eine abgestimmte Umstellung.
+- **Bei jeder Änderung am Paket `PKG_VERSION` erhöhen** und hier eine Zeile ergänzen. Reine Doku braucht beides nicht.
