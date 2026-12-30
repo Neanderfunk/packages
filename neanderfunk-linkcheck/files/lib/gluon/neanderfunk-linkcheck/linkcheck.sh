@@ -54,14 +54,25 @@ valuecheck ()
       # up", bevor es sich gesetzt hatte. Minutenlanges Thrashing, und der
       # Neustart bekam nie eine faire Chance. Die Strikes werden weiter pro
       # Check gezaehlt, die Eskalation zum 4. (Reboot) bleibt also gleich.
+      #
+      # Der 3. Strike gilt erst als verbraucht, wenn das WLAN wirklich neu
+      # gestartet wurde. Sonst zaehlte ein Ausfall aus der ersten Stunde ueber
+      # die 3 hinaus, und der Knoten rebootete nach Ablauf der Sperre sofort,
+      # ohne den milderen Neustart je versucht zu haben.
       if ! uptime_ok ; then
+        rm -f "${pb}.linkpb.3"
         no_action_yet "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}"
       elif [ -n "${wifi_restarted}" ] ; then
         logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}, wifi already restarted this run"
       elif ! wifi_lock ; then
         # gemeinsame Sperre, siehe common.sh. wifi_restarted bleibt ungesetzt:
-        # der Neustart ist nicht passiert, also darf ihn der naechste Lauf
-        # nachholen.
+        # der Neustart ist nicht passiert, also holt ihn der naechste Lauf
+        # nach. Nur einmal: Gibt jemand die Sperre nicht mehr her, soll das
+        # den Reboot nicht fuer immer aufhalten.
+        if [ ! -e "${pb}.linkpb.wait" ] ; then
+          : > "${pb}.linkpb.wait"
+          rm -f "${pb}.linkpb.3"
+        fi
         logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}, but another check is already restarting wifi"
       else
         logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}, wifi restart"
@@ -642,6 +653,18 @@ ll_of_mac() { # aa:bb:cc:dd:ee:ff -> fe80::a8bb:ccff:fedd:eeff
   printf 'fe80::%x%s:%sff:fe%s:%s%s\n' $(( 0x$1 ^ 2 )) "$2" "$3" "$4" "$5" "$6"
 }
 
+# Eine Antwort genuegt, aber sie darf dauern: Auf einem vollen Kanal wurden
+# am 28.12.2026 Laufzeiten bis 1,6 s gemessen, und mit nur einer Sekunde
+# Geduld galt ein bloss langsamer Funk als tot, bis zum Reboot. Deshalb erst
+# die schnelle Probe (gesunde Peers antworten in Millisekunden), und nur bei
+# Schweigen eine geduldige, hoechstens 8 s.
+ll_ping() { # dev, Link-Local-Adresse, quick|slow
+  case "$3" in
+    quick) ping6 -c 2 -W 1 -w 3 -I "$1" "$2" >/dev/null 2>&1 ;;
+    *)     ping6 -c 3 -W 5 -w 8 -I "$1" "$2" >/dev/null 2>&1 ;;
+  esac
+}
+
 checkgroup='mesh_unicast'
 if ! check_disabled "$checkgroup" ; then
   linkname='meshunicast'
@@ -653,13 +676,18 @@ if ! check_disabled "$checkgroup" ; then
       *) mesh_station_dump "$dev" "$dump" || continue ;;
     esac
     tried=0 ; wert=0
-    for mac in $(mesh_peers "$mesh_radio" "$dump" | head -n 3) ; do
-      ll=$(ll_of_mac "$mac") || continue
-      tried=$((tried + 1))
-      if ping6 -c 2 -W 1 -w 3 -I "$dev" "$ll" >/dev/null 2>&1 ; then
-        wert=2
-        break
-      fi
+    peers=$(mesh_peers "$mesh_radio" "$dump" | head -n 3)
+    # erst alle schnell: antwortet nur der erste nicht, kostet das kaum Zeit
+    for probe in quick slow ; do
+      tried=0
+      for mac in $peers ; do
+        ll=$(ll_of_mac "$mac") || continue
+        tried=$((tried + 1))
+        if ll_ping "$dev" "$ll" "$probe" ; then
+          wert=2
+          break 2
+        fi
+      done
     done
     [ "$tried" -gt 0 ] || continue
     [ "$wert" -eq 0 ] && logger -s -t "neanderfunk-linkcheck" -p 5 "[mesh_unicast] $dev: $tried mesh peers established, none answers unicast"
@@ -682,10 +710,11 @@ fi
 # die naechste veraltete Sitzung erzeugt. Kernel-Fix: mac80211 "mesh: tear
 # down BA sessions when the peer link goes down" (Florian Maurer).
 #
-# Hier je Peer: Jeder Peer im Zustand ESTAB bekommt zwei Pings an seine
-# Link-Local-Adresse (parallel). Scharf ist ein Peer, wenn er in dieser
-# Laufzeit schon einmal geantwortet hat oder batman ihn auf dem Interface
-# als Nachbarn fuehrt (dann ist es ein Gluon-Knoten, und der antwortet).
+# Hier je Peer: Jeder Peer im Zustand ESTAB wird an seiner Link-Local-Adresse
+# angepingt (parallel, ll_ping: schnell, bei Schweigen noch einmal
+# geduldig). Scharf ist ein Peer, wenn er in dieser Laufzeit schon einmal
+# geantwortet hat oder batman ihn auf dem Interface als Nachbarn fuehrt
+# (dann ist es ein Gluon-Knoten, und der antwortet).
 # Bleibt ein scharfer Peer zwei Laeufe hintereinander stumm, wird nur sein
 # Stationseintrag geloescht: "iw dev <mesh> station del <mac>". Der Link
 # steht in Sekunden neu, mit frischen Sitzungen. Hoechstens einmal je Peer
@@ -713,7 +742,7 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
       ll=$(ll_of_mac "$mac") || continue
       k="$pdir/$dev.$(echo "$mac" | sed 's/://g')"
       rm -f "$k.ok"
-      ( ping6 -c 2 -W 1 -w 3 -I "$dev" "$ll" >/dev/null 2>&1 \
+      ( { ll_ping "$dev" "$ll" quick || ll_ping "$dev" "$ll" slow ; } \
         && : > "$k.ok" ) 200>&- &
       pings="$pings $!"
     done

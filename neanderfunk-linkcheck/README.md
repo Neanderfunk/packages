@@ -201,9 +201,13 @@ Sie haben verschiedene Aufgaben und werden getrennt eingestellt:
 | `reboot_uptime_min` (Vorgabe 60 min) | Die Checks laufen und **melden, was sie finden**, unternehmen aber nichts: kein Reboot, kein wifi restart, kein Neuaufbau des Netzes. Die Log-Zeile sagt das ausdrücklich und nennt den Key, der es zurückgehalten hat. |
 | oberhalb beider | Normalbetrieb. |
 
-Die Strikes zählen weiter, solange nichts unternommen wird. Ein Problem, das
-noch besteht, wenn der Knoten `reboot_uptime_min` überschreitet, wird also
-sofort behandelt, statt dass die Zählung von vorn beginnt.
+Solange nichts unternommen wird, bleiben die Checks mit den Stufen aus der
+Tabelle oben beim dritten Strike stehen. Ein Problem, das noch besteht, wenn der
+Knoten `reboot_uptime_min` überschreitet, wird also sofort behandelt, aber
+zuerst mit dem wifi restart; erst wenn der nicht hilft, folgt beim nächsten Lauf
+der Reboot. Dasselbe gilt für einen Lauf, in dem gerade ein anderer Check das
+WLAN neu startet. Die Checks in `gateway.sh` kennen keinen wifi restart, ihre
+Strikes zählen einfach weiter.
 
 Was es loggt, und wie oft
 -------------------------
@@ -273,6 +277,12 @@ Geschichte
   vier Runs.
 - `no_gateway` und `ipv6_anycast` lagen früher in neanderfunk-hotfix.
 - Ab Version 3 kam `mesh_peer_unicast` dazu.
+- Bis Version 3 warteten `mesh_unicast` und `mesh_peer_unicast` nur eine Sekunde
+  auf eine Antwort. Auf einem überlasteten Kanal (gemessen bis 1,6 s) führte das
+  zu unnötigen wifi restarts und Reboots. Seit Version 4 folgt auf eine stumme
+  schnelle Probe eine geduldige.
+- Bis Version 3 rebootete ein Knoten, dessen Ausfall in der ersten Stunde nach
+  dem Boot begann, ohne vorher den wifi restart zu versuchen.
 
 Beispiel aus der Anfangszeit (2016, damals noch als gluon-linkcheck mit
 IBSS-Mesh und einer Stufe weniger; WLAN absichtlich abgeschaltet):
