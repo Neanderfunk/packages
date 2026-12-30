@@ -162,7 +162,7 @@ Die Shoutboxen einer Freifunk-Domain tauschen sich direkt aus, JSON per UDP Port
 | Paket | Wohin | Inhalt |
 |---|---|---|
 | `hi` | alle, per Multicast an `ff05::2:8080`, beim Start und alle 5 min | Name des Routers, Kennungen der letzten 50 Nachrichten |
-| `want` | einer | Kennungen, die mir fehlen |
+| `want` | einer | Kennungen, die mir fehlen. Kommt nicht alles an, nach 5 und 10 Sekunden noch einmal |
 | `msg` | jede Shoutbox einzeln | Kennung, Router, Name, Text, Alter in Millisekunden |
 | `ack` | Absender | angekommen, sonst bis zu zwei Wiederholungen |
 

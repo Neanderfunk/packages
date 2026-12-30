@@ -1057,6 +1057,8 @@ uloop.interval(1000, () => {
 		for (let k in keys(heard)) if (mono() - heard[k].last > HEARD_SEC) delete heard[k];
 	}
 	if (ticks % 3600 == 0 && radio.state == 'ok') sync_time();
+	// Was im Kreis aufeinander verweist, etwa step() in sync(), gibt ucode nicht von allein frei.
+	if (ticks % 3600 == 1800) gc();
 });
 
 uloop.run();

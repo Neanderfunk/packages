@@ -22,6 +22,7 @@ const STORE_MAX = 50, KNOWN_MAX = 600;           // "hi" mit 50 Kennungen bleibt
 const PEERS_MAX = 64;
 const AGE_MAX = 86400000;                        // Alter in Millisekunden, Aelteres nimmt niemand mehr an
 const RETRY = [ 2, 4, 8 ];                       // Sekunden bis zur naechsten Wiederholung
+const WANT_AGAIN = 5, WANT_TRIES = 3;            // Sekunden bis zur erneuten Bitte, wie oft
 const PER_TICK = 10;                             // nachgereichte Nachrichten je Sekunde und Teilnehmer
 // je Minute: Pakete eines Teilnehmers, neue Nachrichten eines Teilnehmers und von allen zusammen
 const PEER_PACKETS = 200, PEER_NEW = 20, NEW_PER_MIN = 60;
@@ -96,7 +97,7 @@ export function create(o) {
 		let p = peers[addr], t = o.mono();
 		if (!p) {
 			if (length(peers) >= PEERS_MAX) return null;
-			p = peers[addr] = { node: '', since: t, last: t, direct: null, asked: null, missed: 0, answered: -100, start: t, count: 0, fresh: 0, queue: [] };
+			p = peers[addr] = { node: '', since: t, last: t, direct: null, asked: null, want: null, missed: 0, answered: -100, start: t, count: 0, fresh: 0, queue: [] };
 		}
 		if (t - p.start >= 60) { p.start = t; p.count = 0; p.fresh = 0; }
 		if (++p.count > PEER_PACKETS) return null;
@@ -119,7 +120,10 @@ export function create(o) {
 			wanted[id] = t;
 			push(missing, id);
 		}
-		if (length(missing)) send(addr, { t: 'want', ids: missing });
+		if (length(missing)) {
+			send(addr, { t: 'want', ids: missing });
+			p.want = { ids: missing, at: t, tries: 0 };
+		}
 		// Auf einen Rundruf hin: Wem etwas fehlt, der erfaehrt es gleich. Und von Zeit zu Zeit
 		// nachfragen, ob der andere noch direkt antwortet. Auf Einzelnes nur, wenn er fragt,
 		// sonst antworten sich zwei endlos.
@@ -240,6 +244,16 @@ export function create(o) {
 				if (p.asked != null && t - p.asked >= 5) { p.asked = null; if (++p.missed >= 2) p.direct = null; }
 			for (let addr, p in peers)
 				for (let i = 0; i < PER_TICK && length(p.queue); i++) send_msg(addr, shift(p.queue));
+			// Gebeten, aber nicht alles angekommen: noch einmal, nicht erst nach dem naechsten Rundruf
+			for (let addr, p in peers) {
+				if (!p.want || t - p.want.at < WANT_AGAIN) continue;
+				let ids = filter(p.want.ids, id => !known[id]);
+				if (!length(ids) || ++p.want.tries >= WANT_TRIES) { p.want = null; continue; }
+				p.want.ids = ids;
+				p.want.at = t;
+				for (let id in ids) wanted[id] = t;
+				send(addr, { t: 'want', ids });
+			}
 			let gone = filter(keys(peers), a => t - peers[a].last > o.hi * 3 + 60);
 			for (let a in gone) delete peers[a];
 			for (let id in filter(keys(wanted), k => t - wanted[k] > 60)) delete wanted[id];
