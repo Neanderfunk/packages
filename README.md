@@ -348,7 +348,7 @@ uci-Sektionen der nicht mehr gebauten Branches löscht. Siehe [README](neanderfu
 #### neanderfunk-legacy-migrate
 
 Upgrade-Skripte für Sprünge von sehr alten Ständen (Gluon 2014.4 bis 2017.1)
-direkt auf 2025.1, deren Konfigurationsmigrationen Gluon über die Jahre entfernt hat; auf x86
+direkt auf 2025.1 oder 2026.1, deren Konfigurationsmigrationen Gluon über die Jahre entfernt hat; auf x86
 dazu eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte. Siehe
 [README](neanderfunk-legacy-migrate/README.md).
 

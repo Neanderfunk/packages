@@ -1,9 +1,11 @@
 neanderfunk-legacy-migrate
 ==========================
 
-Upgrade-Skripte für große Sprünge auf Gluon 2025.1, etwa wenn wir die Knoten
-einer Community übernehmen, die noch auf 2014.4, 2015.1, 2016.2 oder 2017.1
-steht.
+Upgrade-Skripte für große Sprünge auf Gluon 2025.1 oder 2026.1, etwa wenn wir
+die Knoten einer Community übernehmen, die noch auf 2014.4, 2015.1, 2016.2 oder
+2017.1 steht. Eine Zwischenstufe braucht es für die Konfiguration nicht;
+welche Geräte trotzdem einen eigenen Weg brauchen, steht unter
+[Grenzen](#grenzen).
 Gluon hat die alten Konfigurationsmigrationen über die Jahre entfernt. Ohne
 sie kommt so ein Knoten zwar hoch, aber ohne WLAN (kein `band`), ohne Mesh auf
 WAN/LAN, mit falschem VPN-Schalter und am fremden Autoupdater.
@@ -11,8 +13,7 @@ WAN/LAN, mit falschem VPN-Schalter und am fremden Autoupdater.
 Dazu kommt auf x86 eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte
 statt an `ethN`.
 
-
-Das Paket landet in jedem 2025.1-Image. Bei Herkunft ab 2022.1 (unsere Flotte)
+Das Paket landet in jedem Image. Bei Herkunft ab 2022.1 (unsere Flotte)
 ändert es nichts außer der x86-Bindung (siehe Tests).
 
 Größe im Image: siehe [Platzbedarf](#platzbedarf).
@@ -143,7 +144,8 @@ found, keeping“).
   (abgelesen aus `/proc/modules`), prüft sie an den gebundenen LAN- und
   WAN-Karten und trägt die richtigen Namen ein, auch für VLANs (`eth4.8`).
   Geht die Prüfung nicht auf, bleibt es bei Gluons Zuordnung, mit Meldung im
-  Syslog. Herkunft 2022.1 bis 2023.2 ist nicht abgedeckt.
+  Syslog. Für Herkunft 2022.1 bis 2023.2 gibt es das nicht: Dort die Rollen ab
+  der dritten Karte nach dem Update prüfen. LAN und WAN betrifft das nicht.
 - **Herkunft ab 2022.1:** `019` entscheidet (es kennt die echte alte
   Ladereihenfolge), `020a` bindet danach den Stand.
 - **Ohne Bindung** (Neuinstallation, mehr als zwei Karten) bindet `020a` den
@@ -241,6 +243,17 @@ Signaturen annimmt, ist noch nicht im Labor geprüft.
 Grenzen
 -------
 
+- **Geräte mit `compat_version` ab 1.1, Herkunft bis Gluon 2021.1:** Das alte
+  sysupgrade (OpenWrt 19.07) kennt die Angabe nicht und lehnt das Image ab
+  („Device ... not supported by this image“). Grund für die Angabe ist meist der
+  Wechsel von swconfig auf DSA. Betroffen sind alle ipq40xx-Geräte (GL.iNet
+  GL-B1300, FRITZ!Box 4040 und 7530, Aruba AP-303 ...), viele mt7621 (Xiaomi Mi
+  Router 4A Gigabit, Netgear R6220 ...), FRITZ!Box 7360 SL und 7362 SL und
+  TL-WDR4900 v1. Was ein Image verlangt, steht in seinen Metadaten. Per
+  Autoupdater gehört so ein Sprung nicht ins Manifest: Er stoppt nach dem
+  Quelltext das Netz, bevor sysupgrade ablehnt, und der Knoten bliebe bis zum
+  Neustart offline. Von Hand geht es nur erzwungen (`sysupgrade -F`), aus
+  2021.1 nicht getestet. Ab 2022.1 übergeht Gluons Autoupdater die Angabe.
 - CPE210/510 v1 und EdgeRouter X scheitern schon vorher am alten sysupgrade
   bzw. am Flash-Layout. Das gehört in die Manifest-Auswahl, nicht in dieses
   Paket.
@@ -258,7 +271,7 @@ Grenzen
 - **Echtes sysupgrade von Gluon bis 2021.1 auf die heutigen x86-Images
   verliert die ganze Konfiguration**: OpenWrt bis 19.07 mountet Partition 1
   fest als ext4, die Images sind seit der EFI-Umstellung `-squashfs-combined-efi`
-  mit FAT (Gluon #2967). Deshalb baut 2025.1 für x86-generic, -legacy und -64
+  mit FAT (Gluon #2967). Deshalb gibt es bei uns für x86-generic, -legacy und -64
   zusätzlich ein MBR-Image mit ext4-Boot (`other/...-mbr-sysupgrade.img.gz`,
   gluon-patches-hardware `a50d4b3`), und die Manifest-Werkzeuge lenken alte
   Knoten darauf (x86-generic auf x86-legacy). Getestet, siehe unten.
@@ -267,15 +280,24 @@ Grenzen
   Konfiguration geht verloren (Gluon #1010, behoben in 2016.2.6). Weg nur von
   Hand oder über 2016.2.6+ als Zwischenstufe; Sprungmatrix in
   gluon-manifest-tools `docs/x86-altknoten.md`.
-- Der Fall, dass Gluons `019` auf x86 selbst tauscht, ließ sich in QEMU nicht
-  erzeugen (igb lädt als Boot-Modul).
+- Tauscht Gluons `019` auf x86, tauscht es die Rollen, nicht die Namen: Die
+  Uplink-Karte heißt danach `/lan`, die Client-Karte `/wan`. Uplink und Client
+  bleiben an der richtigen Karte, das ist so gewollt.
 
-Ausblick Gluon 2026
--------------------
+Gluon 2026.1
+------------
 
-Gluon main ab PR #3832 (Merge `183bb794`): Das Paket bleibt drin
-(Entscheidung 29.10.2026). Es beißt sich nicht mit den neuen Gluon-Skripten,
-sondern ergänzt sie (aus dem Code abgeleitet, noch nicht getestet):
+Von 2025.1 auf 2026.1 hat Gluon keine Migration entfernt (Upgrade-Skripte
+verglichen, v2025.1.3-11 mit v2026.1-8). Der Helfer hat also dieselben Lücken zu füllen wie bei 2025.1. Was
+seit 2022.1 wegfiel, betraf nur ältere Herkunft: `band`, die Port-Rollen und
+`gluon.mesh_vpn` legt schon 2022.1 an. Bei Herkunft ab 2022.1 muss `020z`
+deshalb nichts tun.
+
+Die Release Notes von Gluon nennen v2023.2 als Untergrenze. Das ist, was Gluon
+unterstützt, keine technische Sperre; direkte Sprünge siehe
+[Geprüft](#geprüft).
+
+Auf x86 ergänzt das Paket Gluons neue Skripte (PR #3832):
 
 - Gluon benennt die Karten in `001-reset-uci` um (PCI `enpXsY`, USB mit
   echter MAC `enx<6 Hex>`). `020-interfaces` behält die Rollen nur, wenn die
@@ -300,11 +322,43 @@ sondern ergänzt sie (aus dem Code abgeleitet, noch nicht getestet):
   Zuordnung stehen. Bei Zufalls-MAC hält nur der Port. VLAN-Abschnitte wie
   `eth0.8` zieht `020-interfaces` nach Registrierreihenfolge nach, nicht nach
   Karte; das fasst `020a` nicht an.
-- Voraussetzung für Altknoten bleibt das MBR-Image mit ext4-Boot (siehe
-  Grenzen, Gluon #2967): main baut für x86 weiter nur `-squashfs-combined-efi`.
+- Voraussetzung für Altknoten bis 2021.1 bleibt das MBR-Image mit ext4-Boot
+  (siehe Grenzen, Gluon #2967). Gluon selbst baut für x86 weiter nur
+  `-squashfs-combined-efi`, wir legen das MBR-Image auch zu 2026.1 dazu.
 
 Geprüft
 -------
+
+### Direkt auf 2026.1
+
+Ziel 26122905sta (Gluon v2026.1-8), Paketversion 6, 30.12.2026. Auf jedem alten
+System waren Hostname, Kontakt, Koordinaten, VPN mit Limit 3000/200 und Mesh auf
+WAN gesetzt; nach dem Sprung läuft der Knoten im Normalbetrieb, und alle Werte
+sind da.
+
+| Herkunft | wie | geprüft |
+|---|---|---|
+| 2014.4 (ffsb, WDR3600) | Emulation | dazu: LAN bleibt client, IBSS wird 802.11s, fremder Autoupdater-Branch weg |
+| 2017.1.7 (ffac, WDR3600) | Emulation | dazu: `ibss_radioX` wird `mesh_radioX`, Kanäle bleiben |
+| 2020.2.2 (12_dusuk, Archer C7 v2) | Emulation | dazu: Domain erkannt, LAN bleibt mesh, Kanäle 1 und 36 bleiben |
+| 2021.1.2 (21_dias, WDR3600) | Emulation | dazu: Domain erkannt, LAN von mesh auf client umgestellt bleibt client |
+| 2022.1.4 (ffmk, x86-64) | echtes sysupgrade, EFI-Image, QEMU mit e1000 und igb | dazu: `primary_mac` bleibt, `020z` läuft wie erwartet nicht, Rollen trotz gedrehter Treiberreihenfolge an der richtigen Karte, auch nach `gluon-reconfigure` |
+
+„Emulation“ heißt: QEMU malta-be mit dem Rootfs der echten Images, Sicherung per
+`sysupgrade -b` vom alten System, eingespielt wie nach einem sysupgrade. Geprüft
+ist damit die Konfiguration, nicht das Schreiben auf den Flash und nicht der
+Betrieb im Mesh. Die Knoten fremder Communitys (2014.4, 2017.1.7, 2022.1.4)
+landen in der Standard-Domain, die richtige stellt man danach ein.
+
+Ob ein altes System das Image annimmt, geprüft mit `fwtool_check_image` von
+2021.1.2 und ganzen Images: GL-B1300 und Xiaomi Mi Router 4A Gigabit werden
+abgelehnt (`compat_version` 1.1), Netgear R6120 (1.0) wird angenommen.
+
+Nicht geprüft auf 2026.1: Herkunft 2023.1 und 2023.2 mit einem direkten Sprung
+(aus dem Code keine Lücke), das x86-MBR-Image mit Herkunft 2021.1 (Aufteilung
+und ext4-Boot sind wie bei 2025.1, dort bestanden) und echte Router-Hardware.
+
+### Auf 2025.1
 
 Emulation (QEMU malta-be, Gluon-Rootfs aus dem WDR3600-Image von Build
 26100423bro mit RAM-Overlay), Sicherungen echter Altknoten (05.10.2026):
