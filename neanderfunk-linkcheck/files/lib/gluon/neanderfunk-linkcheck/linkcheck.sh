@@ -312,6 +312,39 @@ radio_is_wifi6() {
   esac
   [ "$gluontarget" = "mediatek" ]
 }
+
+# Hat das Radio $1 (uci-Name) in der letzten Minute etwas von einem Client oder
+# Mesh-Nachbarn empfangen? Dann ist es nicht taub, und der Scan ist unnoetig.
+# Er kostet naemlich: Am 31.12.2026 war ein Client am TL-WR1043ND v2 waehrend
+# des Scans 1 bis 1,4 s ohne Verbindung, alle 5 Minuten.
+# Ergebnis je Radio und Lauf in radios_active/radios_quiet gemerkt.
+radios_active=' '
+radios_quiet=' '
+radio_active() {
+  local s dev rc
+  case "$radios_active" in *" $1 "*) return 0 ;; esac
+  case "$radios_quiet" in *" $1 "*) return 1 ;; esac
+  for s in $linksexist ; do
+    nf_uci_get "$NF_UCI_wireless" "$s.device"
+    [ "$NF_VAL" = "$1" ] || continue
+    nf_uci_get "$NF_UCI_wireless" "$s.ifname" || continue
+    dev="$NF_VAL"
+    iface_is_up "$dev" || continue
+    nf_iw /tmp/linkcheck.iwsta dev "$dev" station dump
+    # iw haengt: als still zaehlen, der Scan ueberspringt sich dann selbst
+    [ $? -eq 125 ] && break
+    awk '/inactive time:/ && $3 < 60000 {f=1; exit} END {exit !f}' /tmp/linkcheck.iwsta
+    rc=$?
+    rm -f /tmp/linkcheck.iwsta
+    if [ $rc -eq 0 ] ; then
+      radios_active="$radios_active$1 "
+      return 0
+    fi
+  done
+  radios_quiet="$radios_quiet$1 "
+  return 1
+}
+
 checkgroup='bsses'
 if ! check_disabled "$checkgroup" ; then
   checks=''
@@ -363,8 +396,30 @@ if ! check_disabled "$checkgroup" ; then
       continue
      fi
     nf_uci_get "$NF_UCI_wireless" "$linkexist.device"
-    iwfile=/tmp/linkcheck.iwscan.$NF_VAL
-    if [ ! -f $iwfile ] ; then
+    radio="$NF_VAL"
+    iwfile=/tmp/linkcheck.iwscan.$radio
+    if [ ! -f "$iwfile" ] && radio_active "$radio" ; then
+      # Scharf wird der Check weiter nur ueber einen Scan mit mindestens zwei
+      # Netzen, nie ueber Clients: Sonst rebootete ein Knoten ohne WLAN in der
+      # Umgebung, sobald sein letzter Client geht. Solange er nicht scharf ist,
+      # scannt ein belegtes Radio deshalb hoechstens einmal je Stunde.
+      due=''
+      if [ ! -f "/tmp/linkcheck.${linkname}.bsses.inhood" ] ; then
+        nf_uptime
+        lastscan=''
+        [ -f "/tmp/linkcheck.lastscan.$radio" ] && read -r lastscan < "/tmp/linkcheck.lastscan.$radio"
+        [ -z "$lastscan" ] || [ $((NF_UP - lastscan)) -ge 3600 ] && due=1
+      fi
+      if [ -z "$due" ] ; then
+        unstrike "/tmp/linkcheck.${linkname}.bsses.linkpb"
+        logstring="${logstring} ${linkname}.bsses:active"
+        sigstring="${sigstring} ${linkname}.bsses:+"
+        continue
+      fi
+    fi
+    if [ ! -f "$iwfile" ] ; then
+      nf_uptime
+      echo "$NF_UP" > "/tmp/linkcheck.lastscan.$radio"
       sleep 4
       nf_iw "$iwfile" dev "${linkname}" scan lowpri passive
       if [ $? -eq 125 ] ; then

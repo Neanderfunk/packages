@@ -59,7 +59,7 @@ Checks
 | Check | was er prüft | Reaktion |
 | --- | --- | --- |
 | `batadv_neighbours` | direkte batman-Nachbarn je batman-Interface | wifi restart, Reboot |
-| `bsses` | Netze, die ein `iw scan` je Radio sieht (ein Radio, das gar keins sieht, ist ein starkes Zeichen für ein totes Radio). Wi-Fi-6-Radios (mt7915, auch MT798x) werden übersprungen, ein Scan unterbricht dort die Mesh-Links | wifi restart, Reboot |
+| `bsses` | Netze, die ein `iw scan` je Radio sieht (ein Radio, das gar keins sieht, ist ein starkes Zeichen für ein totes Radio). Wi-Fi-6-Radios (mt7915, auch MT798x) werden übersprungen, ein Scan unterbricht dort die Mesh-Links. Gescannt wird nur, wenn das Radio still ist, siehe unten | wifi restart, Reboot |
 | `batinterfaces` | ein batman-Interface, das da war, ist verschwunden | wifi restart, Reboot |
 | `batman_originators` | Originators, die über ein batman-Interface erreichbar sind (WLAN-Mesh-Links sind absichtlich ausgenommen) | wifi restart, Reboot |
 | `bridges` | eine Bridge, die da war, ist verschwunden | wifi restart, Reboot |
@@ -70,6 +70,24 @@ Checks
 | `no_gateway` | 4 Läufe lang kein batman-Gateway in Reichweite (`gateway.sh`) | Reboot |
 | `ipv6_anycast` | `::ac1` 3 Läufe mit je 20 Pings nicht erreichbar, in jedem öffentlichen Präfix und im ULA-Präfix der Domain (`gateway.sh`) | Reboot |
 | `public_prefix` | br-client hat sein öffentliches IPv6-Präfix verloren, nachdem es eins hatte (`gateway.sh`) | Reboot nach 4 Läufen |
+
+`bsses` scannt nur, wenn es nötig ist, denn der Scan stört: Auf einem
+TL-WR1043ND v2 war ein Client dabei 1 bis 1,4 s ohne Verbindung (gemessen am
+31.12.2026).
+
+- **Radio in Betrieb:** Hat das Radio in der letzten Minute etwas von einem
+  Client oder Mesh-Nachbarn empfangen (`inactive time` in `iw station dump`),
+  ist es nicht taub. Dann entfällt der Scan, in der Zusammenfassung steht
+  `mesh0.bsses:active`, und offene Strikes sind vergessen.
+- **Radio still:** Scan in jedem Lauf wie bisher, mit denselben Strikes.
+- **Scharf** wird der Check nur durch einen Scan mit mindestens zwei Netzen, nie
+  durch Clients. Sonst würde ein Knoten ohne WLAN in der Umgebung rebooten,
+  sobald sein letzter Client geht. Ein Radio in Betrieb scannt deshalb einmal
+  nach dem Boot und, solange der Check nicht scharf ist, höchstens einmal je
+  Stunde.
+
+Treiber ohne `scan lowpri` (ath10k, mt7615) lehnen den Scan ab. Dort ist `bsses`
+wirkungslos, löst aber auch nichts aus.
 
 Alle Aufrufe von `iw` haben eine Grenze von 20 s. Hängt eines an einem
 verklemmten Radio fest, geht der Lauf ohne sein Ergebnis weiter, und solange
@@ -264,7 +282,7 @@ Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 [docs/platzbedarf.md](../docs/platzbedarf.md).
 
 - **Flash:** etwa 5 KB im squashfs (xz).
-- **RAM, dauerhaft:** nur State unter `/tmp`: 50 bis 100 KB (96 KB auf einem TL-WR1043ND v2, davon 52 KB ein WLAN-Scan), dazu etwa 70 leere Marker-Dateien.
+- **RAM, dauerhaft:** nur State unter `/tmp`: 50 bis 100 KB (96 KB auf einem TL-WR1043ND v2, davon 52 KB ein WLAN-Scan, der seit Version 5 nur noch bei stillem Radio anfällt), dazu etwa 70 leere Marker-Dateien.
 - **RAM, kurzzeitig:** `linkcheck.sh` alle 5 min (124 KB), `gateway.sh` alle 8 min (100 KB).
 
 Geschichte
@@ -281,6 +299,8 @@ Geschichte
   auf eine Antwort. Auf einem überlasteten Kanal (gemessen bis 1,6 s) führte das
   zu unnötigen wifi restarts und Reboots. Seit Version 4 folgt auf eine stumme
   schnelle Probe eine geduldige.
+- Bis Version 4 scannte `bsses` jedes Radio in jedem Lauf, auch wenn Clients
+  oder Mesh-Nachbarn verbunden waren.
 - Bis Version 3 rebootete ein Knoten, dessen Ausfall in der ersten Stunde nach
   dem Boot begann, ohne vorher den wifi restart zu versuchen.
 
