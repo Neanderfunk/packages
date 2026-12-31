@@ -1,0 +1,49 @@
+#!/usr/bin/lua
+-- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+-- SPDX-License-Identifier: BSD-3-Clause
+--
+-- TP-Link TL-WR1043ND v4: Firmware von vor September 2017 las die MAC an einer
+-- Stelle, an der sie je nach Stand der TP-Link-Firmware nicht liegt, und
+-- speicherte 00:00:00:01:00:00 (Gluon-Issue 1223). primary_mac bleibt bei jedem
+-- Upgrade erhalten, der Fehler heilt also nicht von selbst, und alle
+-- betroffenen Geraete haben dieselbe node_id.
+--
+-- Laeuft vor Gluons 010-primary-mac: Beginnt die gespeicherte MAC mit 00:00:00
+-- und steht im Flash (dieselbe Stelle wie im DTS) eine brauchbare, wird die
+-- uebernommen. Sonst bleibt alles, wie es ist.
+
+local platform = require 'gluon.platform'
+local sysconfig = require 'gluon.sysconfig'
+local util = require 'gluon.util'
+
+-- Modell (ath79-generic) = Partition und Offset der MAC
+local sources = {
+	['tplink,tl-wr1043nd-v4'] = 'info 0x8',
+}
+
+local source = platform.match('ath79', 'generic') and sources[platform.get_board_name()]
+local old = sysconfig.primary_mac
+if not source or not old or not old:match('^00:00:00:') then
+	return
+end
+
+local mac = util.trim(util.exec('. /lib/functions.sh; . /lib/functions/system.sh; mtd_get_mac_binary ' .. source) or ''):lower()
+
+local first = mac:match('^(%x%x):%x%x:%x%x:%x%x:%x%x:%x%x$')
+if not first or mac:match('^00:00:00:') or tonumber(first, 16) % 2 == 1 then
+	print('neanderfunk-legacy-mac: no usable MAC in flash, keeping ' .. old)
+	return
+end
+
+sysconfig.primary_mac = mac
+print(string.format('neanderfunk-legacy-mac: primary_mac %s replaced by %s', old, mac))
+
+-- Vorgabename mit der alten node_id (z. B. xx-000000010000) mitziehen
+local pretty_hostname = require 'pretty_hostname'
+local uci = require('simple-uci').cursor()
+local old_id, new_id = old:gsub(':', ''), mac:gsub(':', '')
+local name = pretty_hostname.get(uci)
+if name and name:find(old_id, 1, true) then
+	pretty_hostname.set(uci, (name:gsub(old_id, new_id)))
+	uci:save('system')
+end

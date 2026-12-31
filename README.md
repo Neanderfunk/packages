@@ -349,7 +349,8 @@ uci-Sektionen der nicht mehr gebauten Branches löscht. Siehe [README](neanderfu
 
 Upgrade-Skripte für Sprünge von sehr alten Ständen (Gluon 2014.4 bis 2017.1)
 direkt auf 2025.1 oder 2026.1, deren Konfigurationsmigrationen Gluon über die Jahre entfernt hat; auf x86
-dazu eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte. Siehe
+dazu eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte, auf dem
+TL-WR1043ND v4 die Korrektur einer falsch gespeicherten MAC. Siehe
 [README](neanderfunk-legacy-migrate/README.md).
 
 #### neanderfunk-default-hostname

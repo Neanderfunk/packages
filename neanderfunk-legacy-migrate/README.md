@@ -14,7 +14,9 @@ Dazu kommt auf x86 eine dauerhafte Bindung von LAN/WAN an die Netzwerkkarte
 statt an `ethN`.
 
 Das Paket landet in jedem Image. Bei Herkunft ab 2022.1 (unsere Flotte)
-ändert es nichts außer der x86-Bindung (siehe Tests).
+ändert es nichts außer der x86-Bindung (siehe Tests) und einer falsch
+gespeicherten MAC auf dem TL-WR1043ND v4
+([unten](#falsche-primary_mac-009-neanderfunk-legacy-mac)).
 
 Größe im Image: siehe [Platzbedarf](#platzbedarf).
 
@@ -30,6 +32,7 @@ Gluons eigene:
 
 | Skript | wann | was |
 |---|---|---|
+| `009-neanderfunk-legacy-mac` | nur TL-WR1043ND v4 mit falscher MAC | ersetzt eine gespeicherte `primary_mac` `00:00:00:...` durch die MAC aus dem Flash (unten) |
 | `009-neanderfunk-legacy-primary-mac` | x86, einmal | fehlende `primary_mac` aus der alten Konfiguration, vor Gluons `010-primary-mac` |
 | `010-primary-mac` | Gluon | setzt `primary_mac` (node_id), wenn sie fehlt |
 | `015-neanderfunk-legacy-version` | einmal, nur Herkunft 2014.x | `gluon_version` aus `/lib/gluon/version/core`, sonst gilt der Knoten als neu (Hostname, WAN-proto) |
@@ -80,6 +83,26 @@ Skript läuft nicht noch einmal.
    „stable“). Fremde Mirrors und Schlüssel bleiben also nicht hängen.
 8. Fremde SSH-Schlüssel bleiben (`100-authorized-keys` hängt nur an). Das
    Skript meldet nur die Anzahl; entfernen ist eine Entscheidung der Betreiber.
+
+### Falsche primary_mac (`009-neanderfunk-legacy-mac`)
+
+Firmware von vor September 2017 las die MAC des TP-Link TL-WR1043ND v4 an einer
+Stelle im Flash, an der sie nicht bei jedem Gerät liegt, und speicherte dann
+`00:00:00:01:00:00`
+([Gluon #1223](https://github.com/freifunk-gluon/gluon/issues/1223)). Gluon
+behält `primary_mac` bei jedem Upgrade, der Fehler heilt also nicht von selbst,
+und alle betroffenen Geräte haben dieselbe node_id.
+
+Beginnt die gespeicherte MAC mit `00:00:00`, liest das Skript die richtige aus
+der Partition `info` (Offset 0x8, dieselbe Stelle wie im DTS von OpenWrt). Ist
+sie brauchbar, wird sie übernommen, sonst bleibt alles, wie es ist. Steht die
+alte node_id im Hostnamen (`xx-000000010000`), wird sie dort ersetzt. Alles
+Weitere leitet Gluon im selben Durchlauf neu ab: DUID, tunneldigger-UUID,
+br-client und die MACs der Interfaces.
+
+**Der Knoten bekommt dadurch eine neue node_id und neue IPv6-Adressen.** Auf der
+Karte erscheint er als neuer Knoten, der alte Eintrag bleibt offline stehen.
+Weitere Modelle: Zeile in der Tabelle `sources` ergänzen.
 
 ### x86: LAN/WAN an die Karte gebunden
 
@@ -354,6 +377,24 @@ Ob ein altes System das Image annimmt, geprüft mit `fwtool_check_image` von
 2021.1.2 und ganzen Images: GL-B1300 und Xiaomi Mi Router 4A Gigabit werden
 abgelehnt (`compat_version` 1.1), Netgear R6120 (1.0) wird angenommen.
 
+`009-neanderfunk-legacy-mac` (Paketversion 7, 31.12.2026), auf einem echten
+TL-WR1043ND v2 mit 26122905sta. Für den Test war das Modell mit seiner eigenen
+Flash-Stelle (`u-boot 0x1fc00`) in der Tabelle ergänzt:
+
+- `primary_mac` auf `00:00:00:02:00:00` gesetzt, `gluon-reconfigure`, Neustart:
+  Die falsche MAC steht danach auch in DUID, tunneldigger-UUID, br-client und
+  den IPv6-Adressen.
+- Mit dem Skript, `gluon-reconfigure`, Neustart: richtige MAC, node_id im
+  Hostnamen ersetzt. `/etc/config` und sysconfig sind danach Zeile für Zeile
+  wie vor dem Test, 802.11s-Mesh und Mesh auf LAN laufen.
+- Zweiter Lauf des Skripts und `gluon-reconfigure` ohne das Skript ändern
+  nichts.
+
+Dazu zehn Fälle in der Emulation, u. a. anderes Modell, richtige MAC
+gespeichert, keine brauchbare MAC im Flash. Die Stelle `info 0x8` ist auf einem
+echten v4 nur gelesen und stimmt dort mit der gespeicherten MAC überein. Ein
+v4 mit dem Fehler stand für den Test nicht bereit.
+
 Nicht geprüft auf 2026.1: Herkunft 2023.1 und 2023.2 mit einem direkten Sprung
 (aus dem Code keine Lücke), das x86-MBR-Image mit Herkunft 2021.1 (Aufteilung
 und ext4-Boot sind wie bei 2025.1, dort bestanden) und echte Router-Hardware.
@@ -427,7 +468,7 @@ Platzbedarf
 Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** etwa 3,5 KB im squashfs (xz).
+- **Flash:** etwa 4 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts.
 - **RAM kurzzeitig:** nur beim Start nach einem Update (Upgrade-Skripte).
 
