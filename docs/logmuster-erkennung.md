@@ -58,7 +58,6 @@ flottenweit klein, weil alle Knoten dieselben paar Dutzend Muster teilen.
 | --- | --- | --- |
 | `neanderfunk-healthcheck` | hotfix | Gesundheit *dieses Geräts* |
 | `neanderfunk-checkhostapd` | hotfix | hostapd bedient die AP-Interfaces |
-| `hotfix-IfNoWificlient` | hotfix | Clients waren da und sind alle weg (Ausnahme von `neanderfunk-<...>`, so im Code) |
 | `neanderfunk-hotfix` | hotfix | gemeinsame Meldungen, Reboots |
 | `neanderfunk-linkcheck` | linkcheck | Netz *um das Gerät herum* |
 | `neanderfunk-mt7915-backlog` | mt7915-backlog | mt7915-Treiber-Workaround (nur v2023.2.x) |
@@ -146,15 +145,21 @@ Weitere Befunde derselben Klasse:
 | `\[bridges\] bridge \S+ gone missing` | `bridges` | über `valuecheck`, 4 Stufen |
 | `\[bridge_ports\] \S+ dropped out of bridge \S+` | `bridge_ports` | dito |
 | `batman interface \S+ gone missing` | `batinterfaces` | dito |
+| `\[mesh_vpn\] lost: no VPN uplink for \d+s$` | `mesh_vpn` | eigene Stufen, siehe D; Rückkehr: `VPN uplink back after \d+s, last step: \S+` |
+| `\[mesh_batman\] \S+ is up, but not in batman \(N\)` | `mesh_batman` | 3 Läufe à `*/5`, dann Reboot |
 | `\[wifi_blackout\] no associated station on any radio for N min \(attempt N\)` | `wifi_blackout` | Neustart, dann Reboot |
 
 ### D: Aktion ausgeführt
 
 | Muster | Wirkung |
 | --- | --- |
+| `\[mesh_vpn\] (lost\|never up): .*, restarting (tunneldigger\|WAN)` | nur der Uplink neu, kein WLAN-Neustart. `lost`: VPN lief seit dem Boot schon, `never up`: noch nie |
+| `\[mesh_vpn\] .*, resetting WAN port .*` | WAN-Port für 2 s aus, danach neuer Link |
+| `\[mesh_vpn\] lost: .*, rebooting!` | **Reboot**, frühestens 60 min nach dem Boot |
+| `\[mesh_batman\] releasing stale gluon_bat0.lock` | hängende Sperre gelöst, Interfaces kommen wieder in batman |
+| `\[mesh_batman\] \S+ is still not in batman, rebooting!` | **Reboot** |
 | `wifi hard restart` | `wifi down` / `config` / `up`, Clients fliegen ab |
 | `\[bsses\] .*3rd: .*, wifi restart` | dito |
-| `\[no_wifi_clients\] .*restarting Wifi` | dito |
 | `\[dfs_failcheck\] hostapd DFS failcheck, restarting wifi` | dito |
 | `mt7915-backlog: .* - restarting wifi` | dito (nur v2023.2.x) |
 | `ssid-changer: reconfiguring wifi to offline ssid` | SSID umgestellt, kein Reboot |

@@ -18,7 +18,6 @@ neanderfunk-linkcheck und werden hier absichtlich nicht doppelt geprüft.
 - AP-Interfaces, die der laufende hostapd gar nicht bedient
 - hostapd scheitert an seinem DFS-Check
 - `/tmp` fast voll (tmpfs): Ohne Platz dort scheitern Checks und uci-Deltas
-- ein AP, der WLAN-Clients hatte und dann lange alle verloren hat
 - br-client ohne Adresse aus dem eigenen (ULA-)`prefix6` der Site: Der Knoten
   mesht, kann aber weder seine Statusseite zeigen noch Updates holen
 - respondd oder dropbear laufen nicht (deutet auf einen schweren Systemfehler)
@@ -124,15 +123,8 @@ sofort behandelt, statt dass die Zählung von vorn beginnt.
 ### Checks, die nicht warten
 
 `reboot_uptime_min` hält bei allem die Reaktion zurück, außer bei
-`kernel_bug`, bei `psgmii` und beim `watchdog`, und zwar aus Belegen, nicht aus Geschmack:
+`psgmii` und beim `watchdog`, und zwar aus Belegen, nicht aus Geschmack:
 
-* **`kernel_bug`**: "Kernel bug detected" ist ein `BUG()`/Oops.
-  [gluon#680](https://github.com/freifunk-gluon/gluon/issues/680) berichtet,
-  dass danach *"any invocation of ip, ifconfig, brctl, batctl etc will result
-  in a stuck system"*: keine Selbstheilung und kein Mittel außer einem Reboot.
-  Dazu kommt, dass die anderen Checks hier genau diese Tools aufrufen; ein
-  Knoten in diesem Zustand schafft es womöglich nicht einmal, etwas zu melden.
-  Eine Stunde warten bringt nichts und kostet eine Stunde toten Knoten.
 * **`psgmii`**: Ethernet ist seit dem Boot tot und bleibt es bis zum nächsten.
   Gegen eine Schleife hilft hier ein Merker im Flash, nicht die Wartezeit.
 * **`watchdog`**: Ein Deadman-Switch mit einer Stunde Gnadenfrist ist kein
@@ -171,7 +163,7 @@ lässt sich je Knoten in beide Richtungen ändern:
 
 ```
 uci set hotfix.load.immediate='1'        # sofort handeln
-uci set hotfix.kernel_bug.immediate='0'  # wie die anderen warten
+uci set hotfix.psgmii.immediate='0'      # wie die anderen warten
 uci commit hotfix
 ```
 
@@ -181,9 +173,17 @@ Unter `check_uptime_min` läuft gar nichts, auch nicht die sofortigen Checks.
 
 Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 
+Am Ende steht oft ein Reboot, und das bleibt auch bei fehlerfreier Firmware so:
+Bei einem Hardwarefehler, etwa defektem RAM, bringt oft nur ein Neustart den
+Knoten zumindest vorübergehend wieder in einen brauchbaren Zustand.
+
+Mit Version 3 entfallen sind `no_wifi_clients` (WLAN-Neustart, wenn alle Clients
+weg waren: Danach kamen sie nicht öfter zurück als ohne) und `kernel_bug`
+(Reboot nach einem Kernel-Oops: Den löst der Kernel über `panic_on_oops` selbst
+aus).
+
 | Check | was er prüft | Reaktion |
 | --- | --- | --- |
-| `kernel_bug` | "Kernel bug" im dmesg (Gluon-Issue #680) | Reboot |
 | `ath_malloc` | Allokationsfehler des ath-Treibers im dmesg | Reboot |
 | `ksoftirqd_malloc` | Page Allocation Failures des Kernels im dmesg | Reboot |
 | `hostapd_pids` | AP-Interfaces, die der laufende hostapd nicht bedient, siehe unten | wifi restart |
@@ -194,7 +194,6 @@ Alle Checks im Überblick; einzelne sind unten genauer beschrieben.
 | `tmp_full` | `/tmp` zu mindestens `hotfix.tmp_full.max_percent` belegt (Vorgabe 80 %) in zwei Runs hintereinander (~7 min), siehe unten | Reboot |
 | `respondd` | respondd läuft nicht | Reboot |
 | `dropbear` | dropbear läuft nicht | Reboot |
-| `no_wifi_clients` | Clients waren da und sind dann alle verschwunden | wifi restart |
 | `wifi_firmware` | mt76-WLAN-Firmware abgestürzt, siehe unten | Reboot |
 | `ath10k_rxhang` | ath10k-RX-Ring korrupt, Restart-Schleife der Firmware oder Treiber hat aufgegeben, 5 GHz hängt | Reboot |
 | `mt76_restart` | WLAN-Chip antwortet nicht mehr oder wurde vom Treiber neu gestartet (MT7612E, MT7603E, 2.4 GHz des MT7628), siehe unten | nur geloggt |
@@ -744,7 +743,7 @@ uci commit hotfix
 Die periodischen Jobs dieses Feeds starten zu versetzten Minuten, statt alle
 zu `:00` und jeder fünften Minute, wo schon Gluons eigener
 `tunneldigger-watchdog` (`*/5`) läuft: `healthcheck.sh` `5-59/7`,
-`IfNoWificlient.sh` `14-59/15`, `watchdog.sh` `3-59/5`,
+`watchdog.sh` `3-59/5`,
 `check_wifi_firmware.sh` `1-59/3`, zusammen mit neanderfunk-linkcheck
 (`linkcheck.sh` `2-59/5`, `gateway.sh` `6-59/8`) und neanderfunk-wifi-blackout
 (`1-59/10`). Meist laufen höchstens zwei davon in derselben Minute, mit
@@ -782,7 +781,7 @@ Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 
 - **Flash:** etwa 8 KB im squashfs (xz).
 - **RAM, dauerhaft:** etwa 0,2 MB: `watchdog.sh` läuft ständig (samt seinem `sh -c` und `sleep` 0,2 bis 0,23 MB eigener Speicher), dazu 4 KB unter `/tmp`.
-- **RAM, kurzzeitig:** `healthcheck.sh` alle 7 min (100 KB), `IfNoWificlient.sh` alle 15 min (Shell, geschätzt ähnlich).
+- **RAM, kurzzeitig:** `healthcheck.sh` alle 7 min (100 KB).
 
 ## Lizenz
 

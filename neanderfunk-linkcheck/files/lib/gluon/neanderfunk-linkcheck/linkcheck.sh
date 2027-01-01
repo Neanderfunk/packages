@@ -4,6 +4,8 @@
 # siehe common.sh.
 
 . /lib/gluon/neanderfunk-linkcheck/common.sh
+. /lib/gluon/neanderfunk-linkcheck/batman.sh
+. /lib/gluon/neanderfunk-linkcheck/vpn.sh
 
 valuecheck ()
 # prueft auf mehrere Probleme am selben Interface, versucht sie zu beheben
@@ -230,6 +232,8 @@ linkname='batadv'
 # (Hier stand eine Weiche fuer batctl-Versionen vor 2016.3, die "batctl -n"
 # statt "batctl n" brauchten. Gluon 2023.2 bringt batman-adv 2023.1 mit.)
 for batm in ${batmeshs}; do
+  # das VPN hat seinen eigenen Check, siehe vpn.sh
+  [ "$batm" = mesh-vpn ] && continue
   list_count "$batncounts" "$batm"
   check=${batm}
   wert=$NF_VAL
@@ -506,6 +510,8 @@ if ! check_disabled "$checkgroup" ; then
     check_disabled "$checkgroup" && break
     [ -e "${batups}" ] || continue
     batifupf="${batups#*${ifnameseparator}}" ; batifupf="${batifupf%%${ifnameseparator}*}"
+    # das VPN hat seinen eigenen Check, siehe vpn.sh
+    [ "$batifupf" = mesh-vpn ] && continue
     if [[ "$batinterfaces" =~ "${batifupf}" ]]; then
       wert='2'
      elif wifi_switched_off "${batifupf}" ; then
@@ -535,6 +541,7 @@ if ! check_disabled "$checkgroup" ; then
     # [[ ! "$x" =~ "" ]] ist falsch, weil eine leere Regex alles trifft, und
     # dieser ganze Originator-Check lief nie.
     batifupf="${batups#*${ifnameseparator}}" ; batifupf="${batifupf%%${ifnameseparator}*}"
+    [ "$batifupf" = mesh-vpn ] && continue
     if [[ ! "$wifibatlinks" =~ "${batifupf}" ]]; then    # WLAN-Mesh-Links nicht als Check-/Reboot-Bedingung pruefen!
 #      echo check if by file: ${batifupf} # individually previsously seen file
       bators=$(grep -c -- "${batifupf}" "${batmanoriginatorsfile}")
@@ -773,7 +780,8 @@ fi
 # Bleibt ein scharfer Peer zwei Laeufe hintereinander stumm, wird nur sein
 # Stationseintrag geloescht: "iw dev <mesh> station del <mac>". Der Link
 # steht in Sekunden neu, mit frischen Sitzungen. Hoechstens einmal je Peer
-# in 30 min und hoechstens drei je Lauf. Antwortet auf einem Radio kein
+# in 30 min, nach drei Loeschungen ohne Antwort in 6 h, und hoechstens drei je
+# Lauf. Antwortet auf einem Radio kein
 # einziger Peer, bleibt es bei Abschnitt 6 (wifi restart, reboot).
 checkgroup='mesh_peer_unicast'
 if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
@@ -815,7 +823,7 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
           last=$(cat "$k.last" 2>/dev/null)
           logger -s -t "neanderfunk-linkcheck" -p 5 \
             "[$checkgroup] $dev $mac answers again, $((now - ${last:-now}))s after station del"
-          rm -f "$k.del" "$k.mute"
+          rm -f "$k.del" "$k.mute" "$k.fails"
         fi
         rm -f "$k.miss" "$k.held"
         : > "$k.armed"
@@ -841,7 +849,12 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
         continue
       fi
       last=$(cat "$k.last" 2>/dev/null)
-      if [ -n "$last" ] && [ $((now - last)) -lt 1800 ] ; then
+      # Drei Loeschungen ohne Antwort: Dann liegt es nicht an einer alten
+      # Sitzung, sondern meist an einer einseitigen Strecke. Auf einem
+      # Testknoten waren es 106 in fuenf Tagen, alle vergeblich.
+      fails=$(cat "$k.fails" 2>/dev/null) ; fails=${fails:-0}
+      if [ "$fails" -ge 3 ] ; then pause=21600 ; else pause=1800 ; fi
+      if [ -n "$last" ] && [ $((now - last)) -lt $pause ] ; then
         # einmal melden, nicht in jedem Lauf der Sperrzeit
         [ -e "$k.held" ] || logger -s -t "neanderfunk-linkcheck" -p 5 \
           "[$checkgroup] $dev $mac: silent again, deleted $((now - last))s ago, waiting"
@@ -860,12 +873,31 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
         logger -s -t "neanderfunk-linkcheck" -p 5 \
           "[$checkgroup] $dev $mac: ESTAB ${ct:-?}s, $n runs without unicast, station deleted"
         echo "$now" > "$k.last"
+        echo $((fails + 1)) > "$k.fails"
         : > "$k.del"
         rm -f "$k.miss" "$k.held" "$k.mute"
         dels=$((dels + 1))
       fi
     done
   done
+fi
+
+## 8) Mesh-Interfaces, die netifd fuer up haelt, batman aber nicht kennt
+## (batman.sh)
+batman_missing=' '
+check_disabled mesh_batman || batman_check
+
+## 9) Uplink ueber das Mesh-VPN, mit eigener Stufenfolge (vpn.sh). Zuletzt,
+## weil eine Stufe dauern kann und die letzte ein Reboot ist.
+checkgroup='mesh_vpn'
+if ! check_disabled "$checkgroup" ; then
+  list_count "$batncounts" mesh-vpn
+  vpnn="$NF_VAL"
+  if [ "$vpnn" -ge 1 ] || [ -e /tmp/linkcheck.mesh_vpn.good ] ; then
+    logstring="${logstring} mesh_vpn:${vpnn}"
+    if [ "$vpnn" -ge 1 ] ; then sigstring="${sigstring} mesh_vpn:+" ; else sigstring="${sigstring} mesh_vpn:0" ; fi
+  fi
+  vpn_check "$vpnn"
 fi
 
 # Nur noch loggen, wenn sich der Zustand geaendert hat - sonst hoechstens

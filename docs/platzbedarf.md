@@ -24,7 +24,7 @@ Pakets, Abschnitt „Platzbedarf“.
 | [neanderfunk-domainhelper](../neanderfunk-domainhelper/README.md) | 13 KB | ≈ 0,1 MB + 20 bis 40 KB `/tmp` | alle 91 s bis 0,14 MB |
 | [neanderfunk-hotfix](../neanderfunk-hotfix/README.md) | 8 KB | `watchdog.sh` ≈ 0,2 MB | alle 7 min 0,1 MB |
 | [neanderfunk-legacy-migrate](../neanderfunk-legacy-migrate/README.md) | 4 KB | – | Upgrade-Skript |
-| [neanderfunk-linkcheck](../neanderfunk-linkcheck/README.md) | 5 KB | 50 bis 100 KB `/tmp` | alle 5 bzw. 8 min 0,1 MB |
+| [neanderfunk-linkcheck](../neanderfunk-linkcheck/README.md) | 7 KB | 50 bis 100 KB `/tmp` | alle 5 bzw. 8 min 0,1 MB |
 | [neanderfunk-migrate-updatebranch](../neanderfunk-migrate-updatebranch/README.md) | unter 1 KB | – | Upgrade-Skript |
 | [neanderfunk-node-whisperer](../neanderfunk-node-whisperer/README.md) | 8 KB | 0,16 MB (nicht auf 64-MB-Geräten) | – |
 | [neanderfunk-nodeplacer](../neanderfunk-nodeplacer/README.md) | 12 KB | – | stündlich 0,4 MB |

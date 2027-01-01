@@ -172,7 +172,6 @@ startet bei Bedarf das WLAN oder den Knoten neu. Erkennt:
 - Kernel- und malloc-Probleme auf dem Weg zum Einfrieren
 - hostapd, das AP-Interfaces nicht bedient, und DFS-Fehler
 - abgestürzte WLAN-Firmware (mt76) und ath10k-Hänger
-- einen AP, dessen Clients alle seit Langem weg sind
 - eine unplausibel hohe Zahl von tunneldigger-Instanzen
 - br-client ohne Adresse aus dem eigenen (ULA-)Präfix der Site
 - dauerhaft hohen Load
@@ -194,6 +193,9 @@ Prüft das Netz um den Knoten herum:
 - ein Interface, das 2 oder mehr Nachbarn hatte und alle verloren hat
 - ein batman-Interface oder eine Bridge, die verschwunden ist
 - ein Port, der aus seiner Bridge gefallen ist
+- ein verschwundener VPN-Uplink, mit eigenen Stufen ohne WLAN-Neustart
+  (`mesh_vpn`)
+- ein Mesh-Interface, das nicht in batman hängt (`mesh_batman`)
 - kein batman-Gateway in Reichweite
 - eine nicht mehr erreichbare IPv6-Anycast-Adresse
 - ein verlorenes öffentliches IPv6-Präfix (`public_prefix`)

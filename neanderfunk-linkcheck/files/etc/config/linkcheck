@@ -16,6 +16,13 @@ config settings 'settings'
 	# waere Rauschen. Zwischen den beiden Limits laufen die Checks und
 	# melden, rebooten aber nie und starten auch kein WLAN neu.
 	#option check_uptime_min '5'
+	# Stufen des Checks mesh_vpn (Minuten, 0 schaltet eine Stufe ab), die
+	# Werte hier sind die Defaults:
+	#option vpn_tunneldigger_min '10'
+	#option vpn_wan_min '15'
+	#option vpn_wan_repeat_min '60'
+	#option vpn_port_min '20'
+	#option vpn_reboot_min '30'
 
 # Die Check-Sektionen stehen bewusst NICHT hier, sondern werden von
 # /lib/gluon/upgrade/500-neanderfunk-linkcheck angelegt. Diese Datei ist ein

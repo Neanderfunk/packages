@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-linkcheck
-PKG_VERSION:=5
+PKG_VERSION:=6
 
 PKG_BUILD_DIR := $(BUILD_DIR)/$(PKG_NAME)
 
@@ -24,7 +24,8 @@ define Package/$(PKG_NAME)/description
 	oder festgefahrene Treiber zurueck, die ein einfacher WLAN-Neustart nicht
 	reparieren wuerde. Ein Check wird erst scharf, wenn er das Ding einmal
 	funktionieren gesehen hat; ein Knoten, der zu Recht allein ist,
-	eskaliert also nie. Die genaue Trigger-Logik und ein Beispiel-Log stehen
+	eskaliert also nie. Ein verschwundener VPN-Uplink hat eigene Stufen
+	(tunneldigger, WAN, Port, Reboot), ohne das WLAN anzufassen. Die genaue Trigger-Logik und ein Beispiel-Log stehen
 	in README.md.
 	Jeder Check laesst sich pro Knoten abschalten
 	(uci set linkcheck.<check>.disabled=1), und die Reboot-Sperre nach dem

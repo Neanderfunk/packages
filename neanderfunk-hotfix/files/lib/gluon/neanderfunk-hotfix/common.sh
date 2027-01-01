@@ -137,14 +137,6 @@ no_action_yet() {
 # Manche Fehler duerfen reboot_uptime_min nicht abwarten. Ein hier
 # aufgefuehrter Check handelt, sobald er feuert, egal bei welcher Uptime:
 #
-#   kernel_bug  "Kernel bug detected" ist ein BUG()/Oops. Laut gluon#680
-#               fuehrt danach "any invocation of ip, ifconfig, brctl, batctl
-#               etc will result in a stuck system"; es gibt keine
-#               Selbstheilung und kein Mittel ausser einem Reboot. Schlimmer
-#               fuer uns: Unsere anderen Checks rufen genau diese Tools auf,
-#               ein Knoten in diesem Zustand schafft es also vielleicht nicht
-#               einmal, etwas zu melden. Ihn eine Stunde festzuhalten bringt
-#               nichts und kostet eine Stunde toten Knoten.
 #   psgmii      Ethernet ist seit dem Boot tot und bleibt es bis zum naechsten.
 #               Eine Schleife verhindert der Merker im Flash, nicht die Uptime.
 #
@@ -164,7 +156,7 @@ no_action_yet() {
 #
 # Pro Knoten in beide Richtungen aenderbar:
 #     uci set hotfix.load.immediate='1'      ; uci commit hotfix
-#     uci set hotfix.kernel_bug.immediate='0' ; uci commit hotfix
+#     uci set hotfix.psgmii.immediate='0'    ; uci commit hotfix
 acts_immediately() {
 	local v
 	nf_uci_get "$NF_UCI_hotfix" "hotfix.$1.immediate"
@@ -172,7 +164,7 @@ acts_immediately() {
 	nf_true "$v" && return 0
 	nf_false "$v" && return 1
 	case "$1" in
-		kernel_bug|psgmii) return 0 ;;
+		psgmii) return 0 ;;
 	esac
 	return 1
 }
@@ -281,13 +273,13 @@ now_reboot() {
 
 # --- gemeinsame Sperre fuer WLAN-Eingriffe ----------------------------------
 #
-# Auf einem Knoten koennen sechs Stellen das WLAN neu starten: ssid-changer
+# Auf einem Knoten koennen fuenf Stellen das WLAN neu starten: ssid-changer
 # (jede Minute), ap-timer (jede Minute), linkcheck (alle 5 min),
-# healthcheck samt check_hostapd (alle 7), wifi-blackout (alle 10), IfNoWificlient
-# (alle 15) und stuendlich ffac-autoupdater-wifi-fallback. Die Einzelinstanz-Locks
+# healthcheck samt check_hostapd (alle 7), wifi-blackout (alle 10) und
+# stuendlich ffac-autoupdater-wifi-fallback. Die Einzelinstanz-Locks
 # der einzelnen Skripte (fd 200) verhindern nur, dass ein Skript sich selbst
 # ueberholt - nicht, dass linkcheck ein "wifi down" absetzt, waehrend
-# IfNoWificlient zwischen "wifi down" und "wifi up" steht.
+# check_hostapd zwischen "wifi down" und "wifi up" steht.
 #
 # Im Normalbetrieb faellt das nicht auf, weil jede Aktion hinter Arming-Markern
 # und Strikes sitzt. Aber eine echte Stoerung trifft alle Checks gleichzeitig,

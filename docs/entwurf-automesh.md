@@ -437,7 +437,7 @@ auf, mit globaler Sperre.
 | tunneldigger-watchdog | startet mesh-vpn alle 5 min neu | gewollt, so kommt VPN zurück |
 | ssid-changer | sieht das fremde Gateway | unverändert, gleiche TQ-Kriterien (A); nur gemeinsames Lock |
 | autoupdater-wifi-fallback | tauscht ohne Verbindung das WLAN gegen einen Client | kein WLAN-Beitritt, solange aktiv; umgekehrt soll der Fallback `joined` respektieren. Ob das ohne Gluon-Patch geht, wird bei der Umsetzung geprüft (R1-15) |
-| hotfix IfNoWificlient, watchdog, check_wifi_firmware | können wifi neu starten, während `probing` wartet | gemeinsames Lock, Ruhe in `probing` (R1-16) |
+| hotfix watchdog, check_wifi_firmware | können wifi neu starten, während `probing` wartet | gemeinsames Lock, Ruhe in `probing` (R1-16) |
 | ap-timer, scan-guard | greifen per `wifi reconf` ins WLAN | gemeinsames Lock |
 | Weekly Reboot | setzt alles zurück | gewollt; Fall A prüft nach dem Boot sofort |
 

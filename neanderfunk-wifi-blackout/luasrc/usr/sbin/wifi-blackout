@@ -7,9 +7,8 @@
 -- WARUM ES DAS NEBEN DEN ANDEREN CHECKS GIBT
 --
 -- Jeder andere Check in diesem Feed wird erst scharf, wenn er den gesunden
--- Zustand seit dem Boot mindestens einmal gesehen hat: no_wifi_clients nach
--- dem ersten Client, mesh_neighbours und bsses nach zwei Nachbarn bzw.
--- Netzen. Diese "keine Insel"-Regel ist Absicht und haelt einen zu Recht
+-- Zustand seit dem Boot mindestens einmal gesehen hat: mesh_neighbours und
+-- bsses nach zwei Nachbarn bzw. Netzen. Diese "keine Insel"-Regel ist Absicht und haelt einen zu Recht
 -- einsamen Knoten vom Eskalieren ab, macht sie aber alle blind fuer ein
 -- Radio, das ab dem Hochkommen kaputt ist: Der gesunde Zustand tritt nie
 -- ein, sie werden nie scharf.

@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-hotfix
-PKG_VERSION:=2
+PKG_VERSION:=3
 
 PKG_BUILD_DIR := $(BUILD_DIR)/$(PKG_NAME)
 
@@ -21,8 +21,7 @@ define Package/$(PKG_NAME)/description
 	sonst nicht von selbst herauskaeme, alle zur Gesundheit dieses Geraets
 	und nicht des Netzes drumherum: "deadly wounded"-Zustaende von batman-adv
 	und Atheros-Treiber, zu viele verirrte tunneldigger-Instanzen,
-	hostapd-Prozesse mit veralteten PID-Dateien, ein AP, dessen Clients alle
-	verschwunden sind, br-client ohne Adresse aus dem Site-Praefix,
+	hostapd-Prozesse mit veralteten PID-Dateien, br-client ohne Adresse aus dem Site-Praefix,
 	verschwundenes respondd oder dropbear, Ethernet-TX haengt nach einem
 	Transmit-Timeout (mtk_soc_eth, nur geloggt, solange nicht
 	eingeschaltet), und ein Deadman-Watchdog fuer micrond selbst. Checks zum
@@ -46,7 +45,7 @@ define Build/Compile
 endef
 
 # Ueber Globs statt ueber eine Dateiliste: die Liste war zuletzt unvollstaendig
-# (common.sh, IfNoWificlient.sh und watchdog.sh gingen ungestrippt ins Image,
+# (unter anderem common.sh und watchdog.sh gingen ungestrippt ins Image,
 # allein die common.sh mit 7 KB reinem Kommentar), und eine Liste, die man beim
 # Anlegen einer Datei von Hand nachziehen muss, wird wieder unvollstaendig.
 define Package/$(PKG_NAME)/install

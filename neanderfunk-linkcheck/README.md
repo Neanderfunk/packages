@@ -60,13 +60,15 @@ Checks
 | --- | --- | --- |
 | `batadv_neighbours` | direkte batman-Nachbarn je batman-Interface | wifi restart, Reboot |
 | `bsses` | Netze, die ein `iw scan` je Radio sieht (ein Radio, das gar keins sieht, ist ein starkes Zeichen für ein totes Radio). Wi-Fi-6-Radios (mt7915, auch MT798x) werden übersprungen, ein Scan unterbricht dort die Mesh-Links. Gescannt wird nur, wenn das Radio still ist, siehe unten | wifi restart, Reboot |
-| `batinterfaces` | ein batman-Interface, das da war, ist verschwunden | wifi restart, Reboot |
-| `batman_originators` | Originators, die über ein batman-Interface erreichbar sind (WLAN-Mesh-Links sind absichtlich ausgenommen) | wifi restart, Reboot |
+| `batinterfaces` | ein batman-Interface, das da war, ist verschwunden (ohne `mesh-vpn`) | wifi restart, Reboot |
+| `batman_originators` | Originators, die über ein batman-Interface erreichbar sind (WLAN-Mesh-Links und `mesh-vpn` sind absichtlich ausgenommen) | wifi restart, Reboot |
 | `bridges` | eine Bridge, die da war, ist verschwunden | wifi restart, Reboot |
 | `bridge_ports` | ein Port, der zu einer Bridge gehörte, ist herausgefallen | wifi restart, Reboot |
 | `mesh_neighbours` | ein WLAN-Mesh-Radio, das >=2 Nachbarn hatte, hat keinen mehr | wifi restart, Reboot |
 | `mesh_unicast` | ein WLAN-Mesh-Radio hat Peers im Zustand ESTAB, aber keiner von bis zu dreien beantwortet einen Unicast-ping6 an seine Link-Local-Adresse auf diesem Interface (beobachtet auf MT7986 nach einem Scan: Broadcast und batman-OGMs laufen weiter, Unicast ist nur auf dem gescannten Radio tot, `wifi down; wifi up` behebt es). Scharf nach der ersten Antwort | wifi restart, Reboot |
 | `mesh_peer_unicast` | je 802.11s-Peer: ein Peer im Zustand ESTAB, der vorher schon geantwortet hat (oder den batman auf diesem Interface als Nachbarn führt), beantwortet zwei Läufe hintereinander keinen Unicast-ping6 an seine Link-Local-Adresse, während andere Peers auf demselben Radio noch antworten. Siehe unten | `iw dev <mesh> station del <peer>` nur für diesen Peer; nie wifi restart oder Reboot |
+| `mesh_batman` | ein Mesh-Interface ist laut netifd up, hängt aber nicht in batman. Siehe unten | Sperre lösen und neu einhängen, Reboot |
+| `mesh_vpn` | kein Nachbar über `mesh-vpn`, obwohl das VPN eingeschaltet ist. Siehe unten | tunneldigger, WAN und Port neu, Reboot; nie wifi restart |
 | `no_gateway` | 4 Läufe lang kein batman-Gateway in Reichweite (`gateway.sh`) | Reboot |
 | `ipv6_anycast` | `::ac1` 3 Läufe mit je 20 Pings nicht erreichbar, in jedem öffentlichen Präfix und im ULA-Präfix der Domain (`gateway.sh`) | Reboot |
 | `public_prefix` | br-client hat sein öffentliches IPv6-Präfix verloren, nachdem es eins hatte (`gateway.sh`) | Reboot nach 4 Läufen |
@@ -150,10 +152,81 @@ gluon-patches-hardware `kernel/mac80211-mesh-ba-teardown.sh`): Der Nachbar
 behält seine alte Session über das erneute Peering hinweg. Hat der Nachbar
 den Patch, heilt das Löschen auf jeder der beiden Seiten.
 
-Höchstens ein Löschen je Peer in 30 Minuten und drei je Lauf. Ein Radio, auf
+Höchstens ein Löschen je Peer in 30 Minuten und drei je Lauf. Bleiben drei
+Löschungen ohne Antwort, wartet der Check bei diesem Peer 6 Stunden statt
+30 Minuten; die erste Antwort setzt das zurück. Dann liegt es nicht an einer
+alten Sitzung, meist ist die Strecke einseitig: Auf einem Testknoten waren es
+106 vergebliche Löschungen in fünf Tagen. Ein Radio, auf
 dem gar kein Peer antwortet, bleibt `mesh_unicast` überlassen. Jedes Löschen
 geht mit dem Alter des Stationseintrags und der Zahl stummer Läufe ins Log,
 und der nächste Lauf meldet, ob der Peer wieder antwortet.
+
+### VPN-Uplink weg (`mesh_vpn`)
+
+Bis Version 5 zählte `mesh-vpn` bei `batinterfaces` und `batman_originators`
+mit. Verschwand es, startete linkcheck das WLAN neu. Das heilt keinen Uplink und
+trennt die Nachbarn, über die der Knoten noch am Netz hängt. Seit Version 6
+gibt es dafür eigene Stufen, höchstens eine je Lauf:
+
+| Stufe | VPN lief seit dem Boot schon (`lost` im Log) | VPN lief noch nie (`never up`) |
+| --- | --- | --- |
+| melden | beim ersten Lauf ohne VPN | - |
+| tunneldigger beenden, Reste wegräumen, neu starten | nach 10 min (`vpn_tunneldigger_min`) | - |
+| WAN neu (DHCP von vorn) | nach 15 min (`vpn_wan_min`) | 15 min nach dem Boot, dann alle 60 min (`vpn_wan_repeat_min`) |
+| WAN-Port aus und wieder an | nach 20 min (`vpn_port_min`) | 20 min nach dem Boot, einmal |
+| Reboot | nach 30 min (`vpn_reboot_min`), frühestens 60 min nach dem Boot (`reboot_uptime_min`) | nie |
+
+- **Ohne vorheriges VPN kein Reboot.** Dann ist meist nichts angeschlossen oder
+  das VPN am Anschluss gesperrt. Den tunneldigger startet hier schon Gluons
+  tunneldigger-watchdog alle 5 Minuten neu.
+- **Nie angefasst** wird ein Tunnel, über den batman einen Nachbarn sieht, und
+  ein Knoten, auf dem das VPN ausgeschaltet ist.
+- **WAN neu** beendet den DHCP-Client, netifd setzt das Interface dann neu auf.
+  Anders als bei `ifup wan` bleibt ein privates WLAN dabei an. Ohne DHCP-Client
+  (statisches WAN) kommt `ifup`. Die Stufe entfällt, wenn der WAN-Port keinen
+  Link hat.
+- **Port aus und an** trifft nur Kabelports in `br-wan`, auf denen sonst nichts
+  sitzt. Hängt `br-wan` an einem VLAN, entfällt die Stufe. Der Link ist nach
+  etwa 3 Sekunden wieder da.
+- Die milden Stufen warten nicht auf `reboot_uptime_min`, sie betreffen nur den
+  Uplink, der ohnehin nicht läuft.
+
+Die Zeiten sind gesetzt, nicht gemessen. Alle stehen in `linkcheck.settings`
+(Minuten, `0` schaltet eine Stufe ab) und lassen sich auch in der site.conf
+vorgeben:
+
+```
+uci set linkcheck.settings.vpn_reboot_min='0'   # nie deswegen rebooten
+uci commit linkcheck
+```
+
+Kommt das VPN zurück, steht im Log, nach wie vielen Sekunden und welche Stufe
+zuletzt lief.
+
+### Interface up, aber nicht in batman (`mesh_batman`)
+
+Gluon hängt ein Mesh-Interface in batman ein und nimmt dafür die Sperre
+`/var/lock/gluon_bat0.lock`. Stirbt die Shell, die sie hält, bleibt die Sperre
+bestehen, und jedes weitere Einhängen wartet für immer: netifd meldet das
+Interface als up, batman kennt es nicht. tunneldigger oder WLAN neu zu starten
+hilft dagegen nicht.
+
+Der Check zählt je Interface: beim ersten Lauf melden, beim zweiten eine
+hängende Sperre lösen und neu einhängen lassen (`ubus call
+network.interface.gluon_bat0 renew`), beim dritten Reboot, frühestens nach
+`reboot_uptime_min`. Er gilt auch für WLAN und LAN und braucht kein vorheriges
+Scharfschalten, denn der Fehler kann seit dem Boot bestehen.
+
+Zum Nachstellen: `lock /var/lock/gluon_bat0.lock`, danach
+`/etc/init.d/tunneldigger restart`. `lock -u` gibt die Sperre wieder frei.
+
+### Warum am Ende ein Reboot steht
+
+Auch eine fehlerfreie Firmware braucht ihn: Bei einem Hardwarefehler, etwa
+defektem RAM, bringt oft nur ein Neustart den Knoten zumindest vorübergehend
+wieder in einen brauchbaren Zustand.
+
+### `mesh_unicast` testen
 
 Um `mesh_unicast` ohne Scan zu testen, die ausgehenden Echo Requests auf einem
 Mesh-Interface verwerfen (auf den 2025.1-Images gibt es kein `nft`):
@@ -205,6 +278,7 @@ Site:
   linkcheck = {
     check_uptime_min  = 5,                  -- optional, Minuten, Vorgabe 5
     reboot_uptime_min = 60,                 -- optional, Minuten, Vorgabe 60
+    vpn_reboot_min    = 30,                 -- optional, ebenso die anderen vpn_*_min
     disabled_checks = { 'bsses' },  -- optional
   },
 ```
@@ -281,7 +355,7 @@ Platzbedarf
 Schätzung (22.11.2026, Build 26112210bro). Methode und Vergleich aller Pakete:
 [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** etwa 5 KB im squashfs (xz).
+- **Flash:** etwa 7 KB im squashfs (xz).
 - **RAM, dauerhaft:** nur State unter `/tmp`: 50 bis 100 KB (96 KB auf einem TL-WR1043ND v2, davon 52 KB ein WLAN-Scan, der seit Version 5 nur noch bei stillem Radio anfällt), dazu etwa 70 leere Marker-Dateien.
 - **RAM, kurzzeitig:** `linkcheck.sh` alle 5 min (124 KB), `gateway.sh` alle 8 min (100 KB).
 
@@ -301,6 +375,8 @@ Geschichte
   schnelle Probe eine geduldige.
 - Bis Version 4 scannte `bsses` jedes Radio in jedem Lauf, auch wenn Clients
   oder Mesh-Nachbarn verbunden waren.
+- Bis Version 5 führte ein verschwundenes `mesh-vpn` zu wifi restart und
+  Reboot. Seit Version 6 gibt es dafür `mesh_vpn`, neu ist auch `mesh_batman`.
 - Bis Version 3 rebootete ein Knoten, dessen Ausfall in der ersten Stunde nach
   dem Boot begann, ohne vorher den wifi restart zu versuchen.
 

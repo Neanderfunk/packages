@@ -174,8 +174,8 @@ if ! check_disabled mt76_restart ; then
   done
   [ -r "$mt76_state" ] && read -r mt76_last mt76_total < "$mt76_state"
 fi
-kernel_bug=0 ; ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0 ; psgmii=0
-if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang || ! check_disabled psgmii || [ -n "$mt76_phys" ] ; then
+ath_malloc=0 ; ksoftirqd_malloc=0 ; ath10k_rxring=0 ; ath10k_fwloop=0 ; ath10k_wedged=0 ; psgmii=0
+if ! check_disabled ath_malloc || ! check_disabled ksoftirqd_malloc || ! check_disabled ath10k_rxhang || ! check_disabled psgmii || [ -n "$mt76_phys" ] ; then
   set -- $(dmesg 2>/dev/null | awk -v mt="$mt76_phys" -v last="${mt76_last:-0}" '
     function mt76(i, z,   s) {
       s = $0 ; sub(/^\[ */, "", s) ; sub(/\].*/, "", s)
@@ -185,7 +185,6 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
       n = split(mt, m, " ") ; new = last
       for (i = 1; i <= n; i++) { split(m[i], x, "|") ; phy[i] = x[1] ; dev[i] = x[3] }
     }
-    /Kernel bug/ { k = 1 }
     /ath/ && /alloc of size/ && /failed/ { a = 1 }
     /ksoftirqd/ && /page allocation failure/ { s = 1 }
     /ath10k/ && /rx ring became corrupted/ { r = 1 }
@@ -196,14 +195,14 @@ if ! check_disabled kernel_bug || ! check_disabled ath_malloc || ! check_disable
     n && /MCU message/ && /timed out/ { for (i = 1; i <= n; i++) if (index($0, " " dev[i] ": ")) mt76(i, "t") }
     n && /Hardware restart was requested/ { for (i = 1; i <= n; i++) if (index($0, " " phy[i] ": ")) mt76(i, "r") }
     END {
-      printf "%d %d %d %d %d %d %d %s", k, a, s, r, f, w, p, new
+      printf "%d %d %d %d %d %d %s", a, s, r, f, w, p, new
       for (i = 1; i <= n; i++) if (cnt[i, "t"] + cnt[i, "r"]) printf " %s|%d|%d", m[i], cnt[i, "t"], cnt[i, "r"]
       print ""
     }')
-  kernel_bug="${1:-0}" ; ath_malloc="${2:-0}" ; ksoftirqd_malloc="${3:-0}"
-  ath10k_rxring="${4:-0}" ; ath10k_fwloop="${5:-0}" ; ath10k_wedged="${6:-0}" ; psgmii="${7:-0}"
-  mt76_new="${8:-0}"
-  [ $# -ge 8 ] && shift 8 || set --
+  ath_malloc="${1:-0}" ; ksoftirqd_malloc="${2:-0}"
+  ath10k_rxring="${3:-0}" ; ath10k_fwloop="${4:-0}" ; ath10k_wedged="${5:-0}" ; psgmii="${6:-0}"
+  mt76_new="${7:-0}"
+  [ $# -ge 7 ] && shift 7 || set --
 else
   set --
 fi
@@ -245,9 +244,6 @@ if [ -n "$mt76_phys" ] ; then
   [ $# -gt 0 ] && echo "$mt76_new $mt76_total" > "$mt76_state"
   [ -n "$mt76_again" ] && echo "$mt76_again" > "$mt76_state.tssi"
 fi
-# batman-adv-Crash beim Entfernen eines Interface in bestimmten
-# Konfigurationen
-check_disabled kernel_bug || { [ "$kernel_bug" = 1 ] && now_reboot "[kernel_bug] gluon issue #680" ; true ; }
 # Ethernet nach gescheiterter PSGMII-Kalibrierung tot: genau ein Neustart. Der
 # Merker liegt im Flash, sonst liefe ein Geraet mit defektem Ethernet in eine
 # Neustartschleife. Erst eine gelungene Kalibrierung loescht ihn. Laesst er

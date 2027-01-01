@@ -6,7 +6,7 @@
 # Einen Check sofort handeln lassen, statt reboot_uptime_min abzuwarten,
 # oder einen sofort handelnden wie die anderen warten lassen:
 #   uci set hotfix.<check>.immediate='1' ; uci commit hotfix
-# kernel_bug handelt im Default sofort, warum: siehe README.
+# psgmii handelt im Default sofort, warum: siehe README.
 # Der Name <check> steht im Grund, der vor einem Reboot oder WLAN-Neustart
 # geloggt wird, und laesst sich so direkt in `logread -f` ablesen.
 

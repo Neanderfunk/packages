@@ -69,8 +69,7 @@ Warum es neben den anderen Checks existiert
 -------------------------------------------
 
 Jeder andere Check in diesem Feed wird erst scharf, wenn er seit dem Boot
-mindestens einmal den gesunden Zustand gesehen hat: `no_wifi_clients` nach dem
-ersten Client, `mesh_neighbours` und `bsses` nach zwei Nachbarn bzw. Netzen.
+mindestens einmal den gesunden Zustand gesehen hat: `mesh_neighbours` und `bsses` nach zwei Nachbarn bzw. Netzen.
 Diese Regel („erst scharf, wenn der gesunde Zustand einmal da war“) ist Absicht
 und verhindert, dass ein Knoten, der zu Recht allein ist, eskaliert. Sie macht aber alle diese Checks **blind für ein
 Radio, das vom ersten Moment an kaputt ist**: Der gesunde Zustand tritt nie

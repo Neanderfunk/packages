@@ -7,6 +7,8 @@
 #   linkcheck = {
 #     check_uptime_min  = 5,
 #     reboot_uptime_min = 60,                  -- optional, Minuten
+#     vpn_reboot_min    = 30,                  -- optional, Minuten, ebenso die
+#                                              -- anderen vpn_*_min (README)
 #     disabled_checks = { 'bsses' },           -- optional
 #   },
 
@@ -16,7 +18,7 @@
 # dort neu aufgenommene Sektion erreicht einen bestehenden Knoten nie.
 CHECKS='batadv_neighbours bsses batinterfaces batman_originators bridges
 	bridge_ports mesh_neighbours mesh_unicast mesh_peer_unicast no_gateway
-	ipv6_anycast public_prefix'
+	ipv6_anycast public_prefix mesh_vpn mesh_batman'
 
 OBSOLETE_CHECKS=''
 
@@ -51,6 +53,13 @@ if [ -z "$(uci -q get linkcheck.settings.reboot_uptime_min)" ] ; then
 	v="$(nf_site_get '@.linkcheck.reboot_uptime_min')"
 	[ -n "$v" ] && uci -q set linkcheck.settings.reboot_uptime_min="$v"
 fi
+
+for k in vpn_tunneldigger_min vpn_wan_min vpn_wan_repeat_min vpn_port_min \
+		vpn_reboot_min ; do
+	[ -n "$(uci -q get linkcheck.settings.$k)" ] && continue
+	v="$(nf_site_get "@.linkcheck.$k")"
+	[ -n "$v" ] && uci -q set linkcheck.settings.$k="$v"
+done
 
 for c in $(nf_site_get '@.linkcheck.disabled_checks[*]') ; do
 	uci -q get linkcheck."$c" >/dev/null || uci -q set linkcheck."$c"=check
