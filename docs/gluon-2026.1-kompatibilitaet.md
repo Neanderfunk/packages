@@ -31,7 +31,8 @@ Grundlage: OpenWrt 25.12, Kernel 6.12, GCC 14, apk statt opkg.
   apk führt nur `post-install`-Skripte aus, kein `preinst`. In den Images bis
   26122515bro fehlen deshalb `/etc/profile.openwrt` und `banner.openwrt`, und
   damit beim Login `ENV=/etc/shinit`, `/etc/profile.d` und die
-  Failsafe-Erkennung. Die Sicherung steht jetzt im `postinst`. OpenWrts
+  Failsafe-Erkennung. Die Sicherung steht jetzt im `postinst`, seit
+  neanderfunk-banner 6 nur noch für das Profil. OpenWrts
   Tabelle „opkg/apk“ bei jedem Login ist über
   `/etc/profile.d/apk-cheatsheet.hush` abgeschaltet. **Neue Pakete: nichts in
   ein `preinst` legen, was im Image gebraucht wird.**

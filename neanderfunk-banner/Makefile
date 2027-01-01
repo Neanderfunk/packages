@@ -25,8 +25,9 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	Ersetzt /etc/banner und /etc/profile (als umkehrbare Symlinks, beim
-	Entfernen wiederhergestellt) durch ein Gluon-Login-Banner. Das Profile
+	Ersetzt /etc/banner und /etc/profile (als Symlinks) durch ein
+	Gluon-Login-Banner; das Original-Profile bleibt als profile.openwrt
+	und kommt beim Entfernen zurueck. Das Profile
 	fuehrt zuerst OpenWrts eigenes Profile aus und dann, nur in interaktiven
 	Shells, nodestatus: eine 80-spaltige Uebersicht dessen, was tatsaechlich
 	laeuft (Knoten, Firmware, Ports, VPN, Gateway, Clients, Radios mit
@@ -62,14 +63,12 @@ endef
 define Package/$(PKG_NAME)/postinst
 #!/bin/sh
 cd "$${IPKG_INSTROOT}/etc/"
-# Die Originaldatei genau einmal sichern, fuer immer. Geschuetzt dadurch, dass
-# ".openwrt" schon existiert: So kann eine Neuinstallation oder ein Upgrade
-# (banner/profile schon unser Symlink aus einer frueheren Installation) das
-# hier nie erneut ausfuehren und die eine echte Sicherung mit zufaelligem
-# Inhalt ueberschreiben.
-if [ ! -e "./banner.openwrt" ] && [ -f "./banner" ] && [ ! -h "./banner" ] ; then
-	/bin/mv "./banner" "./banner.openwrt"
-fi
+# OpenWrts Banner wird ersetzt, ohne Sicherung: niemand braucht es. Das
+# Original-Profile dagegen fuehrt profile.gluon bei jedem Login aus. Es wird
+# genau einmal gesichert, fuer immer. Geschuetzt dadurch, dass ".openwrt" schon
+# existiert: So kann eine Neuinstallation oder ein Upgrade (profile schon unser
+# Symlink aus einer frueheren Installation) das hier nie erneut ausfuehren und
+# die eine echte Sicherung mit zufaelligem Inhalt ueberschreiben.
 if [ ! -e "./profile.openwrt" ] && [ -f "./profile" ] && [ ! -h "./profile" ] ; then
 	/bin/mv "./profile" "./profile.openwrt"
 fi
@@ -85,9 +84,7 @@ define Package/$(PKG_NAME)/prerm
 cd "$${IPKG_INSTROOT}/etc/"
 if [ -h "./banner" ] ; then
 	[[ "$$(readlink -n ./banner)" == "./banner.gluon" ]] && \
-	/bin/rm -f "./banner" && \
-	[ -f "./banner.openwrt" ] && \
-	/bin/ln -s "./banner.openwrt" "./banner"
+	/bin/rm -f "./banner"
 fi
 if [ -h "./profile" ] ; then
 	[[ "$$(readlink -n ./profile)" == "./profile.gluon" ]] && \

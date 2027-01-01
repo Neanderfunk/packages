@@ -333,8 +333,10 @@ Technik
 -------
 
 `/etc/banner` und `/etc/profile` werden zu Symlinks auf
-`banner.gluon`/`profile.gluon`; die OpenWrt-Originale bleiben als `.openwrt`
-liegen und kommen beim Entfernen des Pakets automatisch zurück.
+`banner.gluon`/`profile.gluon`. OpenWrts Banner wird ohne Sicherung ersetzt, nach
+dem Entfernen des Pakets gibt es kein Banner mehr. Das Original-Profil bleibt als
+`profile.openwrt` liegen, weil unser Profil es ausführt, und kommt beim Entfernen
+zurück.
 
 Das Login-Banner zeigt eine kleine ASCII-Grafik und verweist auf `help`. Das
 Profil führt zuerst OpenWrts eigenes Profil unverändert aus (PATH,
