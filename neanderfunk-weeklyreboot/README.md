@@ -52,6 +52,18 @@ Die Markierung für „Uhr wurde gestellt“ setzt
 Hotplug-Ereignis mit `ACTION=stratum` aus. Die Datei liegt in `/tmp` und
 entsteht nach jedem Boot erst mit der ersten Zeitsynchronisation.
 
+Wenn das Herunterfahren hängt
+-----------------------------
+
+Der Reboot ist ein geordnetes `reboot`: Erst laufen die Stop-Skripte, dann
+startet das Gerät neu. Ein hängendes Stop-Skript beendet OpenWrts procd nach
+15 Sekunden selbst. Lässt sich ein Prozess gar nicht beenden oder reagiert procd
+nicht, liefe der Knoten halb beendet weiter. Ab Version 3 startet er deshalb nach
+150 Sekunden hart neu (`nf_reboot_hard` aus neanderfunk-common). Nur dieser Fall
+steht im Reboot-Log, als `[weeklyreboot]`, solange der Flash dann noch
+beschreibbar ist. Hängt erst der Kernel ganz am Ende des Herunterfahrens, hilft
+das nicht, dann läuft kein Skript mehr.
+
 Platzbedarf
 -----------
 

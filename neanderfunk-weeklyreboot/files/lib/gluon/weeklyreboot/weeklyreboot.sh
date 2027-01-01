@@ -2,6 +2,7 @@
 # nf_running()/nf_count(): Prozesssuche, die sich selbst nie findet.
 # Aus neanderfunk-common, siehe dort die Begruendung.
 . /lib/gluon/neanderfunk/proc.sh
+. /lib/gluon/neanderfunk/reboot.sh
 # Woechentlicher Reboot, ueber die fruehen Morgenstunden verteilt, damit nicht
 # die ganze Flotte im selben Moment zurueckkommt. Von micrond gestartet,
 # siehe /usr/lib/micron.d/weeklyreboot.
@@ -121,4 +122,14 @@ if autoupdater_running ; then
 	exit 2
 fi
 
+# Geordnet herunterfahren, und hart, wenn das Geraet nach 150 s noch laeuft. Ein
+# haengendes Stop-Skript beendet procd nach 15 s selbst (rcS.c), der Reboot
+# dauerte damit 40 bis 51 s (MT7621, ath79). Der Rueckfall ist fuer den Rest: ein
+# Prozess, der sich auch mit SIGKILL nicht beenden laesst, oder ein procd, das
+# nicht reagiert. micrond hat kein Stop-Skript, dieses hier laeuft also weiter,
+# bis procd zum Schluss alle Prozesse per Signal beendet. Dann wird nichts mehr
+# erzwungen.
 reboot
+sleep 150 || exit 0
+nf_reboot_log "[weeklyreboot] orderly reboot still hanging after 150s"
+nf_reboot_hard

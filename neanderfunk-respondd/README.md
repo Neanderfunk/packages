@@ -295,8 +295,8 @@ unternommen haben. Ab Version 4, der Block ist immer da, ohne Eingriffe leer
 
 - `wifi_restarts`: WLAN-Neustarts je Check seit dem Boot.
 - `reboots`: Reboots je Check seit dem letzten Firmware-Update, zusammen
-  höchstens 999. Geplante Neustarts (neanderfunk-weeklyreboot) und
-  Stromausfälle zählen nicht mit. Mit `neanderfunk.settings.reboot_log_max='0'`
+  höchstens 999. Der wöchentliche Neustart zählt nur, wenn er nach 150 s
+  erzwungen werden musste, Stromausfälle zählen nie. Mit `neanderfunk.settings.reboot_log_max='0'`
   bleibt der Zähler aus.
 - `last`: bis zu 10 Schritte seit dem Boot, der älteste zuerst, `uptime` in
   Sekunden. Davor steht, falls vorhanden, der letzte Reboot durch einen Check,
@@ -307,7 +307,7 @@ unternommen haben. Ab Version 4, der Block ist immer da, ohne Eingriffe leer
   eingehängt), `station` (stummer Mesh-Nachbar gelöscht), `reboot`.
   `reported` und `station` stehen je Check nur einmal da, mit der letzten Zeit.
 - `check`: der Name aus `uci show hotfix` oder `uci show linkcheck`, dazu
-  `wifi_blackout`; `other`, wenn die Meldung keinen gültigen Namen trug.
+  `wifi_blackout` und `weeklyreboot`; `other`, wenn die Meldung keinen gültigen Namen trug.
 
 **Keine personenbezogenen Daten.** Die Antwort kann jeder abfragen. Es gehen
 deshalb nur Check-Namen (a-z, 0-9, `_`, höchstens 32 Zeichen), Stufen aus der
