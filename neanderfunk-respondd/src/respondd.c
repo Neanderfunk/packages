@@ -1798,6 +1798,121 @@ static struct json_object * get_domainhelper(void) {
 }
 
 
+/* --- Eingriffe der Checks --------------------------------------------------- */
+
+/*
+ * Was hotfix, linkcheck und wifi-blackout unternommen haben, aus den Dateien
+ * von neanderfunk-common (event.sh). Die Antwort liest jeder: Es gehen nur
+ * Check-Namen aus a-z, 0-9 und _, Stufen aus der festen Liste und Zahlen
+ * hinaus. Alles andere faellt hier weg, egal was in den Dateien steht.
+ */
+#define IV_EVENTS "/tmp/neanderfunk.events"
+#define IV_WIFI "/tmp/neanderfunk.wifi_restarts"
+#define IV_REBOOTS "/lib/gluon/neanderfunk/reboots"
+#define IV_MAX 10
+#define IV_FIELDS 40
+
+static bool iv_check_ok(const char *s) {
+	size_t n = strspn(s, "abcdefghijklmnopqrstuvwxyz0123456789_");
+	return n >= 1 && n <= 32 && !s[n];
+}
+
+static bool iv_stage_ok(const char *s) {
+	static const char *const stages[] = {
+		"reported", "wifi_restart", "tunneldigger", "wan", "port",
+		"batman", "station", "reboot",
+	};
+	for (size_t i = 0; i < sizeof(stages) / sizeof(*stages); i++)
+		if (!strcmp(s, stages[i]))
+			return true;
+	return false;
+}
+
+static bool iv_num(const char *s, long long *val) {
+	return *s >= '0' && *s <= '9' && parse_ll(s, val);
+}
+
+/* Felder "<check>:<n>" als Objekt, NULL wenn keins gilt */
+static struct json_object * iv_counts(char **f, int n) {
+	struct json_object *ret = NULL;
+	for (int i = 0; i < n; i++) {
+		char *c = strchr(f[i], ':');
+		long long v;
+		if (!c)
+			continue;
+		*c = 0;
+		if (!iv_check_ok(f[i]) || !iv_num(c + 1, &v) || v < 1)
+			continue;
+		if (!ret)
+			ret = json_object_new_object();
+		json_object_object_add(ret, f[i], json_object_new_int64(v));
+	}
+	return ret;
+}
+
+static struct json_object * iv_entry(const char *check, const char *stage, const char *uptime) {
+	long long up;
+	if (!iv_check_ok(check) || !iv_stage_ok(stage) || !iv_num(uptime, &up))
+		return NULL;
+	struct json_object *o = json_object_new_object();
+	json_object_object_add(o, "check", json_object_new_string(check));
+	json_object_object_add(o, "stage", json_object_new_string(stage));
+	json_object_object_add(o, "uptime", json_object_new_int64(up));
+	return o;
+}
+
+static struct json_object * get_interventions(void) {
+	struct json_object *ret = json_object_new_object();
+	struct json_object *last = json_object_new_array();
+	struct json_object *o;
+	char line[1024];
+	char *f[IV_FIELDS];
+	int n;
+
+	if (read_line(IV_WIFI, line, sizeof(line))) {
+		n = split_fields(line, f, IV_FIELDS);
+		o = iv_counts(f, n);
+		if (o)
+			json_object_object_add(ret, "wifi_restarts", o);
+	}
+
+	/* "<check> <uptime> <check>:<n> ...", geschrieben kurz vor dem Reboot */
+	if (read_line(IV_REBOOTS, line, sizeof(line))) {
+		n = split_fields(line, f, IV_FIELDS);
+		if (n > 2) {
+			o = iv_counts(f + 2, n - 2);
+			if (o)
+				json_object_object_add(ret, "reboots", o);
+			o = iv_entry(f[0], "reboot", f[1]);
+			if (o) {
+				json_object_object_add(o, "earlier_boot", json_object_new_boolean(true));
+				json_object_array_add(last, o);
+			}
+		}
+	}
+
+	FILE *fp = fopen(IV_EVENTS, "r");
+	if (fp) {
+		for (int i = 0; i < IV_MAX && fgets(line, sizeof(line), fp); i++) {
+			line[strcspn(line, "\r\n")] = 0;
+			n = split_fields(line, f, IV_FIELDS);
+			if (n != 3)
+				continue;
+			o = iv_entry(f[1], f[2], f[0]);
+			if (o)
+				json_object_array_add(last, o);
+		}
+		fclose(fp);
+	}
+
+	if (json_object_array_length(last))
+		json_object_object_add(ret, "last", last);
+	else
+		json_object_put(last);
+	return ret;
+}
+
+
 static struct json_object * respondd_provider_statistics(void) {
 	struct json_object *nf = json_object_new_object();
 
@@ -1823,6 +1938,8 @@ static struct json_object * respondd_provider_statistics(void) {
 	struct json_object *dh = get_domainhelper();
 	if (dh)
 		json_object_object_add(nf, "domainhelper", dh);
+
+	json_object_object_add(nf, "interventions", get_interventions());
 
 	struct json_object *ret = json_object_new_object();
 	json_object_object_add(ret, "neanderfunk", nf);

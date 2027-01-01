@@ -73,12 +73,15 @@ batman_check() { # setzt batman_missing
     n=$(strike "$st.$i")
     logger -s -t "neanderfunk-linkcheck" -p 5 "[mesh_batman] $i is up, but not in batman ($n)"
     case "$n" in
-      1) ;;
+      1) nf_event "[mesh_batman]" reported ;;
       2) repair=1 ;;
       *) rm -f "$st.$i.$n" ; reboot="$i" ;;
     esac
   done
-  [ -n "$repair" ] && batman_repair
+  if [ -n "$repair" ] ; then
+    nf_event "[mesh_batman]" batman
+    batman_repair
+  fi
   [ -n "$reboot" ] || return 0
   if ! uptime_ok ; then
     no_action_yet "[mesh_batman] $reboot is not in batman"

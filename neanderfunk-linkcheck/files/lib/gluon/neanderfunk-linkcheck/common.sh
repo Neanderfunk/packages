@@ -132,6 +132,7 @@ reboot_uptime_min() {
 no_action_yet() {
 	# $1: der Befund, schon mit seinem [check]-Tag
 	logger -s -t "neanderfunk-linkcheck" -p 5 "$1 - no action taken, uptime below linkcheck.settings.reboot_uptime_min ($(reboot_uptime_min)min)"
+	nf_event "$1" reported
 }
 
 # Aufeinanderfolgende Fehlschlaege zaehlen: strike <praefix> vermerkt einen

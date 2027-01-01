@@ -79,6 +79,7 @@ valuecheck ()
       else
         logger -s -t "neanderfunk-linkcheck" -p 5 "[${checkgroup}] lost neighbours 3rd: ${linkname}.${check}, wifi restart"
         wifi_restarted=1
+        nf_event "[$checkgroup]" wifi_restart
         wifi down
         killall hostapd >/dev/null 2>&1
         rm -f /var/run/wifi-*.pid >/dev/null 2>&1
@@ -872,6 +873,7 @@ if ! check_disabled "$checkgroup" && [ -z "${wifi_restarted}" ] ; then
       if nf_iw /dev/null dev "$dev" station del "$mac" ; then
         logger -s -t "neanderfunk-linkcheck" -p 5 \
           "[$checkgroup] $dev $mac: ESTAB ${ct:-?}s, $n runs without unicast, station deleted"
+        nf_event "[$checkgroup]" station
         echo "$now" > "$k.last"
         echo $((fails + 1)) > "$k.fails"
         : > "$k.del"

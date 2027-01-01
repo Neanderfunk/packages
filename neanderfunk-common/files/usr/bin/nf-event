@@ -1,0 +1,10 @@
+#!/bin/sh
+# nf-event "[check]" <stufe>: Eingriff eines Checks festhalten, fuer Aufrufer,
+# die keine Shell-Funktion sourcen koennen. Siehe
+# /lib/gluon/neanderfunk/event.sh.
+
+. /lib/gluon/neanderfunk/event.sh
+
+[ -n "$2" ] || { echo "usage: nf-event '[check]' <stufe>" >&2 ; exit 2 ; }
+
+nf_event "$1" "$2"

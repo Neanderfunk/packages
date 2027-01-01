@@ -34,6 +34,7 @@ ab, wie schnell er sich ändert:
 | langsam | Speicherdruck: MemAvailable, Refaults, Forks, zram | `statistics` | 60 s gecacht; Zähler für Raten über Minuten, dafür reicht das |
 | schnell | je Ethernet-Port Link, Geschwindigkeit, Duplex; ssid-changer-Zähler | `statistics` | bei jeder Abfrage aus sysfs bzw. `/tmp`; das ioctl für `possible` nur, wenn sich die Geschwindigkeit des Ports geändert hat |
 | schnell | neanderfunk-domainhelper: Domain-Brücke, `follow`, Insel, letzter Domainwechsel | `statistics` | bei jeder Abfrage aus vier kleinen Dateien (`/tmp`, sysconfig) |
+| schnell | Eingriffe der Checks: WLAN-Neustarts, Reboots, die letzten Schritte | `statistics` | bei jeder Abfrage aus drei kleinen Dateien (`/tmp`, `/lib/gluon/neanderfunk`) |
 
 Datenvertrag
 ------------
@@ -273,6 +274,50 @@ Strings, `time` Zahl, `via` String; `age`, `wait` Zahlen;
 bool. Ein falscher Typ lässt dort den betroffenen Teil fallen. Neue Felder sind
 unkritisch; Umbenennen oder ein anderer Typ nur nach Absprache mit dem
 Kartenbetrieb ([Neanderfunk/mapserver](https://github.com/Neanderfunk/mapserver)).
+
+#### interventions
+
+Was die Checks von neanderfunk-hotfix, -linkcheck und -wifi-blackout
+unternommen haben. Ab Version 4, der Block ist immer da, ohne Eingriffe leer
+(`{}`). Aufgezeichnet wird in neanderfunk-common (`event.sh`).
+
+```json
+"interventions": {
+  "wifi_restarts": { "bsses": 2 },
+  "reboots": { "ipv6_anycast": 1, "mesh_vpn": 3 },
+  "last": [
+    { "check": "mesh_vpn", "stage": "reboot", "uptime": 86400, "earlier_boot": true },
+    { "check": "mesh_vpn", "stage": "reported", "uptime": 3700 },
+    { "check": "mesh_vpn", "stage": "tunneldigger", "uptime": 4000 }
+  ]
+}
+```
+
+- `wifi_restarts`: WLAN-Neustarts je Check seit dem Boot.
+- `reboots`: Reboots je Check seit dem letzten Firmware-Update, zusammen
+  höchstens 999. Geplante Neustarts (neanderfunk-weeklyreboot) und
+  Stromausfälle zählen nicht mit. Mit `neanderfunk.settings.reboot_log_max='0'`
+  bleibt der Zähler aus.
+- `last`: bis zu 10 Schritte seit dem Boot, der älteste zuerst, `uptime` in
+  Sekunden. Davor steht, falls vorhanden, der letzte Reboot durch einen Check,
+  mit `"earlier_boot": true`: Seine `uptime` gehört zu einem früheren Boot,
+  nicht unbedingt zum direkt vorigen. Sonst fehlt das Feld.
+- `stage`: `reported` (nur gemeldet), `wifi_restart`, `tunneldigger`, `wan`,
+  `port` (Ethernet-Port zurückgesetzt), `batman` (Interface neu in batman
+  eingehängt), `station` (stummer Mesh-Nachbar gelöscht), `reboot`.
+  `reported` und `station` stehen je Check nur einmal da, mit der letzten Zeit.
+- `check`: der Name aus `uci show hotfix` oder `uci show linkcheck`, dazu
+  `wifi_blackout`; `other`, wenn die Meldung keinen gültigen Namen trug.
+
+**Keine personenbezogenen Daten.** Die Antwort kann jeder abfragen. Es gehen
+deshalb nur Check-Namen (a-z, 0-9, `_`, höchstens 32 Zeichen), Stufen aus der
+festen Liste und Zahlen hinaus, nie Text aus dem Syslog. Das gilt doppelt:
+`event.sh` schreibt nichts anderes auf, und das Modul verwirft beim Lesen alles,
+was nicht passt. Getestet mit MAC- und IP-Adressen, SSIDs und Zufallsdaten in
+den Dateien.
+
+Größe: leer 14 Byte mehr in der komprimierten Antwort, mit vollem Block rund
+240 (gemessen an einem TL-WR1043ND v2: 879 → 1120 Byte).
 
 #### ddhcpd
 

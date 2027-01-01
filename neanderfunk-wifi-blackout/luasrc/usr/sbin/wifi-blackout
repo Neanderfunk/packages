@@ -322,6 +322,7 @@ if n <= setting('restarts_before_reboot', 1) then
 		log('wifi restart skipped, another check is already restarting wifi - retrying next run')
 		os.exit(0)
 	end
+	os.execute("nf-event '[wifi_blackout]' wifi_restart")
 	time2file(fileReset)
 	strike(fileStrike)
 	os.exit(0)

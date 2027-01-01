@@ -184,6 +184,10 @@ Ein Firmware-Update wirft die Datei weg, das ist so gewollt: die Frage lautet
 immer „warum startet dieses Gerät auf DIESEM Stand neu". Der Deckel ist
 `neanderfunk.settings.reboot_log_max` (Vorgabe 6, `0` schaltet das Log ab).
 
+Ohne SSH und ohne Syslog: Zähler und die letzten Eingriffe stehen auch in der
+respondd-Antwort, siehe
+[`interventions`](../neanderfunk-respondd/README.md#interventions).
+
 ## 5. Was daraus Zeitreihen werden sollten
 
 Pro Knoten und Intervall (5 min reicht):

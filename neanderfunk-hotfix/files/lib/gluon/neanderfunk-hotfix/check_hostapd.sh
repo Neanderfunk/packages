@@ -69,6 +69,7 @@ restart_wifi() {
 	fi
 	cut -d. -f1 /proc/uptime > "$RESTART_MARKER"
 	logger -t "$HOTFIX_TAG" -p 5 "wifi hard restart"
+	nf_event "[hostapd_pids]" wifi_restart
 	wifi down
 	killall hostapd 2>/dev/null
 	rm -f /tmp/hostapd.*.core 2>/dev/null

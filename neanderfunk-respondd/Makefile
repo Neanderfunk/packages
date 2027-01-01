@@ -3,7 +3,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-respondd
-PKG_VERSION:=3
+PKG_VERSION:=4
 PKG_LICENSE:=BSD-3-Clause
 
 include $(TOPDIR)/../package/gluon.mk
@@ -28,7 +28,8 @@ define Package/$(PKG_NAME)/description
   DAT-Cache, der ARP-Tabelle oder einem eigenen ddhcpd-Lease, aufgeteilt
   nach dem ddhcpd-Bereich der Domain, 10 s gecacht; was
   neanderfunk-domainhelper gerade tut (Domainbruecke, follow, island,
-  letzter Domainwechsel), nur solange etwas zutrifft). In C geschrieben,
+  letzter Domainwechsel), nur solange etwas zutrifft; Eingriffe der Checks
+  von hotfix, linkcheck und wifi-blackout als Zaehler). In C geschrieben,
   damit es billig bleibt: Die Statusseite fragt statistics alle 3 Sekunden
   ab.
 endef

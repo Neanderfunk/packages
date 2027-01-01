@@ -48,6 +48,8 @@
 # hier, weil zwei Pakete hineinschreiben und keines vom anderen abhaengen
 # soll. Ein Wechsel kostet keine Historie, weil ohnehin jedes Update von vorn
 # beginnt.
+. /lib/gluon/neanderfunk/event.sh
+
 NF_REBOOT_LOG_DIR=/lib/gluon/neanderfunk
 NF_REBOOT_LOG="$NF_REBOOT_LOG_DIR/reboot.log"
 NF_REBOOT_LOG_MAX_DEFAULT=6
@@ -206,6 +208,9 @@ nf_reboot_log_write() {
 
 	# (das Verzeichnis gehoert zum Paket und fehlt nie)
 	[ -d "$NF_REBOOT_LOG_DIR" ] || mkdir -p "$NF_REBOOT_LOG_DIR" 2>/dev/null || return 0
+
+	# Zaehler fuer respondd, unabhaengig vom Deckel
+	nf_event_reboot "$*"
 
 	# [ -f ] zuerst: eine Umleitung von einer fehlenden Datei meldet die Shell
 	# selbst ("can't open"), und daran kommt ein 2>/dev/null nicht heran. Beim

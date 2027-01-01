@@ -3,7 +3,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-common
-PKG_VERSION:=1
+PKG_VERSION:=2
 PKG_RELEASE:=1
 PKG_LICENSE:=BSD-2-Clause
 
@@ -24,8 +24,9 @@ define Package/neanderfunk-common/description
 	Bausteine, die mehrere neanderfunk-Pakete brauchen und die deshalb nicht
 	in jedem einzelnen liegen sollen: die Prozesssuche (nf-ps und nf-pgrep
 	blenden die eigene Prozesskette aus, damit ein Check nicht sich selbst
-	findet) und das gemeinsame Reboot-Log, in das hotfix wie linkcheck ihre
-	Reboot-Gruende schreiben. Siehe README.md.
+	findet), das gemeinsame Reboot-Log, in das hotfix wie linkcheck ihre
+	Reboot-Gruende schreiben, und die Zaehler ihrer Eingriffe fuer
+	neanderfunk-respondd. Siehe README.md.
 endef
 
 define Build/Prepare

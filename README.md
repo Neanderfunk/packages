@@ -36,7 +36,7 @@ Paket braucht, steht in seinem README. Dieser Branch gehört zu Gluon 2026.1.
 |  | [neanderfunk-legacy-migrate](#neanderfunk-legacy-migrate) | Sprünge von sehr alten Gluon-Ständen |
 |  | [neanderfunk-default-hostname](#neanderfunk-default-hostname) | Vorgabe-Hostname mit Modell und node_id |
 | Shell | [neanderfunk-banner](#neanderfunk-banner) | Login-Übersicht und Befehle für die Shell |
-| Basis für andere Pakete | [neanderfunk-common](#neanderfunk-common) | gemeinsame Bausteine (Prozesssuche, Reboot-Log, Site-Werte) |
+| Basis für andere Pakete | [neanderfunk-common](#neanderfunk-common) | gemeinsame Bausteine (Prozesssuche, Reboot-Log, Eingriffszähler, Site-Werte) |
 
 <a id="using-this-feed"></a>
 
@@ -275,7 +275,8 @@ respondd-Modul in C, ergänzt den Abschnitt `neanderfunk`:
 - nodeinfo: CPU-Modell, Flashgröße, BIOS, preserve_channels
 - statistics: Kanal, HT-Mode, SSID und Sendeleistung je Radio (laufende
   Werte), Zähler der Offline-SSID, Link/Speed/Duplex und Kabelhinweis je
-  Ethernet-Port, Speicherdruck, Temperaturen, ddhcpd, domainhelper
+  Ethernet-Port, Speicherdruck, Temperaturen, ddhcpd, domainhelper, Eingriffe
+  der Checks (WLAN-Neustarts, Reboots)
 
 Das sind die Werte, die die Statusseite über Gluons respondd hinaus zeigt. Siehe
 [README](neanderfunk-respondd/README.md).

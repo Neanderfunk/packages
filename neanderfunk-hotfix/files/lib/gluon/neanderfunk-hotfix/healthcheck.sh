@@ -17,7 +17,7 @@ restart_wifi() {
   # gleiche Regel wie now_reboot: unter dem Action-Threshold melden, nicht
   # handeln
   if ! uptime_ok ; then
-    no_action_yet "[wifi] wifi restart wanted"
+    no_action_yet "[dfs_failcheck] wifi restart wanted"
     return 1
   fi
   # gemeinsame Sperre, siehe common.sh: sieben Stellen koennen das WLAN
@@ -28,6 +28,7 @@ restart_wifi() {
     return 1
   fi
   logger -s -t "neanderfunk-healthcheck" "wifi hard restart"
+  nf_event "[dfs_failcheck]" wifi_restart
   wifi down
   killall hostapd 2>/dev/null
   rm -f /tmp/hostapd.*.core 2>/dev/null
@@ -240,6 +241,7 @@ if [ -n "$mt76_phys" ] ; then
     tssi=''
     [ "$drv" = mt76x2e ] && mt76_tssi "$phy" && mt76_again="$mt76_again $phy"
     logger -s -t "$HOTFIX_TAG" -p 4 "[mt76_restart] $phy ($drv): ${p%|*} MCU timeouts, ${p#*|} chip restarts since last check, $mt76_total events since boot, last at uptime ${mt76_new%.*}s, load now ${mt76_load% * *}, no action taken${tssi:+, $tssi}"
+    nf_event "[mt76_restart]" reported
   done
   [ $# -gt 0 ] && echo "$mt76_new $mt76_total" > "$mt76_state"
   [ -n "$mt76_again" ] && echo "$mt76_again" > "$mt76_state.tssi"
@@ -270,6 +272,7 @@ if ! check_disabled psgmii ; then
     if [ -e "$psgmii_mark" ] ; then
       if [ ! -e /tmp/hotfix.psgmii-logged ] ; then
         : > /tmp/hotfix.psgmii-logged
+        nf_event "[psgmii]" reported
         logger -s -t "$HOTFIX_TAG" -p 4 "[psgmii] ethernet calibration failed again after a reboot, all ethernet ports dead, no further reboot (logged once per boot)"
       fi
     else

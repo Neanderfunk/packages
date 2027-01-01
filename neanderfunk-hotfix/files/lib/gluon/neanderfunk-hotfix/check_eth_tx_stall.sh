@@ -210,6 +210,7 @@ port_reset() {
 	rc=$?
 	if [ "$rc" = 0 ] ; then
 		log "$1: $2 - port reset (ethtool -r), watching whether it comes back"
+		nf_event "[$CHECK]" port
 	else
 		log "$1: $2 - ethtool -r failed (rc $rc${out:+: $(echo "$out" | head -n 1)})"
 	fi

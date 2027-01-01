@@ -132,6 +132,7 @@ checks_ok() {
 no_action_yet() {
 	# $1: der Befund, schon mit seinem [check]-Tag
 	logger -s -t "neanderfunk-hotfix" -p 5 "$1 - no action taken, uptime below hotfix.settings.reboot_uptime_min ($(($(reboot_uptime_limit) / 60))min)"
+	nf_event "$1" reported
 }
 
 # Manche Fehler duerfen reboot_uptime_min nicht abwarten. Ein hier

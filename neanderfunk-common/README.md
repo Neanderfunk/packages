@@ -9,6 +9,7 @@ irgendwann auseinander, und niemand merkt es (siehe
 |---|---|---|
 | Prozesssuche | `proc.sh`, `nf-pgrep`, `nf-ps` | Prozesse finden und zählen ohne Selbsttreffer |
 | Reboot-Log und Reboot | `reboot.sh`, `nf-reboot-log`, `nf-reboot` | Grund festhalten, harter Reboot |
+| Eingriffe für respondd | `event.sh`, `nf-event` | zählen, was die Checks unternommen haben |
 | Site- und Domain-Werte | `site.sh` | `nf_site_get` aus der Shell |
 | Upgrade-Skript | `300-neanderfunk-private-wifi-wpa3` | privates WLAN ohne WPA3 |
 
@@ -246,6 +247,27 @@ mediatek filogic und mt7622, x86), ist `CONFIG_MAGIC_SYSRQ=y`. Das `[ -w ]` vor
 dem Schreiben bleibt trotzdem stehen, für den Fall, dass ein Target dazukommt, wo
 das nicht gilt.
 
+## Eingriffe für respondd (`event.sh`)
+
+Hält fest, welcher Check was unternommen hat. neanderfunk-respondd meldet das als
+[`interventions`](../neanderfunk-respondd/README.md#interventions).
+
+```sh
+nf_event "[$check] $meldung" wifi_restart     # aus der Shell
+nf-event "[$check]" wifi_restart              # aus Lua
+```
+
+Aus dem ersten Argument wird nur der Name in den eckigen Klammern übernommen,
+der Rest der Meldung nie: Die respondd-Antwort kann jeder abfragen. Die erlaubten
+Stufen stehen in `event.sh` und in `respondd.c`, eine neue muss in beide.
+`reboot.sh` bindet `event.sh` ein, und `nf_reboot_log` zählt Reboots selbst.
+
+| Datei | Inhalt |
+|---|---|
+| `/tmp/neanderfunk.events` | die letzten 10 Schritte seit dem Boot |
+| `/tmp/neanderfunk.wifi_restarts` | WLAN-Neustarts je Check seit dem Boot |
+| `/lib/gluon/neanderfunk/reboots` | eine Zeile: der letzte Reboot und die Zähler je Check seit dem Firmware-Update, höchstens ein Schreibvorgang je Reboot, ab 999 keiner mehr |
+
 ## Site- und Domain-Werte aus Shell (`site.sh`)
 
 ```sh
@@ -292,7 +314,7 @@ vor 325-gluon-private-wifi. Kein `uci commit`, das macht Gluons `998-commit`.
 Schätzung (22.11.2026, Build 26112210bro). Methode und alle Pakete im
 Vergleich: [docs/platzbedarf.md](../docs/platzbedarf.md).
 
-- **Flash:** etwa 2 KB im squashfs (xz).
+- **Flash:** etwa 3 KB im squashfs (xz).
 - **RAM dauerhaft:** nichts: eine Bibliothek, die andere Pakete einbinden; keine eigenen Prozesse.
 - **RAM kurzzeitig:** nur im Prozess des Pakets, das sie einbindet.
 

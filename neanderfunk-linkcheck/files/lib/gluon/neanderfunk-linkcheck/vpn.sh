@@ -114,6 +114,9 @@ vpn_restart_wan() {
 }
 
 vpn_step_wan() { # $1: Vorspann fuers Log
+  # kein Port mit der Rolle uplink. Nicht nach br-wan fragen: Die fehlt auch,
+  # wenn das WAN nur unten ist, und dann wird die Stufe gebraucht.
+  [ -n "$(uci -q get network.wan.ifname)" ] || return 1
   echo "$NF_UP" > "$VPN_ST.wan"
   if ! vpn_wan_link ; then
     [ -e "$VPN_ST.nolink" ] || vpn_log "$1, WAN restart skipped: no link on the WAN port"
@@ -122,6 +125,7 @@ vpn_step_wan() { # $1: Vorspann fuers Log
   fi
   rm -f "$VPN_ST.nolink"
   vpn_log "$1, restarting WAN"
+  nf_event "[mesh_vpn]" wan
   vpn_restart_wan
   echo wan > "$VPN_ST.last"
 }
@@ -132,6 +136,7 @@ vpn_step_port() { # $1: Vorspann fuers Log
   ports="$(vpn_wan_ports)"
   [ -n "$ports" ] || return 1
   vpn_log "$1, resetting WAN port $(echo $ports)"
+  nf_event "[mesh_vpn]" port
   # nicht "ethtool -r": das ist in den Images nicht drin
   for p in $ports ; do
     ip link set "$p" down
@@ -207,6 +212,7 @@ vpn_check() { # $1: Nachbarn ueber mesh-vpn zu Beginn des Laufs
   if [ ! -e "$VPN_ST.lost" ] ; then
     : > "$VPN_ST.lost"
     vpn_log "$text"
+    nf_event "[mesh_vpn]" reported
     return
   fi
   if [ ! -e "$VPN_ST.tunneldigger" ] && vpn_due vpn_tunneldigger_min 10 "$gone" &&
@@ -215,6 +221,7 @@ vpn_check() { # $1: Nachbarn ueber mesh-vpn zu Beginn des Laufs
     nf_running tunneldigger-wa && return
     : > "$VPN_ST.tunneldigger"
     vpn_log "$text, restarting tunneldigger"
+    nf_event "[mesh_vpn]" tunneldigger
     vpn_restart_tunneldigger
     echo tunneldigger > "$VPN_ST.last"
     return

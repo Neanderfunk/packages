@@ -16,7 +16,7 @@ Pakets, Abschnitt „Platzbedarf“.
 | [neanderfunk-ap-timer](../neanderfunk-ap-timer/README.md) | 2 KB | – | je Minute `uci get`, eingeschaltet Lua ≈ 0,4 MB *(geschätzt)* |
 | [neanderfunk-banner](../neanderfunk-banner/README.md) | 31 KB | – | Login: `nodestatus` 0,6 MB (2,1 MB mit Lua) |
 | [neanderfunk-button-bind](../neanderfunk-button-bind/README.md) | 2 bis 3 KB | – | Start, Knopfdruck |
-| [neanderfunk-common](../neanderfunk-common/README.md) | 2 KB | – | im Prozess des Aufrufers |
+| [neanderfunk-common](../neanderfunk-common/README.md) | 3 KB | – | im Prozess des Aufrufers |
 | [neanderfunk-config-mode-theme](../neanderfunk-config-mode-theme/README.md) | 10 KB | – | nur Config-Mode |
 | [neanderfunk-ddhcpd](../neanderfunk-ddhcpd/README.md) | 24 bis 26 KB | `ddhcpd` 0,13 bis 0,16 MB | – |
 | [neanderfunk-default-hostname](../neanderfunk-default-hostname/README.md) | 2 KB | – | Upgrade-Skript |
@@ -30,7 +30,7 @@ Pakets, Abschnitt „Platzbedarf“.
 | [neanderfunk-nodeplacer](../neanderfunk-nodeplacer/README.md) | 12 KB | – | stündlich 0,4 MB |
 | [neanderfunk-port-roles](../neanderfunk-port-roles/README.md) | 6 KB | – | Upgrade-Skript, Config-Mode |
 | [neanderfunk-preserve-wifichannel](../neanderfunk-preserve-wifichannel/README.md) | 1,5 KB | – | Upgrade-Skript |
-| [neanderfunk-respondd](../neanderfunk-respondd/README.md) | 11 bis 12 KB | ≈ 15 KB im respondd | je Abfrage |
+| [neanderfunk-respondd](../neanderfunk-respondd/README.md) | 12 bis 13 KB | ≈ 15 KB im respondd | je Abfrage |
 | [neanderfunk-setup-mode](../neanderfunk-setup-mode/README.md) | 17 KB | – | nur Config-Mode |
 | [neanderfunk-setup-wifi](../neanderfunk-setup-wifi/README.md) | 2,5 KB | – | Setup-Mode, Knopfdruck |
 | [neanderfunk-shoutbox](../neanderfunk-shoutbox/README.md) | 35 KB, dazu `ucode-mod-socket` 18 KB | aus: 0, an: 0,5 bis 1,1 MB, mit MeshCore-Modul mehr | – |
