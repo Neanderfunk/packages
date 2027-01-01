@@ -69,6 +69,19 @@ ist:
   schreibgeschützt, Uhr vor dem Build-Datum der Firmware, Autoupdater aus,
   kein Kontakt oder Standort
 
+Jeder Abschnitt ist einzeln abgesichert. Scheitert einer, steht hinter seiner
+Beschriftung `?`, die übrigen Abschnitte und die Warnungen erscheinen trotzdem,
+und eine Zeile auf stderr nennt den Abschnitt:
+`nodestatus: Fehler in Clients (nodestatus:1123: ...)`. Der Rückgabewert ist
+dann 1. Die Zeilennummer gilt für das verkleinerte Skript im Image, nicht für den
+Quelltext.
+
+Direkt nach einem Update fehlen für einige Minuten noch die Domain oder
+`br-client`. Dann steht dort „Knoten wird noch eingerichtet, bitte warten“, und
+Warnungen zu Ports, Mesh und Gateway bleiben weg. Fehlt eines davon nach zehn Minuten
+immer noch, warnt `nodestatus` davor. Im Setup-Modus steht dort „Knoten ist im
+Setup-Modus“.
+
 Die Daten kommen aus respondd (`gluon-neighbour-info`, dieselben Daten, die
 die Karte bekommt), `uci`, `batctl`, `iwinfo`, `ubus` und `/sys`. Es liest
 nur, es schreibt nie.

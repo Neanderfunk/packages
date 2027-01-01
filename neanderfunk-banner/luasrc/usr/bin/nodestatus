@@ -26,8 +26,13 @@
 -- der Befund belegt ist: ohne batctl kein "kein Gateway", ohne /sys kein
 -- "DOWN", ohne autoupdater-Config kein "abgeschaltet".
 
--- Alles in main(): geht trotz aller Vorsicht etwas schief, steht beim Login
--- eine Zeile statt eines Stacktrace, und was schon ausgegeben ist, bleibt.
+-- Jeder Abschnitt laeuft einzeln abgesichert (section): geht einer schief, steht
+-- dort "?", die uebrigen Abschnitte und die Warnungen erscheinen trotzdem, und
+-- am Ende nennt eine Zeile auf stderr den Abschnitt. Die Zeilennummer darin gilt
+-- fuer das verkleinerte Skript im Image, nicht fuer den Quelltext.
+local warnings, failed = {}, {}
+local c
+
 local function main()
 
 -- Selbst die beiden festen Abhaengigkeiten von gluon-core duerfen fehlen: ohne
@@ -42,7 +47,6 @@ do
 			get = function() return nil end,
 			get_first = function() return nil end,
 			get_bool = function() return false end,
-			get_all = function() return nil end,
 			foreach = function() end,
 		}
 	end
@@ -60,6 +64,19 @@ end
 local function is_false(v)
 	return v == '0' or v == 'false' or v == 'no' or v == 'off' or v == 'disabled'
 end
+-- Werte aus uci immer als Text: ist die Option eine Liste, mit Leerzeichen
+-- verbunden. Was wirklich eine Liste ist, holt uci_list.
+local function text(v)
+	if type(v) == 'table' then return table.concat(v, ' ') end
+	return v
+end
+local cursor = uci
+uci = {
+	get = function(_, ...) return text(cursor:get(...)) end,
+	get_first = function(_, ...) return text(cursor:get_first(...)) end,
+	get_bool = function(_, ...) return cursor:get_bool(...) end,
+	foreach = function(_, ...) return cursor:foreach(...) end,
+}
 local json
 do
 	local ok, j = pcall(require, 'jsonc')
@@ -108,6 +125,10 @@ local function aslist(v)
 	return { v }
 end
 
+local function uci_list(...)
+	return aslist(cursor:get(...))
+end
+
 local function join(t, sep)
 	return table.concat(t, sep or ' ')
 end
@@ -127,8 +148,8 @@ local color = os.getenv('FORCE_COLOR') ~= nil or
 
 local CODES = { red = '1;31', green = '32', yellow = '1;33', cyan = '36', bold = '1', dim = '2' }
 
-local function c(col, s)
-	s = tostring(s)
+c = function(col, s)
+	s = s == nil and '?' or tostring(s)
 	if not color or s == '' then return s end
 	return '\27[' .. CODES[col] .. 'm' .. s .. '\27[0m'
 end
@@ -169,10 +190,13 @@ local out_on = MODE ~= 'ports'
 
 -- Setzt Zellen an feste Startspalten. Laeuft eine Zelle ueber, bekommt die
 -- naechste nur ein Leerzeichen Abstand - die Zeile verrutscht, der Rest nicht.
+-- Eine fehlende Zelle (nil) bleibt leer, die Spalten dahinter stehen trotzdem.
+local shown = {}
 local function place(cols, cells)
 	local out, pos = '', 0
-	for i, cell in ipairs(cells) do
-		if cell and cell ~= '' then
+	for i = 1, #cols do
+		local cell = cells[i] ~= nil and tostring(cells[i]) or ''
+		if cell ~= '' then
 			local start = cols[i]
 			if pos > 0 and pos >= start then
 				out = out .. ' '
@@ -185,7 +209,10 @@ local function place(cols, cells)
 			pos = pos + vlen(cell)
 		end
 	end
-	if out_on then print(out) end
+	if out_on then
+		shown[tostring(cells[1] or ''):gsub('\27%[[%d;]*m', '')] = true
+		print(out)
+	end
 end
 
 local COLS = { 0, 8, 32, 56 }
@@ -194,9 +221,29 @@ local function row(label, a, b, cc)
 	place(COLS, { c('bold', label), a, b, cc })
 end
 
-local warnings = {}
-local function warn(level, text)
-	table.insert(warnings, { level, text })
+-- early: Knoten noch nicht fertig eingerichtet (siehe unten). Was dann bei Ports,
+-- Mesh und Gateway fehlt, kommt noch und ist keine Warnung wert.
+local early, net_section = false, false
+local function warn(level, msg)
+	if early and net_section then return end
+	table.insert(warnings, { level, msg })
+end
+
+-- Fuehrt einen Abschnitt aus. Scheitert er, bevor seine Zeile (label) da war,
+-- steht sie mit "?" da. net: Abschnitt zu Ports, Mesh oder Gateway.
+-- Die Ruempfe sind nicht eingerueckt, wie main() selbst. Was spaetere Abschnitte
+-- brauchen, steht mit einem Vorgabewert davor.
+local function section(name, label, fn, net)
+	net_section = net or false
+	local ok, err = pcall(fn)
+	net_section = false
+	if ok then return end
+	local msg = name .. ' (' .. tostring(err) .. ')'
+	if not failed[msg] then
+		failed[msg] = true
+		table.insert(failed, msg)
+	end
+	if label and not shown[label] then row(label, '?') end
 end
 
 
@@ -269,8 +316,6 @@ end
 
 -- --- Knoten, Firmware, System -----------------------------------------------
 
-local hostname = uci:get_first('system', 'system', 'hostname') or readline('/proc/sys/kernel/hostname') or '?'
-local model = readline('/tmp/sysinfo/model') or '?'
 
 local owrt = {}
 for k, v in (readfile('/etc/openwrt_release') or ''):gmatch("(DISTRIB_[%u_]+)='([^']*)'") do
@@ -279,9 +324,11 @@ end
 
 local site_code, site_name = '?', ''
 local domain = uci:get('gluon', 'core', 'domain')
-pcall(function()
+section('Site', nil, function()
 	local site = require('gluon.site')
-	site_code = site.site_code()
+	-- nil ohne Fehler, solange die Domain fehlt: beim ersten Start nach einem
+	-- Update, vor gluon-reconfigure
+	site_code = site.site_code() or '?'
 	site_name = site.site_name() or ''
 	-- Multi-Domain: site_name gilt fuer alle Domains, der Name der Domain
 	-- steht in domain_names (wie auf der Statusseite)
@@ -304,18 +351,16 @@ table.sort(radios)
 local has_wifi = #radios > 0 and os.getenv('NODESTATUS_NOWIFI') ~= '1'
 
 -- Kerne: fuer die Einordnung der Load
-local nproc = nodeinfo.hardware and tonumber(nodeinfo.hardware.nproc)
+local nproc
+section('Kerne', nil, function()
+nproc = nodeinfo.hardware and tonumber(nodeinfo.hardware.nproc)
 if not nproc then
 	nproc = 0
 	for _ in (readfile('/proc/cpuinfo') or ''):gmatch('\nprocessor') do nproc = nproc + 1 end
 	if (readfile('/proc/cpuinfo') or ''):match('^processor') then nproc = nproc + 1 end
-	if nproc == 0 then nproc = 1 end
 end
-
-local image_name = nodeinfo.software and nodeinfo.software.firmware and nodeinfo.software.firmware.image_name
-if not image_name then
-	pcall(function() image_name = require('platform_info').get_image_name() end)
-end
+end)
+if not nproc or nproc == 0 then nproc = 1 end
 
 -- Breiten gemessen an den 1205 Knoten von map.eulenfunk.de (10.09.2026):
 -- Hostname ueber 23 Zeichen bei 33 %, bis 57 -> eigene Zeile. Modell ueber 23
@@ -323,11 +368,44 @@ end
 -- das passt bis auf 0,2 % der Kontakte.
 local AB = COLS[4] - COLS[2] - 1
 
+section('Knoten', 'Knoten', function()
+local hostname = uci:get_first('system', 'system', 'hostname') or readline('/proc/sys/kernel/hostname') or '?'
+local model = readline('/tmp/sysinfo/model') or '?'
+local image_name = nodeinfo.software and nodeinfo.software.firmware and nodeinfo.software.firmware.image_name
+if not image_name then
+	pcall(function() image_name = require('platform_info').get_image_name() end)
+end
+
 model = model:gsub('%s+', ' ')
 row('Knoten', c('cyan', cut_left(hostname, 80 - COLS[2])), '', '')
 row('Modell', cut(model, AB), '', node_id)
 row('Image', cut_left(image_name or '?', AB), '', owrt.DISTRIB_TARGET or '')
+end)
 
+-- Direkt nach einem Update laeuft erst gluon-reconfigure, dann startet das
+-- Netzwerk. Bis dahin fehlen die Domain bzw. br-client (FRITZ!Box 4040: bis
+-- 185 s nach dem Start). Nach zehn Minuten ist es ein Fehler. Im Setup-Modus gibt
+-- es br-client nie.
+-- Ohne lesbares /sys ist es unbekannt, nicht "fehlt".
+local have_client = exists('/sys/class/net/br-client') or not exists('/sys/class/net/lo')
+local setup_mode = exists('/var/gluon/setup-mode')
+do
+	local no_domain = not domain and exists('/lib/gluon/domains')
+	if setup_mode then
+		warn('yellow', 'Knoten ist im Setup-Modus, Mesh und VPN laufen hier nicht')
+		early = true
+	elseif no_domain or not have_client then
+		if uptime and uptime < 600 then
+			warn('yellow', 'Knoten wird noch eingerichtet, bitte warten')
+			early = true
+		else
+			if no_domain then warn('red', 'keine Domain gesetzt (gluon.core.domain)') end
+			if not have_client then warn('red', 'br-client fehlt, das Netzwerk laeuft nicht richtig (logread | grep netifd)') end
+		end
+	end
+end
+
+section('Domain', 'Domain', function()
 -- Domainname in Spalte B und C. Zu lang ist er bei 44 % unserer Domains,
 -- immer wegen eines Zusatzes wie "(Neanderfunk)" am Ende oder "Freifunk "
 -- am Anfang - der faellt zuerst weg, gekuerzt wird erst danach.
@@ -355,15 +433,19 @@ do
 		row('', 'gewechselt ' .. (t > 1577836800 and os.date('%d.%m.%y', t) or '?'), from .. ' -> ' .. to, how)
 	end
 end
+end)
 
+section('Firmware', 'Firmw.', function()
 row('Firmw.', readline('/lib/gluon/release') or '?',
 	-- ohne "Gluon "-Praefix: die meisten Knoten auf der Karte laufen mit einem
 	-- Git-Stand wie v2021.1.2-21-gb015481d+ (23 Zeichen), mit Praefix passte
 	-- das nur bei 8 % in die Spalte
 	readline('/lib/gluon/gluon-version') or '?',
 	'OpenWrt ' .. (owrt.DISTRIB_RELEASE or '?'))
+end)
 
 -- RAM, Flash
+section('System', 'System', function()
 local mem = {}
 for k, v in (readfile('/proc/meminfo') or ''):gmatch('(%w+):%s+(%d+) kB') do mem[k] = tonumber(v) end
 local memtxt, memwarn = '', false
@@ -415,7 +497,10 @@ if built and os.time() < built then
 	warn('yellow', 'Uhrzeit liegt vor dem Firmware-Bau - NTP noch nicht synchron?')
 end
 
+end)
+
 -- Autoupdater
+section('Update', 'Update', function()
 local au_known = uci:get('autoupdater', 'settings', 'enabled') ~= nil
 local au_enabled = uci:get('autoupdater', 'settings', 'enabled') == '1'
 local au_branch = uci:get('autoupdater', 'settings', 'branch') or '?'
@@ -430,7 +515,10 @@ elseif not au_enabled then
 	warn('yellow', 'Autoupdater ist abgeschaltet')
 end
 
+end)
+
 -- Kontakt, Standort
+section('Kontakt', 'Kontakt', function()
 local contact = uci:get_first('gluon-node-info', 'owner', 'contact')
 local share = uci:get_first('gluon-node-info', 'location', 'share_location') == '1'
 local lat = uci:get_first('gluon-node-info', 'location', 'latitude')
@@ -450,6 +538,7 @@ if not (lat and lon) then
 elseif not share then
 	warn('yellow', 'Koordinaten gesetzt, aber "Koordinaten uebermitteln" ist aus - der Knoten fehlt auf der Karte')
 end
+end)
 
 
 -- --- Ports -------------------------------------------------------------------
@@ -462,6 +551,7 @@ end
 -- x86: board.json nennt nur die erste und zweite Karte nach Registrierung.
 -- Gluon (020-interfaces, ab 2026.1) und neanderfunk-legacy-migrate halten
 -- LAN und WAN an ihrer Karte fest; was gilt, steht in sysconfig.
+section('Ports', nil, function()
 if (readfile('/etc/openwrt_release') or ''):find("DISTRIB_TARGET='x86/") then
 	for _, role in ipairs({ 'lan', 'wan' }) do
 		local ports = {}
@@ -473,6 +563,7 @@ if (readfile('/etc/openwrt_release') or ''):find("DISTRIB_TARGET='x86/") then
 		end
 	end
 end
+end, true)
 
 -- Rollen jenseits der drei Gluon-Gruppen: weitere interface-Sektionen in
 -- gluon (etwa iface_client) und eigene Mesh-Ports in network (proto
@@ -516,6 +607,7 @@ local function use(ports, sec, roles)
 		for _, r in ipairs(roles or {}) do port_roles[p][r] = true end
 	end
 end
+section('Ports', nil, function()
 uci:foreach('gluon', 'interface', function(s)
 	local sec = s['.name']
 	local ports = resolve_ports(s.name)
@@ -536,6 +628,7 @@ uci:foreach('network', 'interface', function(s)
 		end
 	end
 end)
+end, true)
 
 -- Ports mit Wirkung, aber ohne Gluon-Rolle: von Hand in br-client gehaengt
 -- (network.client.ifname) oder direkt in batman. Das laeuft, bis zum
@@ -549,7 +642,7 @@ local function physical(dev)
 		and not (readfile(base .. 'uevent') or ''):find('DEVTYPE=wlan')
 		and not exists(base .. 'dsa') and not cpu_ports_early[dev]
 end
-do
+section('Ports', nil, function()
 	local manual = {}
 	for m in sh('ls /sys/class/net/br-client/brif'):gmatch('%S+') do
 		if not used_by[m] and not taken[m] and physical(m) then
@@ -568,7 +661,7 @@ do
 		warn('yellow', m.dev .. ' haengt von Hand als ' .. m.role .. ' drin (keine Gluon-Rolle, * in der Tabelle)'
 			.. ' und fehlt nach dem naechsten Update. Dauerhaft: portrole ' .. m.dev .. ' ' .. m.role)
 	end
-end
+end, true)
 
 -- Ports mit Gluon-Rolle, die tatsaechlich woanders haengen. Zwei Ursachen:
 --   1. Die Rolle ist gespeichert, aber noch nicht angewendet: portrole (oder
@@ -580,7 +673,8 @@ end
 --      umgehaengt (brctl, ip link). Das haelt bis zum naechsten Neustart.
 -- Gespeichert: Client-Ports in network.client.ifname (300-gluon-client-bridge-
 -- network), Mesh-Ports in den gluon_wired-Sektionen (210-interface-mesh).
-do
+section('Ports', nil, function()
+	-- Ohne br-client fehlt jeder Port darin, umgehaengt hat ihn niemand.
 	local in_client, in_mesh = {}, {}
 	for m in sh('ls /sys/class/net/br-client/brif'):gmatch('%S+') do in_client[m] = true end
 	for name in pairs(batif) do
@@ -604,7 +698,7 @@ do
 			odd(p, 'haengt in br-client, laut Gluon-Rolle (' .. secs .. ') aber nicht client', not cfg_client[p])
 		elseif in_mesh[p] and not roles.mesh and not in_client[p] then
 			odd(p, 'haengt im Mesh, laut Gluon-Rolle (' .. secs .. ') aber nicht mesh', not cfg_mesh[p])
-		elseif roles.client and not in_client[p] and exists('/sys/class/net/' .. p) then
+		elseif have_client and roles.client and not in_client[p] and exists('/sys/class/net/' .. p) then
 			odd(p, 'hat die Rolle client (' .. secs .. '), haengt aber nicht in br-client', cfg_client[p])
 		end
 	end
@@ -617,12 +711,12 @@ do
 	for _, o in ipairs(manual) do
 		warn('yellow', o .. ' - von Hand umgehaengt, haelt nur bis zum naechsten Neustart (dann gilt die Rolle)')
 	end
-end
+end, true)
 
 -- Ethernet-Ports ganz ohne Rolle, etwa eth2 an x86: Gluons board.json kennt
 -- dort nur eth0 (LAN) und eth1 (WAN), jeder weitere Port gehoert zu keiner
 -- Gruppe und tut nichts, bis er eine eigene Sektion bekommt.
-do
+section('Ports', nil, function()
 	local board_devs = {}
 	for _, key in ipairs({ 'lan', 'wan' }) do
 		local net = board.network and board.network[key]
@@ -643,18 +737,18 @@ do
 		table.insert(extra_groups, { role = '-', devs = { dev }, idle = true })
 		taken[dev] = true
 	end
-end
+end, true)
 
 -- Ein Port in mehreren Sektionen mit Rolle: Gluon und netifd nehmen dann
 -- eine davon, welche, ist nicht festgelegt.
-do
+section('Ports', nil, function()
 	local dup = {}
 	for p, secs in pairs(used_by) do
 		if #secs > 1 then table.insert(dup, p .. ' (' .. join(secs, ', ') .. ')') end
 	end
 	table.sort(dup)
 	for _, d in ipairs(dup) do warn('red', 'Port in mehreren Rollen: ' .. d) end
-end
+end, true)
 
 -- Interne Links zwischen SoC und Switch sind keine Buchsen: der DSA-Conduit
 -- (nur er hat /sys/class/net/<if>/dsa) und bei swconfig der CPU-Port, den
@@ -669,11 +763,13 @@ for _, sw in pairs(type(board.switch) == 'table' and board.switch or {}) do
 		if type(p) == 'table' and p.device then cpu_ports[p.device] = true end
 	end
 end
+section('Ports', nil, function()
 for _, key in ipairs({ 'lan', 'wan' }) do
 	local net = board.network and board.network[key]
 	for _, d in ipairs((net and (net.ports or (net.device and { net.device }))) or {}) do cpu_ports[d] = nil end
 end
-do
+end, true)
+section('Ports', nil, function()
 	local bad = {}
 	for p, secs in pairs(used_by) do
 		if exists('/sys/class/net/' .. p .. '/dsa/tagging') or cpu_ports[p] then
@@ -682,7 +778,7 @@ do
 	end
 	table.sort(bad)
 	for _, b in ipairs(bad) do warn('red', 'interner CPU-Port mit Rolle, keine Buchse: ' .. b) end
-end
+end, true)
 
 -- Board-Ports einer Gruppe ohne die, die eine eigene Zeile haben
 local function group_devs(net)
@@ -782,7 +878,7 @@ local function dev_cells(devs)
 end
 
 local function roles_of(ifsection)
-	local r = aslist(uci:get('gluon', ifsection, 'role'))
+	local r = uci_list('gluon', ifsection, 'role')
 	return #r > 0 and join(r, '+') or nil
 end
 
@@ -935,12 +1031,15 @@ local function port_rows(label, role, cells, extra)
 	end
 end
 
-local wc = (not single_role) and port_cells('wan') or nil
+local wc
+section('Ports', nil, function()
+wc = (not single_role) and port_cells('wan') or nil
 for _, cell in ipairs(wc or {}) do
 	local plain = cell:gsub('\27%[[%d;]*m', '')
 	if not plain:match(':%?$') then wan_link_known = true end
 	if not plain:match(':%-$') and not plain:match(':%?$') then wan_link = true end
 end
+end, true)
 
 -- Mit WLAN kompakt in zwei Zeilen; ohne WLAN steht an Stelle der Radio-Tabelle
 -- die ausfuehrlichere Port-Tabelle (port_table, weiter unten).
@@ -958,7 +1057,9 @@ local function roletxt_gw(role)
 	return role .. (wan_gw and (' (' .. wan_gw .. ')') or '')
 end
 
+section('Ports', 'Ports', function()
 if has_wifi then
+	if not board.network then row('Ports', c('dim', '?')) end
 	local groups = single_role and { { 'Port', single_role, port_cells('lan') } }
 		or { { 'WAN', wan_role, wc }, { 'LAN', lan_role, port_cells('lan') } }
 	for _, g in ipairs(extra_groups) do
@@ -970,24 +1071,27 @@ if has_wifi then
 			if is_uplink(role) then
 				port_rows(label, roletxt_gw(role), cells, wan_v4 and ('v4 ' .. wan_v4) or '')
 				if wan_v6 then row('', '', 'v6 ' .. wan_v6, '') end
-				if MODE == 'details' then public_v4_rows() end
+				if MODE == 'details' then section('oeff. v4', nil, public_v4_rows, true) end
 			else
 				port_rows(label, role, cells)
 			end
 		end
 	end
 end
+end, true)
 
 local wan_mesh = wan_role and wan_role:find('mesh')
 
 -- Mehrere Rollen auf einem Interface (etwa uplink+mesh) sind moeglich, aber
 -- selten gewollt.
+section('Ports', nil, function()
 uci:foreach('gluon', 'interface', function(s)
 	local r = aslist(s.role)
 	if #r > 1 then
-		warn('yellow', 'Interface ' .. (s.name or s['.name']) .. ' hat mehrere Rollen: ' .. join(r, '+'))
+		warn('yellow', 'Interface ' .. text(s.name or s['.name']) .. ' hat mehrere Rollen: ' .. join(r, '+'))
 	end
 end)
+end, true)
 
 
 -- Port-Tabelle fuer Geraete ohne WLAN: je Port Link, Traffic seit Boot und
@@ -1136,7 +1240,7 @@ local function port_table(wiredmesh, detail)
 				row('', wan_gw and ('gw ' .. wan_gw) or '', wan_v4 and ('v4 ' .. wan_v4) or '', '')
 				if wan_v6 then row('', '', 'v6 ' .. wan_v6, '') end
 			end
-			if MODE == 'ports' or MODE == 'details' then public_v4_rows() end
+			if MODE == 'ports' or MODE == 'details' then section('oeff. v4', nil, public_v4_rows, true) end
 		end
 	end
 	for _, name in ipairs(rest) do
@@ -1158,29 +1262,15 @@ if MODE == 'ports' then
 	table.sort(wm)
 	out_on = true
 	uplink_shown = false
-	if not port_table(wm, VERBOSE) then print('Keine Ports in /etc/board.json.') end
+	section('Ports', 'Ports', function()
+		if not port_table(wm, VERBOSE) then print('Keine Ports in /etc/board.json.') end
+	end)
+	warnings = {}
 	return
 end
 
 
 -- --- VPN, Gateway ------------------------------------------------------------
-
-local vpn_known = uci:get('gluon', 'mesh_vpn', 'enabled') ~= nil
-local vpn_enabled = uci:get('gluon', 'mesh_vpn', 'enabled') == '1'
-local vpn_up = batif['mesh-vpn'] == 'active'
--- Hat ueberhaupt ein Interface die Rolle uplink? Ohne kann das Mesh-VPN
--- nicht verbinden (etwa WAN nur noch auf mesh gestellt).
-local any_uplink = false
-uci:foreach('gluon', 'interface', function(s)
-	for _, r in ipairs(aslist(s.role)) do
-		if r == 'uplink' then any_uplink = true end
-	end
-end)
-local provider = nodeinfo.network and nodeinfo.network.mesh_vpn and nodeinfo.network.mesh_vpn.provider or ''
-local limit = uci:get('gluon', 'mesh_vpn', 'limit_enabled') == '1'
-local limittxt = limit and string.format('%g/%gMbit',
-	(tonumber(uci:get('gluon', 'mesh_vpn', 'limit_ingress')) or 0) / 1000,
-	(tonumber(uci:get('gluon', 'mesh_vpn', 'limit_egress')) or 0) / 1000) or 'ohne Limit'
 
 -- Gegenstelle des Tunnels und Name des Supernodes (tunneldigger).
 --
@@ -1219,10 +1309,29 @@ local function resolve_all(hosts)
 	return result
 end
 
-local peer, supernode = '', nil
+local vpn_up = batif['mesh-vpn'] == 'active'
+local provider, peer = '', ''
+section('VPN', 'VPN', function()
+local vpn_known = uci:get('gluon', 'mesh_vpn', 'enabled') ~= nil
+local vpn_enabled = uci:get('gluon', 'mesh_vpn', 'enabled') == '1'
+-- Hat ueberhaupt ein Interface die Rolle uplink? Ohne kann das Mesh-VPN
+-- nicht verbinden (etwa WAN nur noch auf mesh gestellt).
+local any_uplink = false
+uci:foreach('gluon', 'interface', function(s)
+	for _, r in ipairs(aslist(s.role)) do
+		if r == 'uplink' then any_uplink = true end
+	end
+end)
+provider = nodeinfo.network and nodeinfo.network.mesh_vpn and nodeinfo.network.mesh_vpn.provider or ''
+local limit = uci:get('gluon', 'mesh_vpn', 'limit_enabled') == '1'
+local limittxt = limit and string.format('%g/%gMbit',
+	(tonumber(uci:get('gluon', 'mesh_vpn', 'limit_ingress')) or 0) / 1000,
+	(tonumber(uci:get('gluon', 'mesh_vpn', 'limit_egress')) or 0) / 1000) or 'ohne Limit'
+
+local supernode
 if vpn_up and provider == 'tunneldigger' then
 	local brokers, ports = {}, {}
-	for _, b in ipairs(aslist(uci:get('tunneldigger', 'mesh_vpn', 'address'))) do
+	for _, b in ipairs(uci_list('tunneldigger', 'mesh_vpn', 'address')) do
 		local host, port = b:match('^%[?(.-)%]?:(%d+)$')
 		if host then
 			table.insert(brokers, { host = host, port = port })
@@ -1277,7 +1386,9 @@ elseif vpn_up then
 	end)
 	-- statt "verbunden" der Supernode, wenn er sich bestimmen laesst
 	vpnstate = c('green', (supernode or 'verbunden') .. since)
-elseif uptime and uptime < 300 then
+elseif setup_mode then
+	vpnstate = c('dim', 'nicht im Setup-Modus')
+elseif early or (uptime and uptime < 300) then
 	vpnstate = c('yellow', 'baut auf')
 else
 	vpnstate = c('red', 'NICHT verbunden')
@@ -1306,7 +1417,10 @@ if vpn_enabled and wan_mesh then
 	end
 end
 
+end, true)
+
 -- Gateway aus batctl gwl: "* MAC (TQ) NEXTHOP [ IF]: bandwidth"
+section('Gateway', 'Gateway', function()
 local gw_mac, gw_tq, gw_nh, gw_if = sh('batctl gwl'):match('\n%*%s+(%S+)%s+%(%s*(%d+)%)%s+(%S+)%s+%[%s*([^%]]+)%]')
 local originators = 0
 for _ in sh('batctl o'):gmatch('\n%s*%*') do originators = originators + 1 end
@@ -1324,12 +1438,14 @@ elseif not batctl_ok then
 	row('Gateway', c('dim', '?'), '', origtxt)
 	warn('yellow', 'batctl liefert nichts - Mesh-Angaben unbekannt')
 else
-	row('Gateway', c('red', 'keiner'), '', origtxt)
+	row('Gateway', c(early and 'dim' or 'red', 'keiner'), '', origtxt)
 	warn('red', 'kein Gateway gewaehlt')
 end
+end, true)
 
 -- neanderfunk-domainhelper (bridge: Domain-Bruecke, island: Insel ohne
 -- Gateway): je Zeile "<yellow|red>|<text>"
+section('Domainhelper', nil, function()
 for _, f in ipairs({ '/tmp/neanderfunk-domainhelper.banner', '/tmp/neanderfunk-domainhelper.banner.island',
 		'/tmp/neanderfunk-domainhelper.banner.follow' }) do
 	for line in (readfile(f) or ''):gmatch('[^\n]+') do
@@ -1337,11 +1453,13 @@ for _, f in ipairs({ '/tmp/neanderfunk-domainhelper.banner', '/tmp/neanderfunk-d
 		if lvl == 'yellow' or lvl == 'red' then warn(lvl, text) end
 	end
 end
+end)
 
 -- Hop-Penalty je Interface (Gluon 2025.1, #3454): gluon.iface_<name>.
 -- batadv_hop_penalty bzw. gluon.band_<band>.batadv_hop_penalty, wirksam als
 -- "batctl hardif <if> hop_penalty" (Vorgabe 0). Nur zeigen, was nicht 0 ist;
 -- auf aelteren Staenden gibt es die Einstellung nicht, dann bleibt es still.
+section('Hop-Penalty', nil, function()
 if batctl_ok then
 	local hps = {}
 	local names = {}
@@ -1357,10 +1475,12 @@ if batctl_ok then
 		row('', '', 'HP je Interface: ' .. table.concat(hps, ', '), '')
 	end
 end
+end, true)
 
 
 -- --- Clients, SSID -------------------------------------------------------------
 
+section('Clients', 'Clients', function()
 local cl = stats.clients or {}
 local wired = (cl.total and cl.wifi) and (cl.total - cl.wifi) or nil
 local meshclients = 0
@@ -1379,12 +1499,14 @@ wificl = #wificl > 0 and table.concat(wificl, '  ') or '?'
 row('Clients', 'lokal ' .. (cl.total or '?') .. ((has_wifi and wired) and ('  Kabel ' .. wired) or ''),
 	has_wifi and ('WLAN ' .. wificl) or '',
 	'im Mesh ' .. (batctl_ok and meshclients or '?'))
+end, true)
 
 -- ddhcpd (neanderfunk-ddhcpd): dieselben Werte wie der Block "DHCP (ddhcpd)"
 -- der Statusseite, aus statistics.neanderfunk von neanderfunk-respondd (fragt
 -- den Control-Socket, kein Prozessstart). Ohne das Paket fehlt der Eintrag,
 -- dann auch die Zeile. "aus" ist nur dann ein Fehler, wenn die Domain ddhcpd
 -- einschaltet (ddhcpd.settings.enabled, gesetzt von 500-neanderfunk-ddhcpd).
+section('DHCP', type(stats.neanderfunk) == 'table' and stats.neanderfunk.ddhcpd and 'DHCP' or nil, function()
 local nf_stats = type(stats.neanderfunk) == 'table' and stats.neanderfunk or {}
 local dd = type(nf_stats.ddhcpd) == 'table' and nf_stats.ddhcpd or nil
 if dd then
@@ -1417,7 +1539,18 @@ if dd then
 		row('DHCP', c('dim', 'ddhcpd aus'), c('dim', 'in dieser Domain'), '')
 	end
 end
+end, true)
 
+-- preserve_channels: "fest" = Kanal, Kanalliste und Breite bleiben bei Updates
+-- stehen, "aus Site" = Gluon setzt sie bei jedem Update auf die Site-Werte.
+-- Dazu je Band preserve_channels_2g/_5g (neanderfunk-preserve-wifichannel,
+-- gesetzt von "channel"), zusaetzlich zum globalen Schalter.
+local function band_kept(band)
+	return uci:get_bool('gluon', 'wireless', 'preserve_channels')
+		or is_true(uci:get('gluon', 'wireless', 'preserve_channels_' .. band))
+end
+
+section('SSID', has_wifi and 'SSID' or nil, function()
 -- Offline-SSID (neanderfunk-ssid-changer): jetzt / Wechsel seit Boot / Gateway-Verluste
 local sc_now = readline('/tmp/ssid-changer-offline')
 local essid = sh('iwinfo client0 info'):match('ESSID: "([^"]*)"') or sh('iwinfo client1 info'):match('ESSID: "([^"]*)"')
@@ -1431,14 +1564,6 @@ local essid = sh('iwinfo client0 info'):match('ESSID: "([^"]*)"') or sh('iwinfo 
 -- geschaltet wurde nie, weil der TQ vorher wieder ueber tq_limit_max stieg.
 local sc_prefix = uci:get('ssid-changer', 'settings', 'prefix') or 'FF_Offline_'
 local sc_sending = (essid and essid:sub(1, #sc_prefix) == sc_prefix) or false
--- preserve_channels: "fest" = Kanal, Kanalliste und Breite bleiben bei Updates
--- stehen, "aus Site" = Gluon setzt sie bei jedem Update auf die Site-Werte.
--- Dazu je Band preserve_channels_2g/_5g (neanderfunk-preserve-wifichannel,
--- gesetzt von "channel"), zusaetzlich zum globalen Schalter.
-local function band_kept(band)
-	return uci:get_bool('gluon', 'wireless', 'preserve_channels')
-		or is_true(uci:get('gluon', 'wireless', 'preserve_channels_' .. band))
-end
 local pc = uci:get('gluon', 'wireless', 'preserve_channels')
 local pctxt = ''
 if uci:get_bool('gluon', 'wireless', 'preserve_channels') then
@@ -1501,6 +1626,7 @@ if has_wifi then
 		end
 	end
 end
+end)
 
 
 -- --- Radios ------------------------------------------------------------------
@@ -1518,16 +1644,16 @@ if has_wifi then
 		c('dim', 'TX/max'), c('dim', 'AP'), c('dim', 'Mesh'), c('dim', 'Clients'), c('dim', 'Nachbarn') })
 end
 
-local country
 local outdoor = uci:get('gluon', 'wireless', 'outdoor') == '1'
 
 for _, radio in ipairs(has_wifi and radios or {}) do
+local label = 'Radio' .. (radio:match('%d+$') or ' ' .. radio)
+section(label, label, function()
 	local band = uci:get('wireless', radio, 'band')
 	if not band then
 		local hw = uci:get('wireless', radio, 'hwmode')
 		if hw then band = hw:find('a') and '5g' or '2g' end
 	end
-	country = country or uci:get('wireless', radio, 'country')
 	local rdisabled = is_true(uci:get('wireless', radio, 'disabled'))
 	local uci_ch = uci:get('wireless', radio, 'channel')
 	local uci_tx = uci:get('wireless', radio, 'txpower')
@@ -1535,10 +1661,10 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 	-- Interfaces dieses Radios nach Rolle
 	local ap, mesh, owe
 	uci:foreach('wireless', 'wifi-iface', function(s)
-		if s.device ~= radio then return end
-		local entry = { name = s.ifname, disabled = s.disabled == '1' }
-		if s.mode == 'mesh' then mesh = entry
-		elseif s.network == 'client' or (s['.name'] or ''):match('^client_') then ap = ap or entry
+		if text(s.device) ~= radio then return end
+		local entry = { name = text(s.ifname), disabled = text(s.disabled) == '1' }
+		if text(s.mode) == 'mesh' then mesh = entry
+		elseif text(s.network) == 'client' or (s['.name'] or ''):match('^client_') then ap = ap or entry
 		elseif (s['.name'] or ''):match('^owe_') then owe = entry end
 	end)
 
@@ -1598,7 +1724,6 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 	local key = ({ ['2G'] = '24', ['5G'] = '5', ['6G'] = '6' })[band]
 	local clients = key and (tonumber(cls['wifi' .. key]) or 0) or '?'
 
-	local label = 'Radio' .. radio:match('%d+$')
 	if rdisabled then
 		place(RCOLS, { c('bold', label), band, c('yellow', 'Radio abgeschaltet') })
 		warn('yellow', label .. ' (' .. band .. ') ist abgeschaltet')
@@ -1613,6 +1738,7 @@ for _, radio in ipairs(has_wifi and radios or {}) do
 			warn('red', label .. ' (' .. band .. '): Client-AP konfiguriert, aber ' .. (ap.name or 'AP') .. ' ist nicht aktiv')
 		end
 	end
+end, true)
 end
 
 -- Kanaele gegen die Firmware: Gluons 200-wireless setzt bei jedem
@@ -1622,6 +1748,7 @@ end
 -- gesetzt, dann bleibt alles stehen. Ohne preserve_channels ist also jede
 -- Abweichung beim naechsten Update weg - auch ein von Hand gesetztes auto.
 -- Baender mit eigenem preserve_channels_<band> bleiben ebenfalls stehen.
+section('Kanal', nil, function()
 if has_wifi and not uci:get_bool('gluon', 'wireless', 'preserve_channels') then
 	local ok, site = pcall(require, 'gluon.site')
 	local outdoor_on = uci:get_bool('gluon', 'wireless', 'outdoor')
@@ -1655,6 +1782,7 @@ if has_wifi and not uci:get_bool('gluon', 'wireless', 'preserve_channels') then
 			.. ' (setzt preserve_channels je Band), z.B. channel <2.4-GHz> <5-GHz>')
 	end
 end
+end, true)
 
 -- Mesh ueber Kabel: alle aktiven batman-Interfaces ausser WLAN, VPN, primary
 local wiredmesh = {}
@@ -1664,6 +1792,7 @@ for name, st in pairs(batif) do
 	end
 end
 table.sort(wiredmesh)
+section('Mesh ueber Kabel', has_wifi and 'Kabel' or 'Ports', function()
 if not has_wifi then
 	if not port_table(wiredmesh) and #wiredmesh > 0 then
 		row('Mesh', 'Kabel ' .. join(wiredmesh, ','), '', '')
@@ -1680,12 +1809,14 @@ elseif #wiredmesh > 0 then
 	local nb = (n == 0 and unknown and c('dim', '?')) or (n == 0 and c('dim', '0')) or (lo == hi and string.format('%d TQ%d', n, lo) or string.format('%d TQ%d-%d', n, lo, hi))
 	place(RCOLS, { c('bold', 'Kabel'), join(wiredmesh, ','), '', '', '', '', '', c('green', 'an'), '', nb })
 end
+end, true)
 
 if outdoor or any_uci_tx then
 	row('', c('dim', ((outdoor and 'outdoor-Modus an  ' or '') .. (any_uci_tx and '* Sendeleistung per uci gesetzt' or '')):gsub('%s+$', '')), '', '')
 end
 
 -- Insel: kein Mesh-Nachbar und kein VPN
+section('Insel', nil, function()
 local anyneigh, neigh_unknown = false, false
 for name, st in pairs(batif) do
 	if st == 'active' and name ~= 'primary0' and name ~= 'mesh-vpn' then
@@ -1696,11 +1827,13 @@ end
 if batctl_ok and not neigh_unknown and not anyneigh and not vpn_up then
 	warn('red', 'Insel: keine Mesh-Nachbarn und kein VPN')
 end
+end, true)
 
 
 -- --- Details (nodeinfo) -------------------------------------------------------
 
 if MODE == 'details' then
+	section('Nachbarn', 'Nachb.', function()
 	local DCOLS = { 0, 8, 18, 37, 44, 52, 60 }
 
 	-- Nachbarn einzeln: je eigenem batman-Interface, mit TQ, Signal (WLAN) und
@@ -1726,7 +1859,10 @@ if MODE == 'details' then
 		place(DCOLS, { '', r[1], r[2], tq, sig, r[5] and string.format('%.1fs', r[5]) or '' })
 	end
 
+	end)
+
 	-- alle Gateways, der gewaehlte mit *
+	section('Gateways', 'Gatew.', function()
 	local GCOLS = { 0, 8, 10, 29, 35, 54, 66 }
 	local gws = {}
 	for l in sh('batctl gwl'):gmatch('[^\n]+') do
@@ -1739,11 +1875,14 @@ if MODE == 'details' then
 		place(GCOLS, { '', g[1] == '*' and c('green', '*') or '', g[2], 'TQ' .. g[3], g[4], cut(g[5], 11), g[6] })
 	end
 
+	end)
+
 	-- VPN-Broker (tunneldigger): alle konfigurierten, der verbundene mit *
+	section('Broker', 'Broker', function()
 	if provider == 'tunneldigger' then
 		local BCOLS = { 0, 8, 10, 22, 30 }
 		local hosts, list = {}, {}
-		for _, b in ipairs(aslist(uci:get('tunneldigger', 'mesh_vpn', 'address'))) do
+		for _, b in ipairs(uci_list('tunneldigger', 'mesh_vpn', 'address')) do
 			local host, port = b:match('^%[?(.-)%]?:(%d+)$')
 			if host then table.insert(list, { host = host, port = port }) table.insert(hosts, host) end
 		end
@@ -1760,7 +1899,10 @@ if MODE == 'details' then
 		end
 	end
 
+	end)
+
 	-- Adressen des Knotens (global), je Interface
+	section('Adressen', 'Adress.', function()
 	local ACOLS = { 0, 8, 20 }
 	place(ACOLS, { c('bold', 'Adress.'), c('dim', 'Interface'), c('dim', 'Adresse') })
 	for _, ifn in ipairs({ 'br-client', 'local-node', 'br-wan' }) do
@@ -1768,20 +1910,23 @@ if MODE == 'details' then
 			if not a:match('^fe80') then place(ACOLS, { '', ifn, a }) end
 		end
 	end
+	end)
 end
 
-
--- --- Warnungen -----------------------------------------------------------------
-
-for _, w in ipairs(warnings) do
-	print(c(w[1], '! ' .. w[2]))
-end
 
 end
 
 local ok, err = pcall(main)
-if not ok then
+if not ok then table.insert(failed, 'main (' .. tostring(err) .. ')') end
+
+
+-- --- Warnungen, Fehler -------------------------------------------------------
+
+for _, w in ipairs(warnings) do
+	print(c(w[1], '! ' .. w[2]))
+end
+if #failed > 0 then
 	io.stdout:flush()
-	io.stderr:write('nodestatus: abgebrochen: ' .. tostring(err) .. '\n')
+	io.stderr:write('nodestatus: Fehler in ' .. table.concat(failed, '; ') .. '\n')
 	os.exit(1)
 end
