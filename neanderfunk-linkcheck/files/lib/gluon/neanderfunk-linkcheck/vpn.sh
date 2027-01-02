@@ -76,18 +76,63 @@ vpn_wan_ports() {
   done
 }
 
+# Link der Buchsen hinter einem Switch mit swconfig: up, down oder nichts.
+# eth0 oder eth0.2 meldet dort immer Link, denn am Netdev haengt der Switch und
+# nicht das Kabel. Welche Buchsen dazugehoeren, steht im VLAN des Switches.
+# "down" nur, wenn das jede Buchse ausdruecklich sagt.
+vpn_switch_link() { # $1: Port in br-wan, etwa eth0 oder eth0.2
+  local i=0 sw v ports cpu cpus n p vid='' all='' down=''
+  [ -x /sbin/swconfig ] || return
+  case "$1" in *.*) vid="${1#*.}" ;; esac
+  while sw="$(uci -q get "network.@switch_vlan[$i].device")" ; do
+    v="$(uci -q get "network.@switch_vlan[$i].vid")" ||
+      v="$(uci -q get "network.@switch_vlan[$i].vlan")"
+    ports="$(uci -q get "network.@switch_vlan[$i].ports")"
+    i=$((i + 1))
+    [ -n "$vid" ] && [ "$v" != "$vid" ] && continue
+    cpu="$(jsonfilter -i /etc/board.json \
+      -e "@.switch[\"$sw\"].ports[@.device=\"${1%%.*}\"].num" 2>/dev/null)"
+    [ -n "$cpu" ] || continue
+    # ohne VLAN am Netdev zaehlt nur der CPU-Port ohne Tag
+    case " $ports " in
+      *" $cpu "*) ;;
+      *" ${cpu}t "*) [ -n "$vid" ] || continue ;;
+      *) continue ;;
+    esac
+    cpus=" $(echo $(jsonfilter -i /etc/board.json \
+      -e "@.switch[\"$sw\"].ports[@.device].num" 2>/dev/null)) "
+    for p in $ports ; do
+      n="${p%[t*]}"
+      case "$cpus" in *" $n "*) continue ;; esac
+      all=1
+      case "$(swconfig dev "$sw" port "$n" get link 2>/dev/null)" in
+        *link:up*) echo up ; return ;;
+        *link:down*) [ -n "$down" ] || down=1 ;;
+        *) down=0 ;;
+      esac
+    done
+  done
+  [ -n "$all" ] && [ "$down" = 1 ] && echo down
+}
+
 # Ohne Link am Kabel hilft ein neues DHCP nicht. Nur wenn die Ports das sicher
-# sagen: Haengt br-wan an einem VLAN, gilt der Link als vorhanden.
+# sagen: Ist ueber keinen etwas bekannt, gilt der Link als vorhanden.
 vpn_wan_link() {
-  local p c ports
-  ports="$(vpn_wan_ports)"
-  [ -n "$ports" ] || return 0
-  for p in $ports ; do
+  local p c ports seen=''
+  ports=" $(echo $(vpn_wan_ports)) "
+  for p in /sys/class/net/br-wan/brif/* ; do
+    p="${p##*/}"
+    case "$(vpn_switch_link "$p")" in
+      up) return 0 ;;
+      down) seen=1 ; continue ;;
+    esac
+    case "$ports" in *" $p "*) ;; *) continue ;; esac
     c=0
     read -r c 2>/dev/null < "/sys/class/net/$p/carrier"
     [ "$c" = 1 ] && return 0
+    seen=1
   done
-  return 1
+  [ -z "$seen" ]
 }
 
 # DHCP von vorn: Endet der DHCP-Client, setzt netifd das Interface neu auf.
@@ -131,9 +176,12 @@ vpn_step_wan() { # $1: Vorspann fuers Log
 }
 
 vpn_step_port() { # $1: Vorspann fuers Log
-  local p ports
+  local p ports=''
   : > "$VPN_ST.port"
-  ports="$(vpn_wan_ports)"
+  # Port am Switch ohne Kabel: eth0 aus und an erreicht die Buchse nicht
+  for p in $(vpn_wan_ports) ; do
+    [ "$(vpn_switch_link "$p")" = down ] || ports="$ports $p"
+  done
   [ -n "$ports" ] || return 1
   vpn_log "$1, resetting WAN port $(echo $ports)"
   nf_event "[mesh_vpn]" port

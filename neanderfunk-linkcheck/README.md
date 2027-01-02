@@ -184,10 +184,13 @@ gibt es dafür eigene Stufen, höchstens eine je Lauf:
 - **WAN neu** beendet den DHCP-Client, netifd setzt das Interface dann neu auf.
   Anders als bei `ifup wan` bleibt ein privates WLAN dabei an. Ohne DHCP-Client
   (statisches WAN) kommt `ifup`. Die Stufe entfällt, wenn der WAN-Port keinen
-  Link hat.
+  Link hat. Bei Geräten mit swconfig (etwa Archer C7, TL-WR1043ND) meldet `eth0`
+  immer Link, weil dahinter der Switch hängt. Dort fragt der Check die Buchsen
+  im Switch ab.
 - **Port aus und an** trifft nur Kabelports in `br-wan`, auf denen sonst nichts
-  sitzt. Hängt `br-wan` an einem VLAN, entfällt die Stufe. Der Link ist nach
-  etwa 3 Sekunden wieder da.
+  sitzt. Hängt `br-wan` an einem VLAN, entfällt die Stufe, ebenso an einem
+  swconfig-Switch ohne Kabel in der WAN-Buchse. Der Link ist nach etwa
+  3 Sekunden wieder da.
 - Die milden Stufen warten nicht auf `reboot_uptime_min`, sie betreffen nur den
   Uplink, der ohnehin nicht läuft.
 
@@ -377,6 +380,8 @@ Geschichte
   oder Mesh-Nachbarn verbunden waren.
 - Bis Version 5 führte ein verschwundenes `mesh-vpn` zu wifi restart und
   Reboot. Seit Version 6 gibt es dafür `mesh_vpn`, neu ist auch `mesh_batman`.
+- Bis Version 7 startete `mesh_vpn` auf Geräten mit swconfig das WAN auch ohne
+  Kabel jede Stunde neu.
 - Bis Version 3 rebootete ein Knoten, dessen Ausfall in der ersten Stunde nach
   dem Boot begann, ohne vorher den wifi restart zu versuchen.
 
