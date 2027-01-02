@@ -128,8 +128,18 @@ Befehle
   Ports und `lan3` eine eigene Sektion (fragt vorher, `-y`); `portrole lan3
   lan` setzt ihn zurück, und eine wieder vollständige Gruppe bekommt `/lan`
   zurück. Ebenso nimmt `portrole lan3 wan` den Port aus der LAN- und setzt
-  ihn in die WAN-Gruppe (fragt vorher); den letzten Port einer Gruppe gibt es
-  nicht her. `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
+  ihn in die WAN-Gruppe (fragt vorher). Ist der Port der einzige seiner Gruppe,
+  gilt die Rolle für die Gruppe: `portrole lan2 uplink` wirkt dann wie
+  `portrole lan uplink`, und `portrole lan2 wan` gibt `lan` die Rolle von `wan`.
+  Mehrere Ports mit der Rolle uplink sind zusammen ein Switch im Heimnetz: ein
+  Kabel zum Router, an die anderen Ports zum Beispiel Fernseher oder Drucker,
+  wenn am Router LAN-Ports fehlen. Nie zwei Kabel zum selben Router oder Switch
+  stecken, das gibt eine Schleife; `portrole` weist darauf hin.
+  Alle Änderungen stehen in `/etc/config/gluon` und überstehen Updates; Gluon
+  lässt vorhandene Rollen dabei unverändert. Einzelne LAN-Ports gibt es nur auf
+  Geräten mit DSA. Bei älteren Switches (`swconfig`, etwa Archer C7) sind alle
+  LAN-Buchsen zusammen ein Port, dort gelten Rollen für `lan` und `wan` im Ganzen.
+  `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
   LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
   batman-Interface je Port gibt es auf Gluon 2025.1 mit
   [neanderfunk-port-roles](../neanderfunk-port-roles/README.md) (Mesh-Modus

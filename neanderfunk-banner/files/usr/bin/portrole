@@ -12,6 +12,7 @@
 #   portrole lan3 client       lan3 aus der LAN-Gruppe loesen, eigene Rolle
 #   portrole lan3 lan          lan3 zurueck in die LAN-Gruppe (auch eth2 -> lan)
 #   portrole lan3 wan          lan3 aus der LAN- in die WAN-Gruppe
+#                              (letzter Port von lan: lan bekommt die Rolle von wan)
 #   portrole lan hp 30         Hop-Penalty je Interface (Gluon 2025.1), auch 2g/5g
 #   portrole lan hp none       wieder entfernen
 #   ... -y                     ohne Rueckfrage, auch bei riskanten Wechseln
@@ -42,6 +43,8 @@ NAME=${0##*/}
 usage() {
 	echo "Aufruf: portrole [lan|wan|single|<port>|<sektion> [uplink|mesh|client|none ...] [-y]]" >&2
 	echo "        portrole <lan|wan|<port>|2g|5g> hp [wert|none]   Hop-Penalty je Interface" >&2
+	echo "        portrole lan1 wan    Port lan1 in die Gruppe wan (gleiche Rolle wie wan)" >&2
+	echo "        portrole lan1 lan    Port lan1 zurueck in die Gruppe lan" >&2
 	echo "        Rolle abwaehlen: alle nennen, die bleiben sollen (uplink weg: portrole wan mesh)" >&2
 	echo "        ohne Argument: Rollen aller Interfaces zeigen" >&2
 	exit 1
@@ -90,6 +93,7 @@ own_mesh_sections() {
 
 show() {
 	local hp
+	printf '%-12s %-14s %s\n' Gruppe Rolle Ports
 	for s in $(gluon_sections); do
 		hp=$(uci -q get gluon.$s.batadv_hop_penalty)
 		printf '%-12s %-14s %s%s\n' "${s#iface_}" "$(uci -q get gluon.$s.role || echo '(keine)')" "$(ports_of $s)" "${hp:+   (HP $hp)}"
@@ -159,6 +163,21 @@ vpn_hint() {
 	[ "$(uci -q get gluon.mesh_vpn.enabled)" = 1 ] || return 0
 	echo "Hinweis: kein Interface hat die Rolle uplink, das Mesh-VPN ist aber an."
 	echo "Ohne Uplink kann es nicht verbinden - abschalten: vpn off"
+}
+# Mehrere Ports mit uplink sind gewollt: Gluon legt sie in eine Bridge
+# (br-wan), der Knoten ist dann nebenbei Switch im Heimnetz. Sie laeuft ohne
+# STP, deshalb der Hinweis auf die Schleife.
+loop_hint() {
+	local s up='' txt=''
+	for s in $(gluon_sections); do
+		has_role $s uplink && up="$up $(echo $(ports_of $s))"
+	done
+	set -- $up
+	[ $# -gt 1 ] || return 0
+	while [ $# -gt 1 ]; do txt="${txt:+$txt, }$1"; shift; done
+	echo "Hinweis: $txt und $1 sind zusammen ein Switch im Heimnetz: ein Kabel zum"
+	echo "Router, an die anderen Ports z. B. Fernseher oder Drucker. Nie zwei Kabel"
+	echo "zum selben Router oder Switch (Schleife)."
 }
 hp_group_hint() {
 	local sec=$1 grp s v max=0 others=''
@@ -249,10 +268,13 @@ for r in $ROLES; do
 		*) echo "Unbekannte Rolle: $r (erlaubt: uplink, mesh, client, none; lan/wan = zurueck in die Gruppe)" >&2; exit 1 ;;
 	esac
 done
-for r in uplink mesh client; do
-	case " $ROLES " in *" $r "*) NEW="$NEW $r" ;; esac
-done
-NEW=$(echo $NEW)
+ordered() {
+	local r
+	for r in uplink mesh client; do
+		case " $* " in *" $r "*) echo $r ;; esac
+	done
+}
+NEW=$(echo $(ordered $ROLES))
 if [ $NONE = 1 ] && [ -n "$NEW" ]; then
 	echo "none laesst sich nicht mit anderen Rollen kombinieren." >&2; exit 1
 fi
@@ -260,9 +282,46 @@ case " $NEW " in
 	*" client "*) [ "$NEW" = client ] || { echo "client laesst sich nicht mit uplink oder mesh kombinieren." >&2; exit 1; } ;;
 esac
 
+if [ -n "$BACK" ]; then
+	[ -z "$NEW" ] && [ $NONE = 0 ] || { echo "lan/wan laesst sich nicht mit Rollen kombinieren." >&2; exit 1; }
+	uci -q get gluon.$BACK >/dev/null || { echo "gluon.$BACK gibt es nicht." >&2; exit 1; }
+	case "$SEC" in iface_lan|iface_wan|iface_single)
+		echo "$IF ist selbst eine Gruppe." >&2
+		[ "$SEC" = "$BACK" ] || echo "Gleiche Rolle wie ${BACK#iface_}: portrole $IF $(uci -q get gluon.$BACK.role || echo none)" >&2
+		exit 1 ;;
+	esac
+fi
+
+# Der einzige Port einer Gruppe laesst sich nicht herausloesen (sie waere
+# leer): dann gilt die Rolle fuer die Gruppe. "portrole lan2 wan" gibt ihr die
+# Rolle von wan, das hat dieselbe Wirkung.
+SOLE=
+if [ $NEWSEC = 1 ]; then
+	g=
+	for s in $(gluon_sections); do
+		[ "$(echo $(ports_of $s))" = "$PORTNAME" ] || continue
+		[ -n "$g" ] && ! uci -q get gluon.$s.role >/dev/null || g=$s
+	done
+	if [ -n "$g" ] && [ "$g" != "$BACK" ]; then
+		SOLE=$PORTNAME
+		if [ -n "$BACK" ]; then
+			NEW=$(echo $(ordered $(uci -q get gluon.$BACK.role)))
+			[ -n "$NEW" ] || NONE=1
+			echo "$SOLE ist der einzige Port von ${g#iface_} - ${g#iface_} bekommt die Rolle von ${BACK#iface_} (${NEW:-keine})."
+			BACK=
+		else
+			echo "$SOLE ist der einzige Port von ${g#iface_} - gesetzt wird die Gruppe ${g#iface_}."
+		fi
+		SEC=$g
+		IF=${g#iface_}
+		NEWSEC=0
+	fi
+fi
+
 CUR=$(uci -q get gluon.$SEC.role)
 if [ "$NEW" = "$CUR" ] && [ -z "$BACK" ] && ! { [ $NONE = 1 ] && [ $NEWSEC = 1 ]; }; then
 	echo "$IF: unveraendert (${CUR:-keine})"
+	loop_hint
 	vpn_hint
 	exit 0
 fi
@@ -280,10 +339,39 @@ rest_of() {
 	echo "$rest"
 }
 
-# Vor dem Umbau einer Gruppe warnen und nachfragen. $1 Port, $2 bisherige Rolle
-confirm_split() {
-	if [ "$(cat /sys/class/net/$1/carrier 2>/dev/null)" = 1 ]; then
-		echo "  Achtung: an $1 steckt ein Kabel (bisher $2) - wer darueber verbunden ist, ist nach reconf draussen." >&2
+# Warnungen sammeln, gefragt wird einmal (ask)
+RISK=
+add_risk() { RISK="${RISK:+$RISK; }$1"; }
+
+# $1 Port, $2 bisherige Rolle
+cable_risk() {
+	[ "$(cat /sys/class/net/$1/carrier 2>/dev/null)" = 1 ] && add_risk "an $1 steckt ein Kabel (bisher ${2:-ohne Rolle})"
+}
+
+# $1 bisherige, $2 neue Rollen von $IF: danach hat kein Interface mehr uplink,
+# oder dieses verliert mesh
+role_risk() {
+	local s other=0
+	case " $1 " in *" uplink "*)
+		case " $2 " in *" uplink "*) ;; *)
+			for s in $(gluon_sections); do
+				[ $s = $SEC ] || ! has_role $s uplink || other=1
+			done
+			[ $other = 1 ] || add_risk "danach hat KEIN Interface mehr die Rolle uplink - der Knoten verliert seinen Uplink"
+		;; esac ;;
+	esac
+	case " $1 " in *" mesh "*)
+		case " $2 " in *" mesh "*) ;; *) add_risk "$IF verliert die Rolle mesh - Nachbarn ueber Kabel sind dann weg" ;; esac ;;
+	esac
+}
+
+# Warnungen zeigen und nachfragen. $1 = 1: auch ohne Warnung fragen
+ask() {
+	if [ -n "$RISK" ]; then
+		echo "Achtung: $RISK." >&2
+		echo "Wer ueber diesen Weg verbunden ist, ist nach reconf draussen." >&2
+	elif [ "$1" = 0 ]; then
+		return 0
 	fi
 	[ $YES = 0 ] || return 0
 	if [ -t 0 ]; then
@@ -300,9 +388,7 @@ confirm_split() {
 # Loescht die eigene Sektion des Ports und nimmt ihn wieder in die Gruppe
 # auf. Ist die Gruppe danach wieder vollstaendig, steht dort wieder "/lan".
 if [ -n "$BACK" ]; then
-	[ -z "$NEW" ] && [ $NONE = 0 ] || { echo "lan/wan laesst sich nicht mit Rollen kombinieren." >&2; exit 1; }
-	case "$SEC" in iface_lan|iface_wan|iface_single) echo "$IF ist selbst eine Gruppe." >&2; exit 1 ;; esac
-	uci -q get gluon.$BACK >/dev/null || { echo "gluon.$BACK gibt es nicht." >&2; exit 1; }
+	BROLES=$(uci -q get gluon.$BACK.role)
 	P=$(ports_of_target)
 	case "$P" in *" "*) echo "$IF umfasst mehrere Ports ($P) - einzeln zurueckholen." >&2; exit 1 ;; esac
 	GNAME=$(uci -q get gluon.$BACK.name)
@@ -328,24 +414,44 @@ if [ -n "$BACK" ]; then
 		[ "$s" = "$SEC" ] || [ "$s" = "$BACK" ] && continue
 		case " $(echo $(ports_of $s)) " in *" $P "*) FROM=$s; break ;; esac
 	done
+	# Gruppe ohne Rolle, deren einziger Port schon eine eigene Sektion hat:
+	# dort nichts herausnehmen, sie waere leer
+	if [ -n "$FROM" ] && [ $NEWSEC = 0 ] && [ -z "$(uci -q get gluon.$FROM.role)" ] && [ -z "$(rest_of $FROM $P)" ]; then
+		FROM=
+	fi
+	if [ -z "$FROM" ] && [ $NEWSEC = 1 ]; then
+		case " $(echo $GPORTS) " in *" $P "*)
+			echo "$P ist schon in ${BACK#iface_} ($(echo $GPORTS), ${BROLES:-ohne Rolle}) - nichts geaendert."
+			echo "Andere Rolle fuer die Gruppe: portrole ${BACK#iface_} <rolle>"
+			exit 0 ;;
+		esac
+	fi
 	if [ -n "$FROM" ]; then
 		GP=$(echo $(ports_of $FROM))
 		REST=$(rest_of $FROM $P)
+		FROLES=$(uci -q get gluon.$FROM.role)
 		if [ -z "$REST" ]; then
-			echo "$P ist der einzige Port von ${FROM#iface_} - dafuer: portrole ${FROM#iface_} <rolle>" >&2
+			echo "$P: nicht gesetzt - der Port steht in ${FROM#iface_} und hat zugleich eine eigene Sektion gluon.$SEC." >&2
+			echo "Erst eine davon aufloesen: portrole $P none" >&2
 			exit 1
 		fi
-		FROLES=$(uci -q get gluon.$FROM.role)
-		echo "$P aus ${FROM#iface_} ($GP, ${FROLES:-ohne Rolle}) nach ${BACK#iface_} ($(uci -q get gluon.$BACK.role || echo 'ohne Rolle')):"
+		echo "$P aus ${FROM#iface_} ($GP, ${FROLES:-ohne Rolle}) nach ${BACK#iface_} (${BROLES:-ohne Rolle}):"
 		echo "  gluon.$FROM.name = $REST (Rolle bleibt ${FROLES:-leer})"
-		confirm_split $P "${FROLES:-ohne Rolle}"
+		cable_risk $P "$FROLES"
+		role_risk "$FROLES" "$BROLES"
+		ask 1
 		uci set gluon.$FROM.name="$REST"
+	elif [ $NEWSEC = 0 ]; then
+		role_risk "$CUR" "$BROLES"
+		ask 0
 	fi
-	echo "$P zurueck nach ${BACK#iface_}: gluon.$BACK.name = $NEWNAME$([ $NEWSEC = 0 ] && echo ", gluon.$SEC entfaellt")"
+	echo "$P nach ${BACK#iface_} (${BROLES:-ohne Rolle}): gluon.$BACK.name = $NEWNAME$([ $NEWSEC = 0 ] && echo ", gluon.$SEC entfaellt")"
 	uci set gluon.$BACK.name="$NEWNAME"
 	[ $NEWSEC = 0 ] && uci -q delete gluon.$SEC
 	uci commit gluon
 	echo "Gesetzt. Wirksam nach gluon-reconfigure und Neustart: reconf"
+	loop_hint
+	vpn_hint
 	exit 0
 fi
 
@@ -364,12 +470,9 @@ if { [ -n "$NEW" ] || [ $NONE = 1 ]; } && [ $NEWSEC = 1 ]; then
 fi
 if [ -n "$SPLIT" ]; then
 	GP=$(echo $(ports_of $SPLIT))
-	if [ "$GP" = "$P" ]; then
-		echo "$P ist der einzige Port von ${SPLIT#iface_} - dafuer: portrole ${SPLIT#iface_} ${NEW:-none}" >&2
-		exit 1
-	fi
 	REST=$(rest_of $SPLIT $P)
 	GROLES=$(uci -q get gluon.$SPLIT.role)
+	CUR=$GROLES
 	echo "$P aus ${SPLIT#iface_} ($GP, $GROLES) herausloesen:"
 	echo "  gluon.$SPLIT.name = $REST (Rolle bleibt $GROLES)"
 	if [ -n "$NEW" ]; then
@@ -383,7 +486,6 @@ if [ -n "$SPLIT" ]; then
 			echo "  Mesh nur fuer $P gibt es so nicht, dafuer die Anleitung \"LAN-Ports trennen\"." ;;
 		esac ;;
 	esac
-	confirm_split $P "$GROLES"
 fi
 
 # Ports, die schon anderswo eine Rolle haben, bekaemen sonst zwei - Gluon
@@ -401,36 +503,10 @@ if [ -n "$NEW" ]; then
 	fi
 fi
 
-# riskant: danach hat kein Interface mehr uplink, oder dieses verliert mesh
-RISK=
-case " $CUR " in
-	*" uplink "*)
-		case " $NEW " in *" uplink "*) ;; *)
-			OTHER=0
-			for s in $(gluon_sections); do
-				[ $s = $SEC ] && continue
-				case " $(uci -q get gluon.$s.role) " in *" uplink "*) OTHER=1 ;; esac
-			done
-			[ $OTHER = 0 ] && RISK="danach hat KEIN Interface mehr die Rolle uplink - der Knoten verliert seinen Uplink"
-		;; esac ;;
-esac
-case " $CUR " in
-	*" mesh "*) case " $NEW " in *" mesh "*) ;; *) RISK="${RISK:+$RISK; }$IF verliert die Rolle mesh - Nachbarn ueber Kabel sind dann weg" ;; esac ;;
-esac
-
+if [ -n "$SPLIT$SOLE" ]; then cable_risk ${SOLE:-$P} "$CUR"; fi
+role_risk "$CUR" "$NEW"
 echo "$IF: ${CUR:-(keine)} -> ${NEW:-(keine)}"
-if [ -n "$RISK" ] && [ $YES = 0 ]; then
-	echo "Achtung: $RISK." >&2
-	echo "Wer ueber diesen Weg verbunden ist, ist nach reconf draussen." >&2
-	if [ -t 0 ]; then
-		printf 'Trotzdem setzen? [j/N] ' >&2
-		read -r ANTWORT
-		case "$ANTWORT" in j|J|ja|Ja) ;; *) echo "Nichts geaendert."; exit 1 ;; esac
-	else
-		echo "Nicht interaktiv: mit -y bestaetigen. Nichts geaendert." >&2
-		exit 1
-	fi
-fi
+if [ -n "$SPLIT" ]; then ask 1; else ask 0; fi
 
 case "$SEC" in
 	iface_lan|iface_wan|iface_single)
@@ -465,4 +541,5 @@ case "$SEC" in
 esac
 uci commit gluon
 echo "Gesetzt. Wirksam nach gluon-reconfigure und Neustart: reconf"
+loop_hint
 vpn_hint

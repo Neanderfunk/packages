@@ -58,6 +58,7 @@ Eingriffe (schreiben, wirksam nach "reconf")
   portrole              Rollen aller Interfaces, dazu Ports ohne Rolle
   portrole <if> [rolle] Rolle setzen: if = lan, wan, eth2, lan3 ...;
                         rolle = uplink, mesh, client, none; z.B. "portrole wan uplink mesh"
+  portrole lan1 wan     Port lan1 in die Gruppe wan ("portrole lan1 lan" = zurueck)
   reconf                gluon-reconfigure + Neustart im Hintergrund
   v4up                  IPv4 per DHCP aus dem Mesh - nur ohne IPv4 am Uplink
   vpn [on|off]          Mesh-VPN zeigen, dauerhaft an/aus (sofort wirksam)
