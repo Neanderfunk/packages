@@ -13,7 +13,7 @@ package.loaded['gluon.sysconfig'] = setmetatable({}, { __index = function(_, k) 
 package.loaded['gluon.util'] = {
 	contains = function(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end return false end,
 	trim = function(s) return (s:gsub('^%s+', ''):gsub('%s+$', '')) end,
-	readfile = function() return nil end,
+	readfile = function(p) return p == '/tmp/sysinfo/board_name' and BOARD.name or nil end,
 }
 package.loaded['posix.unistd'] = {
 	access = function(p) return NETDEVS[p:match('[^/]+$')] and 0 or nil end,

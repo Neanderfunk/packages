@@ -1,6 +1,6 @@
 # Feldgeräte: DSA oder swconfig
 
-Stand 2026-09-10. Welche Geräte im Feld ihre LAN-Ports über **DSA** führen,
+Stand 2026-09-10, Abschnitt zu swconfig 2027-01-02. Welche Geräte im Feld ihre LAN-Ports über **DSA** führen,
 welche hinter **swconfig**, und ob sich daran mit Gluon 2025.1 etwas ändert.
 
 Siehe auch: Flash und RAM derselben Flotte in
@@ -104,12 +104,15 @@ Das Paket gibt es nur für Gluon 2025.1 (Branch `v2025.1.x`).
 | --- | --- | --- | --- |
 | DSA | ja | ja | `isolate` in Hardware bei mt7530/mt7531 und qca8k (mt7621, filogic, ipq40xx), sonst `auto` → `separate` (etwa lantiq `gswip`) |
 | eigene Karten | ja | ja | `isolate` wirkt immer (Software-Bridge) |
-| swconfig | nein, eine Rolle für alle LAN-Ports wie bei Gluon | nein | ohne Wirkung zwischen den LAN-Ports: der Switch verbindet sie in Hardware in VLAN 1, der Kernel sieht nur `eth0.1` |
+| swconfig, Archer C7 v2/v4/v5, A7 v5, C5 v1 | ja, ab 2026.1 (VLAN je Port im Switch) | nein | Vorgabe `separate`, je Mesh-Port ein batman-adv-Interface |
+| swconfig, übrige | nein, eine Rolle für alle LAN-Ports wie bei Gluon | nein | ohne Wirkung zwischen den LAN-Ports: der Switch verbindet sie in Hardware in VLAN 1, der Kernel sieht nur `eth0.1` |
 
-Auf swconfig-Geräten leistet das Paket also nichts über Gluons eigene Seite
+Auf den übrigen swconfig-Geräten leistet das Paket also nichts über Gluons eigene Seite
 „Netzwerk“ hinaus; die Seite „Ports" sagt das dort ausdrücklich.
 
-**Denkbar, nicht gebaut** (Vorüberlegung 2026-09-10, zurückgestellt): Rollen je Port auch hinter swconfig, indem jeder LAN-Port ein
+**Seit 2027-01 für die Archer-C7-Familie gebaut** (Gluon 2026.1, Beschreibung in
+[neanderfunk-port-roles](../neanderfunk-port-roles/README.md#lan-ports-einzeln-hinter-swconfig)).
+Die Vorüberlegung von 2026-09-10 dazu: Rollen je Port auch hinter swconfig, indem jeder LAN-Port ein
 eigenes, ungetaggtes Switch-VLAN bekommt (`eth0.1`, `eth0.N` …).
 
 *Wozu:* Hinter swconfig flutet der Switch des Uplink-Routers VLAN 1 in Hardware.

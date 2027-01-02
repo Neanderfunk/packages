@@ -35,6 +35,12 @@
 # wirksam erst nach gluon-reconfigure und Neustart - dafuer gibt es "reconf".
 # Auf Geraeten mit nur einem Port gibt es nur iface_single.
 #
+# Hinter einem Switch mit swconfig gibt es die LAN-Ports nur als Gruppe.
+# Ausnahme Archer C7 v2/v4/v5, A7 v5, C5 v1: dort gehen lan1..lan4 einzeln, jeder
+# mit hoechstens einer Rolle. Die VLANs im Switch legt neanderfunk-port-roles
+# bei jedem gluon-reconfigure an (neanderfunk-switch-ports). "portrole lan
+# <rolle>" hebt die Aufteilung wieder auf.
+#
 # Ohne Rolle zeigt es auch weitere Sektionen (iface_client ...) und eigene
 # Mesh-Ports in network. Eine Rolle fuer Ports, die dort schon eine haben,
 # setzt es nicht.
@@ -83,6 +89,15 @@ gluon_sections() {
 	uci -q show gluon | sed -n 's/^gluon\.\([^.=]*\)=interface$/\1/p'
 }
 
+# Port hinter swconfig, zu dem die Sektion $1 gehoert (lan2), sonst leer
+# (auf DSA gibt es den Port wirklich, dann ist die Sektion eine gewoehnliche)
+swport_of() {
+	local p
+	p=$(uci -q get gluon.$1.switch_port) && [ ! -e "/sys/class/net/$p" ] && echo "$p"
+}
+SWP=neanderfunk-switch-ports
+swp_split() { [ ! -e /sys/class/net/lan1 ] && uci -q show gluon | grep -q "\.switch_port="; }
+
 # eigene Mesh-Ports in network (proto gluon_wired, gluon_preserve=1), wie sie
 # die Werkstatt-Anleitung "LAN-Ports trennen" anlegt
 own_mesh_sections() {
@@ -92,11 +107,14 @@ own_mesh_sections() {
 }
 
 show() {
-	local hp
+	local hp p
 	printf '%-12s %-14s %s\n' Gruppe Rolle Ports
 	for s in $(gluon_sections); do
+		[ $s = iface_lan ] && swp_split && continue
 		hp=$(uci -q get gluon.$s.batadv_hop_penalty)
-		printf '%-12s %-14s %s%s\n' "${s#iface_}" "$(uci -q get gluon.$s.role || echo '(keine)')" "$(ports_of $s)" "${hp:+   (HP $hp)}"
+		p=$(swport_of $s)
+		if [ -n "$p" ]; then p="$p (im Switch, $(ports_of $s))"; else p=$(ports_of $s); fi
+		printf '%-12s %-14s %s%s\n' "${s#iface_}" "$(uci -q get gluon.$s.role || echo '(keine)')" "$p" "${hp:+   (HP $hp)}"
 	done
 	# Hop-Penalty der WLAN-Baender (Gluon 2025.1), nur wenn gesetzt
 	for s in band_2g band_5g; do
@@ -107,7 +125,7 @@ show() {
 		printf '%-12s %-14s %s\n' "$s" 'mesh (eigen)' "$(uci -q get network.$s.ifname || uci -q get network.$s.device)"
 	done
 	# Ethernet-Ports ohne Sektion (x86 eth2 ...): kein WLAN, kein DSA-Conduit
-	local known p
+	local known
 	# echo ohne Anfuehrungszeichen macht aus Zeilenumbruechen Leerzeichen
 	known=" $(echo $(for s in $(gluon_sections); do ports_of $s; done) $(for s in $(own_mesh_sections); do uci -q get network.$s.ifname; uci -q get network.$s.device; done)) "
 	for p in $(ls /sys/class/net); do
@@ -133,6 +151,7 @@ ports_elsewhere() {
 	for s in $(gluon_sections); do
 		[ "$s" = "$1" ] && continue
 		[ -n "$2" ] && [ "$s" = "$2" ] && continue
+		[ -z "$(swport_of $s)" ] || continue
 		[ -n "$(uci -q get gluon.$s.role)" ] && echo "$(ports_of $s) "
 	done
 	for s in $(own_mesh_sections); do
@@ -170,7 +189,8 @@ vpn_hint() {
 loop_hint() {
 	local s up='' txt=''
 	for s in $(gluon_sections); do
-		has_role $s uplink && up="$up $(echo $(ports_of $s))"
+		has_role $s uplink || continue
+		up="$up $(swport_of $s || echo $(ports_of $s))"
 	done
 	set -- $up
 	[ $# -gt 1 ] || return 0
@@ -215,6 +235,26 @@ if [ "${1:-}" = hp ]; then
 	exit 0
 fi
 
+# lan1..lan4 hinter swconfig
+SWPORT=
+case "$IF" in lan[1-4])
+	if [ ! -e "/sys/class/net/$IF" ] && [ -x /sbin/swconfig ]; then
+		if $SWP supported 2>/dev/null; then
+			SWPORT=$IF
+		elif [ -z "$(swport_of $SEC)" ]; then
+			echo "$IF: Auf diesem Geraet gibt es die LAN-Ports nur zusammen: portrole lan <rolle>" >&2
+			exit 1
+		fi
+	fi ;;
+esac
+# eth1.12 statt lan2
+for s in $(gluon_sections); do
+	[ -n "$(swport_of $s)" ] && [ "$(ports_of $s)" = "$IF" ] && case "$IF" in *.*)
+		echo "$IF ist eine interne Leitung zum Switch. Port nennen: portrole $(swport_of $s) <rolle>" >&2
+		exit 1 ;;
+	esac
+done
+
 case "$IF" in
 	lan|wan|single)
 		if ! uci -q get gluon.$SEC >/dev/null; then
@@ -231,7 +271,7 @@ case "$IF" in
 	*)
 		# weitere Sektion (iface_eth2, iface_mesh aus der Anleitung ...) oder
 		# ein Port, fuer den es noch keine gibt
-		if ! uci -q get gluon.$SEC >/dev/null; then
+		if [ -z "$SWPORT" ] && ! uci -q get gluon.$SEC >/dev/null; then
 			if [ ! -e "/sys/class/net/$IF" ] && [ ! -e "/sys/class/net/${IF%%.*}" ]; then
 				echo "$IF: weder eine Sektion gluon.$SEC noch ein Port dieses Namens." >&2
 				echo "Belegung und freie Ports zeigt: portrole" >&2
@@ -282,6 +322,16 @@ case " $NEW " in
 	*" client "*) [ "$NEW" = client ] || { echo "client laesst sich nicht mit uplink oder mesh kombinieren." >&2; exit 1; } ;;
 esac
 
+if [ -n "$SWPORT" ] && [ -n "$BACK" ]; then
+	if [ "$BACK" = iface_lan ]; then
+		echo "Die Aufteilung hebt auf: portrole lan <rolle> (gilt dann fuer alle LAN-Ports)" >&2
+		exit 1
+	fi
+	[ -z "$NEW" ] && [ $NONE = 0 ] || { echo "lan/wan laesst sich nicht mit Rollen kombinieren." >&2; exit 1; }
+	has_role iface_wan uplink || { echo "wan ist nicht uplink. Rolle nennen: portrole $IF <rolle>" >&2; exit 1; }
+	NEW=uplink
+	BACK=
+fi
 if [ -n "$BACK" ]; then
 	[ -z "$NEW" ] && [ $NONE = 0 ] || { echo "lan/wan laesst sich nicht mit Rollen kombinieren." >&2; exit 1; }
 	uci -q get gluon.$BACK >/dev/null || { echo "gluon.$BACK gibt es nicht." >&2; exit 1; }
@@ -296,6 +346,7 @@ fi
 # leer): dann gilt die Rolle fuer die Gruppe. "portrole lan2 wan" gibt ihr die
 # Rolle von wan, das hat dieselbe Wirkung.
 SOLE=
+SPLITNOW=
 if [ $NEWSEC = 1 ]; then
 	g=
 	for s in $(gluon_sections); do
@@ -319,7 +370,18 @@ if [ $NEWSEC = 1 ]; then
 fi
 
 CUR=$(uci -q get gluon.$SEC.role)
-if [ "$NEW" = "$CUR" ] && [ -z "$BACK" ] && ! { [ $NONE = 1 ] && [ $NEWSEC = 1 ]; }; then
+UNSPLIT=0
+if [ "$SEC" = iface_lan ] && swp_split; then
+	# bisherige Rollen aller Ports zusammen, fuer Anzeige und Warnungen
+	UNSPLIT=1
+	CUR=$(echo $(ordered $(for s in $(gluon_sections); do [ -n "$(swport_of $s)" ] && uci -q get gluon.$s.role; done)))
+fi
+if [ -n "$SWPORT" ] && ! swp_split; then
+	CUR=$(uci -q get gluon.iface_lan.role)
+	# mesh -> mesh teilt auf: dann hat jeder Port sein eigenes Mesh
+	[ "$NEW" = mesh ] && SPLITNOW=1
+fi
+if [ "$NEW" = "$CUR" ] && [ $UNSPLIT = 0 ] && [ -z "$SPLITNOW" ] && [ -z "$BACK" ] && ! { [ $NONE = 1 ] && [ $NEWSEC = 1 ]; }; then
 	echo "$IF: unveraendert (${CUR:-keine})"
 	loop_hint
 	vpn_hint
@@ -355,7 +417,10 @@ role_risk() {
 	case " $1 " in *" uplink "*)
 		case " $2 " in *" uplink "*) ;; *)
 			for s in $(gluon_sections); do
-				[ $s = $SEC ] || ! has_role $s uplink || other=1
+				[ $s = $SEC ] && continue
+				# beim Aufheben entfallen auch die Port-Sektionen
+				[ $UNSPLIT = 1 ] && [ -n "$(swport_of $s)" ] && continue
+				has_role $s uplink && other=1
 			done
 			[ $other = 1 ] || add_risk "danach hat KEIN Interface mehr die Rolle uplink - der Knoten verliert seinen Uplink"
 		;; esac ;;
@@ -383,6 +448,35 @@ ask() {
 		exit 1
 	fi
 }
+
+# Haengt der einzige Uplink an der Aufteilung, faellt er mit ihr aus
+swp_uplink_hint() {
+	local s up=
+	has_role iface_wan uplink && return 0
+	for s in $(gluon_sections); do
+		[ -n "$(swport_of $s)" ] && has_role $s uplink && up="$up${up:+ und }$(swport_of $s)"
+	done
+	[ -n "$up" ] || return 0
+	echo "Hinweis: Das Internet kommt jetzt nur ueber $up, wan ist nicht uplink. Auf einer"
+	echo "aelteren Firmware fehlt es dann, Updates gehen dort nur ueber das WLAN-Mesh."
+}
+
+# --- LAN-Port hinter swconfig: "portrole lan2 mesh" auf dem Archer C7 --------
+if [ -n "$SWPORT" ]; then
+	case "$NEW" in *" "*) echo "$IF: hier geht nur eine Rolle je Port." >&2; exit 1 ;; esac
+	swp_split || echo "lan wird aufgeteilt, die uebrigen LAN-Ports behalten ihre Rolle (${CUR:-keine})."
+	$SWP link $IF && add_risk "an $IF steckt ein Kabel (bisher ${CUR:-ohne Rolle})"
+	role_risk "$CUR" "$NEW"
+	echo "$IF: ${CUR:-(keine)} -> ${NEW:-(keine)}"
+	if swp_split; then ask 0; else ask 1; fi
+	$SWP set $IF ${NEW:-none} || { echo "$IF: nicht gesetzt." >&2; exit 1; }
+	swp_split || echo "Alle LAN-Ports sind client, lan ist wieder eine Gruppe."
+	echo "Gesetzt. Wirksam nach gluon-reconfigure und Neustart: reconf"
+	swp_uplink_hint
+	loop_hint
+	vpn_hint
+	exit 0
+fi
 
 # --- zurueck in die Gruppe: "portrole lan3 lan" ------------------------------
 # Loescht die eigene Sektion des Ports und nimmt ihn wieder in die Gruppe
@@ -506,7 +600,11 @@ fi
 if [ -n "$SPLIT$SOLE" ]; then cable_risk ${SOLE:-$P} "$CUR"; fi
 role_risk "$CUR" "$NEW"
 echo "$IF: ${CUR:-(keine)} -> ${NEW:-(keine)}"
-if [ -n "$SPLIT" ]; then ask 1; else ask 0; fi
+if [ $UNSPLIT = 1 ]; then
+	echo "Die Aufteilung der LAN-Ports wird aufgehoben, alle bekommen dieselbe Rolle."
+	ask 1
+	$SWP join || exit 1
+elif [ -n "$SPLIT" ]; then ask 1; else ask 0; fi
 
 case "$SEC" in
 	iface_lan|iface_wan|iface_single)
@@ -540,6 +638,9 @@ case "$SEC" in
 		;;
 esac
 uci commit gluon
+# uplink-Ports im Switch haengen an der Rolle von wan
+if [ "$SEC" = iface_wan ] && swp_split; then $SWP refresh; fi
 echo "Gesetzt. Wirksam nach gluon-reconfigure und Neustart: reconf"
+swp_uplink_hint
 loop_hint
 vpn_hint

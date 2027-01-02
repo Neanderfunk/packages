@@ -3,7 +3,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=neanderfunk-port-roles
-PKG_VERSION:=3
+PKG_VERSION:=4
 PKG_LICENSE:=BSD-3-Clause
 
 include $(TOPDIR)/../package/gluon.mk
@@ -23,7 +23,8 @@ define Package/neanderfunk-port-roles/description
   setzt; dann bekommt dieser Port eine eigene Section gluon.iface_<port>
   (dasselbe Schema wie der Befehl portrole), und zurueckgesetzt kommt er
   wieder in die Gruppe. Ports hinter swconfig behalten eine Rolle pro
-  Gruppe.
+  Gruppe; nur auf Archer C7 v2/v4/v5, A7 v5 und C5 v1 gehen die LAN-Ports
+  einzeln, mit eigenen VLANs im Switch.
   gluon.port_roles.mesh_mode waehlt, wie LAN-Ports mit der Rolle Mesh
   verbunden werden: isolate (Gluons eigener Weg, der Default), bridge,
   separate (eine Bridge und ein batman-adv-Interface pro Port) oder auto

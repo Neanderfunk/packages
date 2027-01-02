@@ -1,0 +1,64 @@
+#!/usr/bin/lua
+
+-- SPDX-License-Identifier: BSD-3-Clause
+-- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+--
+-- Handgriff fuer portrole (neanderfunk-banner) und den Setup-Modus, siehe
+-- neanderfunk/switchports.lua:
+--
+--   supported            0, wenn sich die LAN-Ports hier einzeln setzen lassen
+--   show                 je Port "<sektion> <port> <rolle|->", leer = nicht geteilt
+--   set <port> <rolle|none>
+--   link <port>          0, wenn an der Buchse ein Kabel mit Link steckt
+--   join                 Aufteilung aufheben (die Rolle von lan setzt portrole)
+--   refresh              Namen neu schreiben (nach einer Aenderung an wan)
+--   default-config       Standard-Belegung als uci-Datei, nur wenn geteilt
+--   plan                 VLANs, wie das naechste reconf sie anlegt
+
+local uci = require('simple-uci').cursor()
+local switchports = require 'neanderfunk.switchports'
+
+local function fail(reason)
+	io.stderr:write((reason or '?') .. '\n')
+	os.exit(1)
+end
+
+local cmd = arg[1]
+if cmd == 'supported' then
+	local layout, reason = switchports.layout(uci)
+	if not layout then fail(reason) end
+elseif cmd == 'show' then
+	for _, r in ipairs(switchports.sections(uci)) do
+		print(r.section .. ' ' .. r.port .. ' ' .. (#r.role > 0 and table.concat(r.role, '+') or '-'))
+	end
+elseif cmd == 'set' and arg[3] then
+	local plan, reason = switchports.set_role(uci, arg[2], arg[3] ~= 'none' and { arg[3] } or {})
+	if not plan then fail(reason) end
+	uci:commit('gluon')
+elseif cmd == 'link' and arg[2] then
+	local layout = switchports.layout(uci)
+	local num = layout and layout.lan[tonumber(arg[2]:match('^lan(%d)$')) or 0]
+	local p = num and io.popen('swconfig dev switch0 port ' .. num .. ' get link 2>/dev/null')
+	local out = p and p:read('*a') or ''
+	if p then p:close() end
+	os.exit(out:find('link:up', 1, true) and 0 or 1)
+elseif cmd == 'join' then
+	switchports.join(uci)
+	uci:commit('gluon')
+elseif cmd == 'refresh' then
+	if switchports.is_split(uci) then
+		local plan, reason = switchports.refresh(uci)
+		if not plan then fail(reason) end
+		uci:commit('gluon')
+	end
+elseif cmd == 'default-config' then
+	if not switchports.is_split(uci) then os.exit(1) end
+	if #switchports.default_vlans() == 0 then fail('kein switch0 in board.json') end
+	print(switchports.default_config())
+elseif cmd == 'plan' then
+	local plan, reason = switchports.current_plan(uci)
+	if not plan then fail(reason) end
+	for _, v in ipairs(plan.vlans) do print(v.vlan .. ' ' .. v.ports) end
+else
+	fail('Aufruf: neanderfunk-switch-ports supported|show|set <port> <rolle|none>|link <port>|join|refresh|default-config|plan')
+end

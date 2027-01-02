@@ -136,9 +136,12 @@ Befehle
   wenn am Router LAN-Ports fehlen. Nie zwei Kabel zum selben Router oder Switch
   stecken, das gibt eine Schleife; `portrole` weist darauf hin.
   Alle Änderungen stehen in `/etc/config/gluon` und überstehen Updates; Gluon
-  lässt vorhandene Rollen dabei unverändert. Einzelne LAN-Ports gibt es nur auf
-  Geräten mit DSA. Bei älteren Switches (`swconfig`, etwa Archer C7) sind alle
-  LAN-Buchsen zusammen ein Port, dort gelten Rollen für `lan` und `wan` im Ganzen.
+  lässt vorhandene Rollen dabei unverändert. Einzelne LAN-Ports gibt es auf
+  Geräten mit DSA und mit neanderfunk-port-roles auf Archer C7 v2/v4/v5, A7 v5
+  und C5 v1: `portrole lan2 mesh` teilt dort die Gruppe auf, `portrole lan mesh`
+  fasst sie wieder zusammen. Bei den übrigen älteren Switches (`swconfig`) sind
+  alle LAN-Buchsen zusammen ein Port, dort gelten Rollen für `lan` und `wan` im
+  Ganzen.
   `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
   LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
   batman-Interface je Port gibt es auf Gluon 2025.1 mit

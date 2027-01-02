@@ -54,6 +54,8 @@ Ein Knoten, an dem niemand die Seite benutzt, behält Gluons Aufbau.
 
 **Hinter swconfig** (ältere ath79) hängen alle LAN-Ports an einem `eth0.1`; die
 Seite zeigt dann eine Zeile je Gruppe („LAN (eth0.1)“) und einen Hinweis.
+Ausnahme ist die Archer-C7-Familie, siehe
+[LAN-Ports einzeln hinter swconfig](#lan-ports-einzeln-hinter-swconfig).
 
 Gluon baut aus den Sektionen wie immer `br-client`, `br-wan` und das Mesh. Ein
 Port ohne Rolle wird nicht verwendet.
@@ -123,6 +125,77 @@ uci add_list gluon.iface_lan3_5.role='mesh'
 uci commit gluon
 ```
 
+LAN-Ports einzeln hinter swconfig
+---------------------------------
+
+Auf **Archer C7 v2/v4/v5, Archer A7 v5 und Archer C5 v1** lassen sich die vier
+LAN-Ports einzeln setzen, mit je einer Rolle:
+
+```
+portrole lan1 uplink
+portrole lan2 mesh
+portrole lan4 client
+reconf
+```
+
+Beim ersten Mal wird die Gruppe `lan` aufgeteilt, die übrigen Ports behalten
+deren Rolle. `portrole lan <rolle>` hebt die Aufteilung wieder auf, ebenso eine
+Rolle für `/lan` auf Gluons Seite „Netzwerk“. Sind alle vier Ports client, ist
+`lan` von selbst wieder eine Gruppe. Ohne einen solchen Befehl ändert sich an
+einem Knoten nichts, auch nicht durch ein Update.
+
+Gespeichert sind nur Port und Rolle:
+
+```
+config interface 'iface_lan2'
+        option switch_port 'lan2'
+        list role 'mesh'
+        option name 'eth1.12'
+```
+
+`name` ist abgeleitet. `025-neanderfunk-switch-ports` rechnet ihn bei jedem
+`gluon-reconfigure`, also auch bei jedem Update, neu aus und schreibt die VLANs
+des Switches dazu:
+
+| VLAN | Ports |
+| --- | --- |
+| 2 | WAN wie ab Werk, dazu alle LAN-Ports mit der Rolle uplink |
+| 10 | alle LAN-Ports mit der Rolle client |
+| 11-14 | je ein LAN-Port mit der Rolle mesh (`lan1` = 11) |
+| 15 | LAN-Ports mit der Rolle uplink, wenn WAN selbst nicht uplink ist |
+
+An den Buchsen ist alles ungetaggt. Zwischen WAN und einem uplink-Port leitet der
+Switch direkt weiter, ebenso zwischen mehreren client-Ports. Mesh-Ports sind
+getrennt; ohne eigene Einstellung gilt für sie der Mesh-Modus `separate`, jeder
+ist ein eigenes batman-adv-Interface (`mesh_lan2`).
+
+* **Passt etwas nicht** (Modell, `board.json`, Rolle), bleibt nur das WAN-VLAN
+  stehen: WAN läuft weiter, die LAN-Ports sind ohne Funktion und voneinander
+  getrennt. `nodestatus` warnt dann.
+* **Auf einer Firmware ohne dieses Skript** (Rückschritt auf eine ältere Version)
+  verbindet der Switch die vier LAN-Buchsen wie ab Werk miteinander. WAN ist davon
+  getrennt und läuft weiter, der Knoten selbst benutzt die LAN-Ports nicht. Wer
+  dort ein Heimnetz und Freifunk-Clients an LAN-Ports hat, zieht vorher ein Kabel.
+* **Uplink nur über einen LAN-Port** (WAN ohne Rolle uplink) hängt am Skript: Auf
+  einer älteren Firmware fehlt das Internet. `portrole` weist darauf hin.
+* Das Skript prüft Modell und `board.json`, rechnet zuerst und schreibt dann. Es
+  endet immer mit 0, damit `reconf` in jedem Fall neu startet.
+* **Setup-Modus:** Dort gilt die Standard-Belegung, alle LAN-Ports erreichen die
+  Setup-Seite (`neanderfunk-port-roles-switch`, direkt nach dem Netzwerk-Start).
+* **Wechsel auf DSA:** Stellt OpenWrt ein Modell um, schreibt
+  `024-neanderfunk-switch-ports-dsa` beim ersten Update `name` auf die echten
+  Ports `lan1` bis `lan4` um, auch bei uplink. Rollen, Mesh-Interfaces und
+  deren MACs bleiben, der Mesh-Modus bleibt `separate`. VLAN- und
+  Setup-Skript tun dann nichts mehr. `switch_port` bleibt für den Rückweg stehen.
+  Bisher nur am Rechner geprüft (`tests/switchports_test.lua`), weil es noch
+  keine solche Firmware gibt. Was vor jedem neuen Gluon zu prüfen ist:
+  [versionswechsel-pruefung.md](../docs/versionswechsel-pruefung.md).
+* Der TL-WR1043ND v2/v3 ist gleich aufgebaut, aber nur für Testgeräte
+  freigegeben (`gluon.port_roles.switch_test='1'`).
+
+Die Logik steht in `neanderfunk.switchports`, der Befehl
+`neanderfunk-switch-ports` ist der Handgriff dafür (`plan` zeigt die VLANs).
+
 Sammelseite (neanderfunk-setup-mode)
 ------------------------------------
 
@@ -158,8 +231,8 @@ nachgerüstet (`790-56-…mt7530…bridge-port-isolation`, `793-03-…qca8k…`)
 Einschränkungen
 ---------------
 
-* **Nur DSA-Ports und eigene Netzwerkkarten.** Bei Geräten mit **swconfig**
-  (ältere ath79) hängen die LAN-Ports hinter einem VLAN-Unterinterface wie
+* **Nur DSA-Ports, eigene Netzwerkkarten und die Archer-C7-Familie.** Bei den
+  übrigen Geräten mit **swconfig** (ältere ath79) hängen die LAN-Ports hinter einem VLAN-Unterinterface wie
   `eth0.1` und erscheinen als eine Schnittstelle. Rollen gelten dort für alle
   gemeinsam, einzelne Ports und VLANs je Port lassen sich nicht einstellen - die
   Seite sagt das auf solchen Geräten ausdrücklich. Grund: bei swconfig gilt ein
@@ -171,11 +244,33 @@ Einschränkungen
 * **Noch nicht am Gerät geprüft:** ob ein VLAN-Unterinterface auf einem
   DSA-Port, der zugleich (ungetaggt) in einer Bridge steckt, bei
   `mt7530`/`qca8k` sauber durchgereicht wird; `qca8k` (IPQ4019) überhaupt;
-  die Modi `separate`/`bridge` unter 6.6.
+  der Modus `bridge`, `separate` unter 6.6.
 * **Ein Port ohne Rolle** wird nicht verwendet; ein VLAN ohne Rolle ebenso.
 
 Geprüft
 -------
+
+**02.01.2027, Gluon 2026.1 (26123107bro und 27010103bro, Kernel 6.12)**,
+LAN-Ports einzeln hinter swconfig, zwei TL-WR1043ND v2 mit Testschalter (gleicher
+Aufbau wie Archer C7 v2), Dateien von Hand aufgespielt:
+
+* wan+lan1 uplink, lan2 client, lan3+lan4 mesh: zwei Mesh-Nachbarn an zwei
+  Buchsen, jeder an seinem eigenen batman-adv-Interface, untereinander nicht
+  direkt erreichbar. 1500 Byte große Pakete gehen ohne Verlust durch. VPN über WAN läuft.
+* WAN ohne Rolle, lan1+lan3 uplink: Pakete von lan3 kommen in `br-wan` an.
+* Update per Autoupdater auf eine Firmware ohne das Skript: gluon-Konfiguration
+  bitgleich, WAN und VPN laufen. Mit Skript danach wieder dieselbe Belegung und
+  dieselben MACs.
+* Unbekannter Port in gluon: nur das WAN-VLAN bleibt, `gluon-reconfigure` endet mit 0.
+* `portrole lan mesh`: wieder die Belegung ab Werk.
+* Setup-Modus: Standard-Belegung, Nachbar am LAN-Kabel antwortet. Ein
+  `/etc/init.d/network reload` von Hand lädt dort wieder die Aufteilung, bis zum
+  nächsten Neustart.
+* Mesh-Modus `separate` auf DSA (Xiaomi 4A Gigabit, mt7530): läuft. Ohne
+  Einstellung ist die Netzkonfiguration dort dieselbe wie mit Version 3.
+
+Noch offen: ein echter Archer C7 (beide Bauarten), ein Kabel in einem
+uplink-LAN-Port zusammen mit WAN, Durchsatz, Update von Skript zu Skript.
 
 **06.10.2026, Gluon 2025.1 (26100604bro, Kernel 6.6.151)**, Xiaomi 4A Gigabit
 `33f1` (mt7530), lan1 am ERX, lan2 am WDR3600, beide Mesh:

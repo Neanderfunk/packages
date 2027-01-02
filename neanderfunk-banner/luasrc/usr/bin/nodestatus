@@ -607,9 +607,50 @@ local function use(ports, sec, roles)
 		for _, r in ipairs(roles or {}) do port_roles[p][r] = true end
 	end
 end
+-- LAN-Ports hinter swconfig, die einzeln eine Rolle haben (Archer-C7-Familie,
+-- neanderfunk-port-roles): gluon.iface_lanN mit switch_port. name ist das VLAN zur
+-- CPU (eth1.12) oder "/wan", wenn der Port im WAN-VLAN steckt. Link je Buchse
+-- kommt aus swconfig. sw_wan: die Ports, die der Switch mit WAN verbindet.
+local sw_split, sw_wan, sw_num = false, {}, {}
+section('Ports', nil, function()
+	local by_role = {}
+	uci:foreach('gluon', 'interface', function(s)
+		-- auf DSA gibt es den Port wirklich, die Sektion ist dann eine gewoehnliche
+		if not s.switch_port or exists('/sys/class/net/' .. text(s.switch_port)) then return end
+		if not sw_split then
+			sw_split = true
+			local ok, sp = pcall(require, 'neanderfunk.switchports')
+			local layout = ok and sp.layout(require('simple-uci').cursor())
+			for i, num in ipairs(layout and layout.lan or {}) do sw_num['lan' .. i] = num end
+		end
+		local port, r = text(s.switch_port), aslist(s.role)
+		local role = #r > 0 and join(r, '+') or '-'
+		local cell = { label = port, num = sw_num[port] }
+		if s.name == '/wan' then
+			table.insert(sw_wan, cell)
+			return
+		end
+		local devs = resolve_ports(s.name)
+		-- client-Ports teilen sich ein VLAN, mesh-Ports haben je eins
+		local g = role ~= 'mesh' and by_role[role]
+		if g then
+			table.insert(g.sw, cell)
+			return
+		end
+		g = { role = role, devs = role ~= '-' and devs or {}, sw = { cell } }
+		by_role[role] = g
+		table.insert(extra_groups, g)
+		if #r > 0 then use(devs, s['.name'], r) end
+		for _, d in ipairs(devs) do taken[d] = true end
+	end)
+	if sw_split then
+		for _, d in ipairs(resolve_ports('/lan')) do taken[d] = true end
+	end
+end, true)
 section('Ports', nil, function()
 uci:foreach('gluon', 'interface', function(s)
 	local sec = s['.name']
+	if sw_split and (s.switch_port or sec == 'iface_lan') then return end
 	local ports = resolve_ports(s.name)
 	local r = aslist(s.role)
 	if #r > 0 then use(ports, sec, r) end
@@ -791,6 +832,7 @@ end
 
 -- Zeilen-Label einer Zusatzgruppe: WAN, wenn alle Ports WAN-Ports sind
 local function extra_label(g)
+	if g.sw then return 'LAN' end
 	local wan, lan = {}, {}
 	for key, set in pairs({ wan = wan, lan = lan }) do
 		local net = board.network and board.network[key]
@@ -843,6 +885,58 @@ local function swport_state(num)
 	return speedtxt(sp, out:find('half%-duplex') and 'half' or 'full')
 end
 
+-- Zellen fuer Ports hinter swconfig, die einzeln eine Rolle haben
+local function sw_cells(list, cells)
+	cells = cells or {}
+	for _, p in ipairs(list) do
+		local st = '?'
+		if p.num then st = swport_state(p.num) end -- nil = kein Link
+		table.insert(cells, p.label .. ':' .. ((st == '?' and c('dim', '?')) or (st and c('green', st)) or c('dim', '-')))
+	end
+	return cells
+end
+
+-- Passt der Switch zur gespeicherten Aufteilung?
+section('Ports', nil, function()
+	if not sw_split then return end
+	local ok, sp = pcall(require, 'neanderfunk.switchports')
+	if not ok then
+		warn('red', 'LAN-Ports einzeln gesetzt, aber neanderfunk-port-roles fehlt: sie sind ohne Funktion')
+		return
+	end
+	local plan, why = sp.current_plan(require('simple-uci').cursor())
+	if not plan then
+		warn('red', 'LAN-Ports nicht aufgeteilt und ohne Funktion: ' .. text(why))
+		return
+	end
+	local function norm(ports)
+		local t = {}
+		for p in text(ports):gmatch('%d+t?') do table.insert(t, p) end
+		table.sort(t)
+		return table.concat(t, ' ')
+	end
+	local stored, n = {}, 0
+	uci:foreach('network', 'switch_vlan', function(v)
+		stored[tonumber(v.vlan) or 0] = norm(v.ports)
+		n = n + 1
+	end)
+	local same = n == #plan.vlans
+	for _, v in ipairs(plan.vlans) do same = same and stored[v.vlan] == norm(v.ports) end
+	if not same then
+		warn('yellow', 'Aufteilung der LAN-Ports gespeichert, aber noch nicht angewendet: wirkt nach reconf')
+		return
+	end
+	local odd = {}
+	for _, v in ipairs(plan.vlans) do
+		if norm(sh('swconfig dev switch0 vlan ' .. v.vlan .. ' get ports')) ~= norm(v.ports) then
+			table.insert(odd, v.vlan)
+		end
+	end
+	if #odd > 0 then
+		warn('red', 'Switch passt nicht zur Aufteilung der LAN-Ports (VLAN ' .. table.concat(odd, ', ') .. '): neu starten')
+	end
+end, true)
+
 -- Liste "name:zustand" fuer eine board.json-Rolle (lan/wan)
 local function port_cells(role)
 	local net = board.network and board.network[role]
@@ -863,6 +957,7 @@ local function port_cells(role)
 	else
 		for _, d in ipairs(devs) do add(d, devstate(d)) end
 	end
+	if role == 'wan' then sw_cells(sw_wan, cells) end
 	return cells
 end
 
@@ -1063,7 +1158,12 @@ if has_wifi then
 	local groups = single_role and { { 'Port', single_role, port_cells('lan') } }
 		or { { 'WAN', wan_role, wc }, { 'LAN', lan_role, port_cells('lan') } }
 	for _, g in ipairs(extra_groups) do
-		table.insert(groups, { extra_label(g), g.role, dev_cells(g.devs) })
+		local last = groups[#groups]
+		if g.sw and last and last.sw and last[2] == g.role then
+			sw_cells(g.sw, last[3]) -- mehrere Mesh-Ports in eine Zeile
+		else
+			table.insert(groups, { extra_label(g), g.role, g.sw and sw_cells(g.sw) or dev_cells(g.devs), sw = g.sw })
+		end
 	end
 	for _, g in ipairs(groups) do
 		local label, role, cells = g[1], g[2], g[3]
@@ -1126,7 +1226,7 @@ local function port_table(wiredmesh, detail)
 		add_group('LAN', lan_role, 'lan')
 	end
 	for _, g in ipairs(extra_groups) do
-		table.insert(groups, { label = extra_label(g), role = g.role or '', devs = g.devs, bat = {} })
+		table.insert(groups, { label = extra_label(g), role = g.role or '', devs = g.devs, bat = {}, sw = g.sw })
 	end
 	if #groups == 0 then return false end
 
@@ -1187,6 +1287,14 @@ local function port_table(wiredmesh, detail)
 		local swp = (#g.devs == 1 and behind_switch(g.devs[1]))
 			and switch_ports(g.label == 'WAN' and 'wan' or 'lan')
 		if swp and #swp == 0 then swp = nil end
+		if g.sw then
+			swp = g.sw
+		elseif g.label == 'WAN' and #sw_wan > 0 then
+			swp = swp or {}
+			for _, p in ipairs(sw_wan) do table.insert(swp, p) end
+		end
+		-- Ports ohne Rolle haben kein VLAN, also auch keine Zeile dafuer
+		if g.sw and #g.devs == 0 then place(TCOLS, { c('bold', g.label), '', g.role }) end
 		for i, d in ipairs(g.devs) do
 			local st = devstate(d)
 			local base = '/sys/class/net/' .. d .. '/statistics/'
@@ -1220,8 +1328,9 @@ local function port_table(wiredmesh, detail)
 			end
 		end
 		for _, p in ipairs(swp or {}) do
-			local st = swport_state(p.num)
-			local name = (#swp > 1 and ('Port ' .. (p.index or p.num))) or (g.label == 'WAN' and 'Port wan' or 'Port')
+			local st = '?'
+			if p.num then st = swport_state(p.num) end -- nil = kein Link
+			local name = (p.label and ('Port ' .. p.label)) or (#swp > 1 and ('Port ' .. (p.index or p.num))) or (g.label == 'WAN' and 'Port wan' or 'Port')
 			local extra = ''
 			if detail and st and st ~= '?' then
 				-- Duplex, Flusskontrolle, Autonegotiation aus swconfig

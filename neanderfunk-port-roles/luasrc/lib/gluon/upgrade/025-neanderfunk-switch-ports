@@ -1,0 +1,83 @@
+#!/usr/bin/lua
+
+-- SPDX-License-Identifier: BSD-3-Clause
+-- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+--
+-- LAN-Ports hinter swconfig einzeln (Archer-C7-Familie), siehe
+-- neanderfunk/switchports.lua. Laeuft nach 021-interface-roles (Rollen liegen
+-- fest) und vor 110-network (das die Namen liest).
+--
+-- Erst berechnen, dann schreiben. Passt etwas nicht, bleibt nur das WAN-VLAN aus
+-- board.json: WAN laeuft, die LAN-Ports sind ohne Funktion. Das LAN-VLAN aus
+-- config_generate darf nicht stehen bleiben, es verbindet die LAN-Buchsen im
+-- Switch - ein client-Port haenge sonst am selben Netz wie ein uplink-Port. Auf DSA gibt es hier nichts zu tun. Endet immer mit 0 - sonst startet reconf nicht neu.
+
+local function log(message)
+	print('neanderfunk-port-roles: ' .. message)
+	os.execute("logger -t neanderfunk-port-roles -p daemon.warn '" .. message:gsub("'", '') .. "' 2>/dev/null")
+end
+
+local found, switchports = pcall(require, 'neanderfunk.switchports')
+if not found then
+	log('LAN ports NOT split: module missing')
+	return
+end
+
+local function write_vlans(uci, vlans)
+	uci:delete_all('network', 'switch_vlan', function(s) return s.device == 'switch0' end)
+	local text = {}
+	for _, v in ipairs(vlans) do
+		uci:section('network', 'switch_vlan', nil, {
+			device = 'switch0',
+			vlan = v.vlan,
+			ports = v.ports,
+		})
+		table.insert(text, v.vlan .. '=' .. v.ports)
+	end
+	uci:save('network')
+	print('neanderfunk-port-roles: switch VLANs ' .. table.concat(text, ', '))
+end
+
+local function only_wan(reason)
+	log('LAN ports NOT split, they stay unused: ' .. reason)
+	local wan = {}
+	for _, v in ipairs(switchports.default_vlans()) do
+		if v.role == 'wan' then table.insert(wan, v) end
+	end
+	-- Ohne WAN in board.json lieber nichts anfassen
+	if #wan > 0 then write_vlans(require('simple-uci').cursor(), wan) end
+end
+
+local ok, err = pcall(function()
+	local uci = require('simple-uci').cursor()
+	if switchports.from_dsa(uci) then
+		uci:save('gluon')
+	end
+	if not switchports.is_split(uci) then
+		return
+	end
+
+	-- Eine Rolle ohne name laesst Gluons get_role_interfaces abbrechen, dann
+	-- gaebe es auch kein WAN. Kommt nur bei Sektionen von Hand vor.
+	for _, r in ipairs(switchports.sections(uci)) do
+		if not r.name then uci:set('gluon', r.section, 'name', 'none') end
+	end
+	uci:save('gluon')
+
+	if switchports.normalize(uci) then
+		uci:save('gluon')
+		log('LAN ports are one group again')
+		return
+	end
+
+	local plan, reason = switchports.refresh(uci)
+	if not plan then
+		only_wan(reason)
+		return
+	end
+	uci:save('gluon')
+	write_vlans(uci, plan.vlans)
+end)
+if not ok then
+	pcall(only_wan, tostring(err))
+end

@@ -164,8 +164,10 @@ end
 -- Was die Hardware kann, fuer die Ports, die jetzt im LAN-Mesh sind
 local mesh_ports = portroles.mesh_other_ports(uci)
 local facts = {}
+local labels = portroles.switch_labels(uci)
 for _, port in ipairs(mesh_ports) do
 	local info = portroles.port_info(port)
+	port = labels[port] or port -- "lan2" statt "eth1.12"
 	if not info.on_switch then
 		table.insert(facts, translatef('%s: own network interface, isolation works', port))
 	elseif info.hw_isolation then

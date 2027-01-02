@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# LAN-Ports einzeln hinter swconfig (Archer-C7-Familie): Der Setup-Modus
+# erwartet das LAN am Standard-VLAN. Den Switch laedt S20network aus
+# /etc/config/network, also mit der Aufteilung - deshalb hier, direkt danach,
+# die Standard-Belegung. Ohne Aufteilung passiert nichts.
+
+START=21
+
+start() {
+	local cfg=/var/gluon/setup-mode/switch-default
+	neanderfunk-switch-ports default-config > "$cfg" 2>/dev/null || return 0
+	swconfig dev switch0 load "$cfg" \
+		&& logger -t neanderfunk-port-roles 'setup mode: switch on default VLANs'
+}

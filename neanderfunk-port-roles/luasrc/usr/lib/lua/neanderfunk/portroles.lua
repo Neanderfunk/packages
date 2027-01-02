@@ -7,6 +7,7 @@
 local bit = require 'bit32'
 local hash = require 'hash'
 local json = require 'jsonc'
+local switchports = require 'neanderfunk.switchports'
 local sysconfig = require 'gluon.sysconfig'
 local unistd = require 'posix.unistd'
 local util = require 'gluon.util'
@@ -119,10 +120,16 @@ end
 --- wenn er (wie ab Werk) in einer Gruppe steckt; Sektionen, deren Ports sich
 --- nicht einzeln verwenden lassen (swconfig "eth0.1"), als eine Zeile.
 --- Eintraege: { port = <name>, section = <Sektion oder nil> } bzw.
---- { section = <Sektion>, ports = { ... } }.
+--- { section = <Sektion>, ports = { ... } }. Hinter swconfig einzeln gesetzte
+--- Ports (switchports.lua) stehen mit ihrer Buchse da ("lan2" statt "eth1.12"),
+--- die leere Gruppe iface_lan entfaellt dann.
 function M.rows(uci)
 	local rows, seen = {}, {}
+	local split = switchports.sections(uci)
 	uci:foreach('gluon', 'interface', function(s)
+		if #split > 0 and (s.switch_port or s['.name'] == 'iface_lan') then
+			return
+		end
 		local ports = M.resolve(s.name)
 		if #ports == 0 then
 			return
@@ -150,6 +157,9 @@ function M.rows(uci)
 			end
 		end
 	end)
+	for _, r in ipairs(split) do
+		table.insert(rows, { port = r.port, section = r.section })
+	end
 	-- Board-Ports, die in keiner Sektion stehen (von Hand aus einer Liste
 	-- genommen): ohne Rolle anzeigen, damit man sie zurueckholen kann
 	for _, g in ipairs(BOARD_GROUPS) do
@@ -220,7 +230,18 @@ function M.apply(uci, desired)
 	local splits = {}   -- { port, role, hp }
 	local singles = {}  -- { section, port }
 
+	-- Ports hinter swconfig: nur die Rolle, den Namen rechnet refresh aus
+	local split = switchports.sections(uci)
+	for _, r in ipairs(split) do
+		if desired[r.port] then
+			set_roles(uci, r.section, desired[r.port])
+		end
+	end
+
 	uci:foreach('gluon', 'interface', function(s)
+		if #split > 0 and s.switch_port then
+			return
+		end
 		local ports = M.resolve(s.name)
 		if #ports == 0 then
 			return
@@ -335,6 +356,9 @@ function M.apply(uci, desired)
 		})
 		set_roles(uci, section, sp.role)
 	end
+	if #split > 0 and not switchports.normalize(uci) then
+		switchports.refresh(uci)
+	end
 end
 
 --- VLANs eines Ports auf die Liste vids bringen: fehlende als eigene Sektion
@@ -393,6 +417,10 @@ end
 --- angelegte VLAN-Sektionen (explizite Namen) zaehlen nicht dazu.
 function M.group_only_sections(uci)
 	local ret = {}
+	-- LAN-Ports sind einzeln gesetzt, dann stimmt der Hinweis nicht
+	if switchports.is_split(uci) then
+		return ret
+	end
 	uci:foreach('gluon', 'interface', function(s)
 		if type(s.name) ~= 'string' or s.name:sub(1, 1) ~= '/' then
 			return
@@ -450,7 +478,10 @@ end
 
 --- Eingestellter Mesh-Modus. Ohne Einstellung (oder bei Unbekanntem)
 --- "isolate", also Gluons eigener Aufbau: ein Knoten, an dem niemand die Seite
---- benutzt, bleibt genau so, wie Gluon ihn baut.
+--- benutzt, bleibt genau so, wie Gluon ihn baut. Ausnahme: Ports hinter
+--- swconfig, die einzeln gesetzt sind, bekommen ohne Einstellung je ein eigenes
+--- batman-Interface ("separate") - auch nach einem Wechsel auf DSA, sonst
+--- aenderten sich dort Interface und MAC.
 function M.get_mode(uci)
 	local mode = uci:get('gluon', 'port_roles', 'mesh_mode')
 	for _, m in ipairs(M.MODES) do
@@ -458,7 +489,20 @@ function M.get_mode(uci)
 			return mode
 		end
 	end
-	return 'isolate'
+	return #switchports.all_sections(uci) > 0 and 'separate' or 'isolate'
+end
+
+--- Anzeigename je Netdev: "eth1.12" -> "lan2" bei Ports hinter swconfig. Name
+--- und MAC der Mesh-Schnittstelle haengen daran und bleiben so auch bei einem
+--- Wechsel auf DSA gleich.
+function M.switch_labels(uci)
+	local ret = {}
+	for _, r in ipairs(switchports.all_sections(uci)) do
+		if r.name and r.role[1] == 'mesh' then
+			ret[r.name] = r.port
+		end
+	end
+	return ret
 end
 
 --- Was "auto" fuer diese Ports bedeutet: "isolate", wenn es auf allen wirkt,

@@ -74,6 +74,39 @@ einem Sonderzustand, im Normalbetrieb sah alles richtig aus.
       die busybox eine Option nicht (`cat -A`, `flock -w`), sieht das aus wie
       „kein Unterschied“. Jede Probe braucht einen Fall, der anschlägt.
 
+## LAN-Ports einzeln auf der Archer-C7-Familie
+
+Vor **jedem** neuen Gluon- oder OpenWrt-Pin prüfen, auch innerhalb einer
+Version. Betroffen sind Archer C7 v2/v4/v5, A7 v5 und C5 v1. Beschreibung in
+[neanderfunk-port-roles](../neanderfunk-port-roles/README.md#lan-ports-einzeln-hinter-swconfig).
+
+- [ ] **Noch swconfig?** Steht das Modell in `board.d/02_network` (ath79) weiter
+      mit `ucidef_add_switch` und denselben Ports? Weicht `board.json` ab, teilt
+      das Skript nicht auf, die LAN-Ports wären tot.
+- [ ] **Schon DSA?** Dann muss `024-neanderfunk-switch-ports-dsa` bereits in der
+      ersten Firmware mit DSA stecken. Es schreibt die Namen auf `lan1` bis
+      `lan4` um. Vorher prüfen, ob die Ports wirklich so heißen und
+      `/etc/board.json` keinen Abschnitt `switch` mehr hat. Der Autoupdater
+      ignoriert den Sprung der `compat_version` auf 1.1, die Knoten bekommen die
+      Firmware also.
+- [ ] **Gluon-Dateien unverändert?** `001-reset-uci`, `020-interfaces`,
+      `021-interface-roles`, `110-network`, `115-swconfig`,
+      `210-interface-mesh`, `300-firewall-rules`, `998-commit`,
+      `gluon.util` (`get_role_interfaces`) und im Setup-Modus
+      `gluon-setup-mode` mit `S20network`.
+- [ ] **OpenWrt-Dateien unverändert?** `config_generate` (Abschnitte
+      `switch` und `switch_vlan`), `/etc/init.d/network` (`init_switch`),
+      `swconfig` mit `load` und der Treiber `ar8327`.
+- [ ] **Host-Tests:** `lua5.1 tests/switchports_test.lua` und
+      `lua5.1 tests/apply_test.lua` in `neanderfunk-port-roles`.
+- [ ] **Im Image:** `024-neanderfunk-switch-ports-dsa`,
+      `025-neanderfunk-switch-ports`, `230-neanderfunk-port-roles` und
+      `neanderfunk/switchports.lua` sind in den Images aller fünf Modelle.
+- [ ] **Am Gerät:** ein geteilter Testknoten bekommt das Update über den
+      Autoupdater. Vorher und nachher vergleichen: `portrole`,
+      `neanderfunk-switch-ports plan`, `swconfig dev switch0 show`, `batctl if`
+      und die MAC-Adressen von `br-mesh_lan*`. Danach einmal in den Setup-Modus.
+
 ## Besser gar kein Text
 
 Wo es geht, die Quelle nehmen, die für Programme gedacht ist: `ubus call …`

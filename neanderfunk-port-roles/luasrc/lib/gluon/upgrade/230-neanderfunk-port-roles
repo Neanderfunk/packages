@@ -45,8 +45,11 @@ local ports = mesh.ifname
 if type(ports) == 'string' then
 	ports = portroles.resolve(ports)
 end
-if not ports or #ports < 2 then
-	-- ein einzelner Port: nichts zu bridgen, nichts zu isolieren
+local labels = portroles.switch_labels(uci)
+if not ports or #ports == 0 or (#ports < 2 and not labels[ports[1]]) then
+	-- ein einzelner Port: nichts zu bridgen, nichts zu isolieren. Hinter swconfig
+	-- bekommt auch er "mesh_lan2", damit Name und MAC gleich bleiben, wenn ein
+	-- zweiter dazukommt.
 	return
 end
 
@@ -75,7 +78,8 @@ end
 uci:delete('network', 'mesh_other')
 local names = {}
 for index, port in ipairs(ports) do
-	local name = portroles.mesh_ifname(port, index)
+	local label = labels[port] or port
+	local name = portroles.mesh_ifname(label, index)
 	uci:section('network', 'interface', name, {
 		ifname = port,
 		type = 'bridge',
@@ -83,7 +87,7 @@ for index, port in ipairs(ports) do
 		proto = 'gluon_wired',
 		hop_penalty = mesh.hop_penalty,
 		vxlan = mesh.vxlan,
-		macaddr = portroles.mac_for(port),
+		macaddr = portroles.mac_for(label),
 	})
 	table.insert(names, name .. '(' .. port .. ')')
 end

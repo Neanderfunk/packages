@@ -1,0 +1,22 @@
+#!/usr/bin/lua
+
+-- SPDX-License-Identifier: BSD-3-Clause
+-- SPDX-FileCopyrightText: 2026 adorfer/Neanderfunk
+--
+-- Einzeln gesetzte LAN-Ports (Archer-C7-Familie), wenn OpenWrt das Modell von
+-- swconfig auf DSA umgestellt hat: gluon.iface_lanN.name von "eth1.12" oder "/wan"
+-- auf "lan2" umschreiben. Ohne das waeren die LAN-Ports nach dem Update tot, und
+-- ein Uplink nur ueber einen LAN-Port waere weg. Solange der Switch ueber
+-- swconfig laeuft, tut es nichts. Endet immer mit 0, siehe 025.
+
+local ok, err = pcall(function()
+	local uci = require('simple-uci').cursor()
+	if require('neanderfunk.switchports').to_dsa(uci) then
+		uci:save('gluon')
+		print('neanderfunk-port-roles: switch is DSA now, LAN ports keep their roles')
+	end
+end)
+if not ok then
+	print('neanderfunk-port-roles: DSA migration failed: ' .. tostring(err))
+	os.execute("logger -t neanderfunk-port-roles -p daemon.err 'DSA migration failed'")
+end
