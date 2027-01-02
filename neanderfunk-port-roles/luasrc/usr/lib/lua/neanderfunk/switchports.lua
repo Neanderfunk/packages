@@ -21,7 +21,8 @@
 -- Mesh-Port lanN, 15 = uplink-Ports, wenn WAN selbst nicht uplink ist. Das
 -- LAN-VLAN der Standard-Belegung entfaellt: Es verbindet alle vier LAN-Buchsen im
 -- Switch miteinander. Genau das passiert auf einer Firmware ohne dieses Skript;
--- zum Router fuehrt dort nur WAN, der Knoten selbst hoert die LAN-Ports nicht.
+-- der Knoten selbst hoert die LAN-Ports dann nicht. WAN ist davon getrennt und
+-- laeuft weiter; kam das Internet nur ueber einen LAN-Port, ist es weg.
 --
 -- Stellt OpenWrt ein Modell auf DSA um, traegt 024-neanderfunk-switch-ports-dsa
 -- die echten Portnamen ein. switch_port bleibt stehen, damit eine Firmware mit

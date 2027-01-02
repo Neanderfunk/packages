@@ -410,6 +410,21 @@ cable_risk() {
 	[ "$(cat /sys/class/net/$1/carrier 2>/dev/null)" = 1 ] && add_risk "an $1 steckt ein Kabel (bisher ${2:-ohne Rolle})"
 }
 
+# LAN-Port hinter swconfig: $1 Port, $2 bisherige, $3 neue Rolle. Steckt am
+# bisherigen uplink-Port noch das Heimnetz, landet es sonst im Freifunk.
+swp_cable_risk() {
+	local where
+	$SWP link $1 || return 0
+	case "$2:$3" in
+		uplink:uplink) return 0 ;;
+		uplink:client) where="im Client-Netz" ;;
+		uplink:mesh) where="im Mesh" ;;
+		uplink:) where="ungenutzt am Switch" ;;
+		*) add_risk "an $1 steckt ein Kabel (bisher ${2:-ohne Rolle})"; return 0 ;;
+	esac
+	add_risk "an $1 steckt noch das Heimnetz (bisher uplink), es haengt danach $where - Kabel VOR dem reconf abziehen"
+}
+
 # $1 bisherige, $2 neue Rollen von $IF: danach hat kein Interface mehr uplink,
 # oder dieses verliert mesh
 role_risk() {
@@ -465,7 +480,7 @@ swp_uplink_hint() {
 if [ -n "$SWPORT" ]; then
 	case "$NEW" in *" "*) echo "$IF: hier geht nur eine Rolle je Port." >&2; exit 1 ;; esac
 	swp_split || echo "lan wird aufgeteilt, die uebrigen LAN-Ports behalten ihre Rolle (${CUR:-keine})."
-	$SWP link $IF && add_risk "an $IF steckt ein Kabel (bisher ${CUR:-ohne Rolle})"
+	swp_cable_risk $IF "$CUR" "$NEW"
 	role_risk "$CUR" "$NEW"
 	echo "$IF: ${CUR:-(keine)} -> ${NEW:-(keine)}"
 	if swp_split; then ask 0; else ask 1; fi
@@ -602,6 +617,10 @@ role_risk "$CUR" "$NEW"
 echo "$IF: ${CUR:-(keine)} -> ${NEW:-(keine)}"
 if [ $UNSPLIT = 1 ]; then
 	echo "Die Aufteilung der LAN-Ports wird aufgehoben, alle bekommen dieselbe Rolle."
+	for s in $(gluon_sections); do
+		p=$(swport_of $s)
+		[ -n "$p" ] && swp_cable_risk $p "$(uci -q get gluon.$s.role)" "$NEW"
+	done
 	ask 1
 	$SWP join || exit 1
 elif [ -n "$SPLIT" ]; then ask 1; else ask 0; fi
