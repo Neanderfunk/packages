@@ -9,6 +9,54 @@ Erweiterten Einstellungen oder per `portrole`. Geschrieben für **Gluon
 
 ![Beispiel mit vier Ports: Uplink führt zum Heimrouter und ins Internet, Mesh zu einem weiteren Freifunk-Knoten, Client zu PC, Drucker oder Access Point. Ein Port ohne Rolle wird nicht verwendet.](docs/bilder/rollen.svg)
 
+Vor dem Einsatz: Abhängigkeiten und Dauerlast
+---------------------------------------------
+
+Wer Ports einzeln setzt, legt sich je nach Gerät unterschiedlich fest. Auf Geräten
+mit DSA ist das folgenlos. **Auf der Archer-C7-Familie gibt es danach keinen
+einfachen Weg zurück: Ab dem ersten aufgeteilten Knoten gehört dieses Paket in jede
+künftige Firmware.**
+
+| Gerät | nötige Pakete | Bindung |
+| --- | --- | --- |
+| DSA, eigene Netzwerkkarten | neanderfunk-banner (`portrole`) | keine, es entstehen gewöhnliche Gluon-Einstellungen |
+| dasselbe mit Mesh-Modus `separate` | zusätzlich neanderfunk-port-roles | gering: ohne das Paket gilt wieder Gluons `mesh_other` |
+| Archer C7 v2/v4/v5, A7 v5, C5 v1 mit einzeln gesetzten LAN-Ports | beide | **dauerhaft**, siehe unten |
+| dieselben Modelle, nie aufgeteilt | keines | keine, die Konfiguration ist dieselbe wie ohne das Paket |
+
+### Was auf der Archer-C7-Familie dauerhaft dazukommt
+
+Gluon kennt dort keine einzelnen LAN-Ports. Die VLANs im Switch legt dieses Paket
+bei jedem Update neu an ([wie](#lan-ports-einzeln-hinter-swconfig)). Daraus folgt:
+
+* **Das Paket muss in jede Firmware.** Fehlt es auch nur einmal, benutzt ein
+  aufgeteilter Knoten seine LAN-Ports nicht mehr, und der Switch verbindet die vier
+  Buchsen miteinander. Steckt an einer das Heimnetz und an einer anderen ein
+  Freifunk-Client, sind beide im selben Netz. Kommt das Internet nur über einen
+  LAN-Port, ist der Uplink weg.
+* **Kein Rollback auf eine Version ohne das Paket**, aus demselben Grund.
+* **Prüfung vor jedem neuen Gluon- oder OpenWrt-Pin**, auch innerhalb einer Version:
+  [Liste](../docs/versionswechsel-pruefung.md#lan-ports-einzeln-auf-der-archer-c7-familie).
+* **Stellt OpenWrt ein Modell auf DSA um**, muss die Migration schon in der ersten
+  Firmware mit DSA stecken. Sie liegt dem Paket bei, das Gerät selbst war damit aber
+  noch nicht zu prüfen.
+
+Das gilt, sobald die Firmware den Befehl anbietet: Jede Person mit Zugang zum
+Knoten kann ihn aufteilen, ohne dass es zentral auffällt. Wer das nicht dauerhaft
+tragen will, nimmt das Paket für diese Modelle besser gar nicht erst auf.
+
+### Ausstieg
+
+Nur Knoten für Knoten und mit jemandem vor Ort:
+
+1. Kabel aus den LAN-Ports ziehen. Kommt das Internet über einen LAN-Port, das Kabel
+   in die WAN-Buchse stecken und `portrole wan uplink` setzen.
+2. `portrole lan client` oder `portrole lan none`, dann `reconf`.
+3. Erst wenn das auf allen aufgeteilten Knoten erledigt ist, das Paket weglassen.
+
+Eine Firmware, die alle Knoten von selbst zurückstellt, ist keine Lösung: Steckt noch
+ein Kabel zum Heimnetz in einem LAN-Port, hinge es danach im Client-Netz.
+
 Bedienung
 ---------
 

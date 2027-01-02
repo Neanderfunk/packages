@@ -141,7 +141,9 @@ Befehle
   und C5 v1: `portrole lan2 mesh` teilt dort die Gruppe auf, `portrole lan mesh`
   fasst sie wieder zusammen. Bei den übrigen älteren Switches (`swconfig`) sind
   alle LAN-Buchsen zusammen ein Port, dort gelten Rollen für `lan` und `wan` im
-  Ganzen.
+  Ganzen. **Achtung:** Auf der Archer-C7-Familie bindet das Aufteilen dauerhaft,
+  neanderfunk-port-roles muss danach in jede künftige Firmware. Vorher lesen:
+  [Abhängigkeiten und Dauerlast](../neanderfunk-port-roles/README.md#vor-dem-einsatz-abhängigkeiten-und-dauerlast).
   `portrole eth2 lan` nimmt auch einen zusätzlichen Port in die
   LAN-Gruppe auf. Gluon bridgt alle Mesh-Ports zusammen; ein eigenes
   batman-Interface je Port gibt es auf Gluon 2025.1 mit
